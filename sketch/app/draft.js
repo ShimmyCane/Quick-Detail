@@ -26,7 +26,7 @@ function setTool(t) {
   } else if (t === 'erase') {
     showHint('Tap or drag over what to delete. Undo brings it back.');
   }
-  document.querySelectorAll('.rail [data-act], #lrail [data-act]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-act') === t); });
+  document.querySelectorAll('.rail [data-act], .lrail [data-act]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-act') === t); });
   renderDimPicker();
 }
 
@@ -35,7 +35,7 @@ function endDraft() {
   draft = null;
   tool = 'draw';
   $('hint').hidden = true;
-  document.querySelectorAll('.rail [data-act], #lrail [data-act]').forEach(function (b) { b.classList.remove('on'); });
+  document.querySelectorAll('.rail [data-act], .lrail [data-act]').forEach(function (b) { b.classList.remove('on'); });
   renderDimPicker();
   redraw();
 }

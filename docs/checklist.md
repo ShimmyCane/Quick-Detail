@@ -6,7 +6,7 @@ Checked boxes are done. Newest decisions are at the top of their section.
 
 - [x] **Where the details live.** Applied to the Architecture project: `sketch_details`, `sketch_recordings`, `sketch_snapshots`, the private `sketch-media` bucket, and `table_index`, which says which project claims each table. Record: `docs/supabase-sketch.sql`.
 - [x] Access is owner-only, the same rule the practice tables use. Checked in the database: the owner's email can write, another email is refused.
-- [ ] **Sign-in setup (you).** Uploads use an emailed sign-in link. In Supabase → Authentication → URL configuration, set the Site URL and add the page's address to the redirect URLs, and make sure the email provider is on. Without this the link has nowhere to return to.
+- [x] **Sign-in setup.** Sign-in works through the library (confirmed 9 Dec 2026), so no extra Supabase setup is needed. Uploads still need the live test under Test on real hardware.
 - [ ] Link details to the existing `projects` table (`project_id` exists but is not set yet). Decide per detail which practice project it belongs to.
 
 ## Test on real hardware
@@ -86,7 +86,7 @@ A block is a finished detail placed inside another detail. It is a live link, so
 
 The app and its styles are split into smaller files, with a code map in `docs/code-map/`. Questions from the review (details in `docs/code-map/review.html`):
 
-- [ ] **Branch links through the cloud (you).** `fork` and `versionOf` are not uploaded, and a cloud detail comes back with no parent. Suggested: keep them in the row's metadata, and map the parent back on download.
+- [ ] **Branch links through the cloud (you).** `fork` and `versionOf` are not uploaded, and a cloud detail comes back with no parent. Suggested: keep them in the row's metadata, and map the parent back on download. Explained with examples in the 9 Dec 2026 to-do page.
 - [ ] **Lanes (you).** `sketch/lanes.js` is tested but the page does not load it. Wire in the labels now, or wait for the branch view?
 - [ ] **One name (you).** Quick Detail, Wall Sketch or Sketch v3 for the title, headers and data export. The IndexedDB name `wallsketch` must stay.
 - [ ] **Dialogs (you).** Move the browser `prompt` and `confirm` boxes to the app's own pop-ups?
@@ -112,7 +112,16 @@ Decided 31 Oct: tags are a way of sorting the files, not of managing them. Editi
 - [x] **Rating, 0 to 5 stars.** Built 31 Oct: tap a star on a library card; sort by rating. Stored in the cloud row's metadata, so no column was needed. A basic star rating on every detail. New details start at 1 star. Sort by rating in the library. Higher stars mean the detail is more likely to be kept for future work.
 - [x] **Cloud recycle bin.** Approved and built 31 Oct. Cloud delete moves a detail to the bin (`sketch_details.deleted_at`, added to the Architecture project). The bin lists under Library → Recycle bin when signed in, with Restore, Delete for good and Empty cloud bin. Delete for good removes its media and recordings. The local copy is never touched.
 
+## Unproduced bugs (9 Dec 2026)
+
+- [ ] **New or Delete fails in branching and scenes.** Not reproduced. Needed: which button and where, whether it fails the first time or after reload, and the exact message.
+- [ ] **Log shows 0 scenes while the counter shows 2.** Not reproduced. Proposed fix, awaiting a yes: a Reset scene count action in the log that re-counts from saved scenes.
+
 ## Later
+
+- [ ] **Dynamic blocks (brainstorm, 9 Dec 2026).** Blocks with rules: stretch along a line with fixed ends (first idea), repeat at a spacing such as 16" on centre (second), a typed value on the block, variant chips, snap to the host's lines, and rules from tags. Open: which idea first, and what the first detail should be.
+- [ ] **Link details to practice projects.** Saved for the future (9 Dec 2026).
+- [ ] **Rewrite commit 853b475 on main.** It carries the model-name line. Postponed (9 Dec 2026): it would need a force push to main.
 
 - [ ] **Main and nightly pages.** When the app grows, run two versions: a stable main page, and a nightly build for trying new work. Plan (about a month out): the nightly page deploys from its own branch with its own `?v=` cache values, so the two never mix files. Test data goes to a Supabase branch, not the real library, so test deletes and tag edits never touch real details.
 - [ ] "Rebuild database" command: find untagged details, read their drawings and scenes, and write tags back. This runs on the JSON export today.

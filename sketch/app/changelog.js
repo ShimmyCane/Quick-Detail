@@ -15,6 +15,7 @@ var VERSIONS = [
 
 // Changes, newest first: [date, what changed].
 var CHANGES = [
+  ['9 Dec', 'The ⓘ panel is called File. Its first section holds Save, Save as… and New. Every export (JPEG with its metadata file, PNG, scenes, data, parallel) opens in a new tab; if the browser blocks the tab, the file downloads instead'],
   ['9 Dec', 'The left bar, title and panels keep one size on every screen (a tablet no longer scales them up), so more of the iPad sheet is for drawing. Text, hatch, image and underlay in the + column now switch tools and highlight like the rest'],
   ['8 Nov', 'Box select: in select mode, drag a box over empty space with the pen or mouse. Every item wholly inside it is picked; two or more form a group that moves together (drag inside its dashed box), duplicates or deletes as one undo step. Esc or a tap on empty space clears it. A finger on empty space still pans'],
   ['8 Nov', 'On a tablet the bars, title and panels grow with the screen, and the right rail is a box like the left bar'],

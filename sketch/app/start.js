@@ -12,6 +12,7 @@
 Promise.all([SK.DB.get('kv', 'settings'), SK.DB.get('kv', 'customTags'), SK.DB.get('kv', 'currentDetail'), SK.DB.all('details')])
   .then(function (r) {
     if (r[0]) settings = Object.assign(settings, r[0]);
+    applyStrokeShape();
     // The grid is on by default now. Settings saved before that carry grid: false, so switch it on once.
     if (!settings.gridOn2) { settings.grid = true; settings.gridOn2 = true; saveSettings(); }
     renderUnderlay();

@@ -8,7 +8,7 @@
 // Pen calibration: a pointer profile corrects where the pencil lands, most of all when it is held at an angle
 // ===================================================================
 
-var penCal = null;   // { kind, points, tilts, strokes, cur, ov, svg, status } while the calibration screen is open
+var penCal = null;   // { kind, points, strokes, cur, ov, svg, status } while the calibration screen is open
 var PEN_NS = 'http://www.w3.org/2000/svg';
 
 // The profile pen input uses right now: 'D' (no correction) or the key of a calibrated profile.
@@ -48,7 +48,7 @@ function penStartCalibration(kind) {
   ov.appendChild(svg);
   var status = document.createElement('div');
   status.style.cssText = 'position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#fff;border:1px solid #888;border-radius:8px;padding:10px 14px;font:14px system-ui,sans-serif;color:#222;max-width:90vw;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.2);';
-  status.textContent = 'Follow each grey line from end to end with the pencil, held the way you usually hold it. Then press Done.';
+  status.textContent = 'Hold the pen the way this profile is for, and keep that hold for the whole screen. Follow each grey line from end to end. Then press Done.';
   ov.appendChild(status);
   var bar = document.createElement('div');
   bar.style.cssText = 'position:absolute;right:14px;bottom:14px;display:flex;gap:8px;';
@@ -66,7 +66,7 @@ function penStartCalibration(kind) {
   ov.appendChild(bar);
   document.body.appendChild(ov);
 
-  penCal = { kind: kind, points: [], tilts: [], strokes: [], cur: null, ov: ov, svg: svg, status: status };
+  penCal = { kind: kind, points: [], strokes: [], cur: null, ov: ov, svg: svg, status: status };
   ov.addEventListener('pointerdown', function (e) {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     ov.setPointerCapture(e.pointerId);
@@ -84,13 +84,12 @@ function penStartCalibration(kind) {
   ov.addEventListener('pointercancel', function () { if (penCal) penCal.cur = null; });
 }
 
-// Records one raw pencil or mouse position, with the pencil's tilt when the device reports it.
+// Records one raw pencil or mouse position. Tilt is not recorded: most styluses report none, and a fixed default would be wrong.
 function penAddSample(e) {
   if (!penCal || !penCal.cur) return;
   var p = [e.clientX, e.clientY];
   penCal.points.push(p);
   penCal.cur.push(p);
-  if (e.pointerType === 'pen' && e.altitudeAngle > 0) penCal.tilts.push(90 - e.altitudeAngle * 180 / Math.PI);
   var pl = penCal.svg.querySelector('polyline[data-cur]');
   if (!pl) {
     pl = document.createElementNS(PEN_NS, 'polyline');
@@ -118,13 +117,12 @@ function penEndCalibration() {
 function penFinishCalibration() {
   if (!penCal) return;
   var c = penCal, w = window.innerWidth, h = window.innerHeight, segs = SK.penTargets(w, h);
-  var tilt = c.tilts.length ? c.tilts.reduce(function (a, b) { return a + b; }, 0) / c.tilts.length : null;
   var pairs = SK.penPairs(c.points, segs, SK.PEN_FOLLOW_PX);
-  var prof = SK.penBuildProfile(pairs, { tilt: tilt, drawn: c.points, segs: segs });
+  var prof = SK.penBuildProfile(pairs, { drawn: c.points, segs: segs });
   if (!prof) { c.status.textContent = 'Not enough of the grey lines was followed. Trace each line from end to end, then press Done.'; return; }
   if (!(prof.after < prof.before)) { c.status.textContent = 'No gain on these lines, so profile ' + c.kind + ' is unchanged. Try again more slowly.'; return; }
   settings.penProfiles = settings.penProfiles || {};
-  settings.penProfiles[c.kind] = { affine: prof.affine, field: prof.field, before: prof.before, after: prof.after, tilt: prof.tilt, n: prof.n, at: Date.now() };
+  settings.penProfiles[c.kind] = { affine: prof.affine, field: prof.field, before: prof.before, after: prof.after, n: prof.n, at: Date.now() };
   settings.penProfile = c.kind;
   saveSettings();
   penEndCalibration();
@@ -136,6 +134,5 @@ function penStatusText(kind) {
   if (kind === 'D') return 'Default: pen input is used as it comes in.';
   var p = penProfileOf(kind);
   if (!p) return 'Not calibrated yet. Press Recalibrate and follow the lines.';
-  var held = p.tilt != null ? ', pencil held about ' + Math.round(p.tilt) + '° from upright' : '';
-  return 'Calibrated: ' + p.before.toFixed(1) + ' px off before, ' + p.after.toFixed(1) + ' px after' + held + '.';
+  return 'Calibrated for one hold: ' + p.before.toFixed(1) + ' px off before, ' + p.after.toFixed(1) + ' px after. Use it only for that hold.';
 }

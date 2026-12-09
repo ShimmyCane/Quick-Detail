@@ -121,7 +121,7 @@ function renderSettings(body) {
   [
     appearanceSection(),
     section('Help', [el('label', { class: 'check' }, [helpIcons, ' Show helper icon (the eye on bars and cards)'])]),
-    section('Pen', [el('label', { class: 'check' }, ['Pointer profile ', penChoice]), penText, el('div', {}, [penRecal, ' ', penClear])]),
+    section('Pen', [el('label', { class: 'check' }, ['Pointer profile ', penChoice]), penText, el('div', {}, [penRecal, ' ', penClear]), el('p', { text: 'Each profile is one way of holding a pen that has no tilt sensor. The sensor drifts more as the pen tilts, so calibrate each profile holding the pen the way that profile is for.' })]),
     section('Toolbars', [
       el('label', { class: 'check' }, [autoCollapse, ' Hide toolbars while an object is selected']),
       el('label', { class: 'check' }, [allPens, ' Show every colour and line weight in the left bar'])

@@ -82,5 +82,29 @@ check('a stretch and shift alone is corrected almost exactly', pureProfile && pu
 // Nothing followed: no profile, rather than a wrong one.
 check('no followed points gives no profile', SK.penBuildProfile([], null) === null);
 
+// One profile per way of holding the pen. The drift grows as a tilt-free pen tilts, so a profile calibrated upright
+// does not fix the same pen held at an angle, and a profile calibrated at that angle does.
+function driftAt(k) { return function (t) { var e = drift(t); return [t[0] + k * e[0], t[1] + k * e[1]]; }; }
+function calibrateAt(k) {
+  var list = drawAlong(segs).map(function (p) { return { t: p.t, d: driftAt(k)(p.t) }; });
+  var raw = list.map(function (p) { return [p.d[0] + rnd() * 1.2, p.d[1] + rnd() * 1.2]; });
+  return SK.penBuildProfile(SK.penPairs(raw, segs, SK.PEN_FOLLOW_PX), { drawn: raw, segs: segs });
+}
+function errorAt(profile, k) {
+  var pts = [];
+  for (var i = 0; i < 200; i++) {
+    var x = 60 + ((i * 97) % (W - 120)), y = 60 + ((i * 53) % (H - 120));
+    var d = driftAt(k)([x, y]);
+    pts.push({ t: [x, y], d: [d[0] + rnd() * 1.2, d[1] + rnd() * 1.2] });
+  }
+  return SK.penError(pts, profile);
+}
+var upright = calibrateAt(1), angled = calibrateAt(1.8);
+var uprightOnUpright = errorAt(upright, 1), uprightOnAngled = errorAt(upright, 1.8), angledOnAngled = errorAt(angled, 1.8);
+check('a profile calibrated upright corrects the pen held upright', uprightOnUpright < 1.5, uprightOnUpright.toFixed(2) + ' px');
+check('the same profile does not correct the pen held at an angle', uprightOnAngled > 2 * uprightOnUpright, uprightOnAngled.toFixed(2) + ' px');
+// The angled drift is 1.8 times larger, so the bar is 2 px here, not the 1.5 px used for the upright case.
+check('a profile calibrated at the angle corrects the pen held at that angle', angledOnAngled < 2, angledOnAngled.toFixed(2) + ' px');
+
 console.log(failures ? failures + ' failed' : 'all pen calibration checks passed');
 process.exit(failures ? 1 : 0);

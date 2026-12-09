@@ -33,7 +33,7 @@ input.find { width: 100%; max-width: 420px; padding: 8px 12px; font: inherit; bo
 <main>
 <nav class="crumbs"><a href="../index.html">← Code map</a><a href="../review.html">Review notes</a></nav>
 <h1><code>sketch/app/pen-cal.js</code></h1>
-<p class="muted">142 lines · App part 19 of 24 in the load order.</p>
+<p class="muted">139 lines · App part 19 of 24 in the load order.</p>
 <h2>What it does</h2>
 <p>Pen calibration: the calibration screen, saved pointer profiles, and correction of pen input.<br>
 The math is in sketch/pen-cal.js. Profiles D (default: no correction), 1 and 2 are kept in settings.penProfiles.</p>
@@ -47,15 +47,15 @@ The math is in sketch/pen-cal.js. Profiles D (default: no correction), 1 and 2 a
 <tr><td class="n">18</td><td class="name"><code>penProfileOf(kind)</code></td><td>The saved profile for a key, or null for D and for keys never calibrated.</td><td><a href="app-settings.html">settings</a></td></tr>
 <tr><td class="n">24</td><td class="name"><code>penXY(e)</code></td><td>Where a pointer event is, in screen pixels, after the active pen profile. Only the pen is corrected.</td><td><a href="app-input.html">input</a>, <a href="app-tools.html">tools</a></td></tr>
 <tr><td class="n">32</td><td class="name"><code>penStartCalibration(kind)</code></td><td>Opens the calibration screen for profile kind ('1' or '2'): grey target lines to follow with the pencil.</td><td><a href="app-settings.html">settings</a></td></tr>
-<tr><td class="n">88</td><td class="name"><code>penAddSample(e)</code></td><td>Records one raw pencil or mouse position, with the pencil's tilt when the device reports it.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">104</td><td class="name"><code>penRestartCalibration()</code></td><td><span class="muted">—</span></td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">111</td><td class="name"><code>penEndCalibration()</code></td><td><span class="muted">—</span></td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">118</td><td class="name"><code>penFinishCalibration()</code></td><td>Builds the profile from what was drawn and saves it under the kind. A profile that does not help is not saved.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">135</td><td class="name"><code>penStatusText(kind)</code></td><td>A line for the settings panel: whether the profile is calibrated, and by how much it helped.</td><td><a href="app-settings.html">settings</a></td></tr>
+<tr><td class="n">88</td><td class="name"><code>penAddSample(e)</code></td><td>Records one raw pencil or mouse position. Tilt is not recorded: most styluses report none, and a fixed default would be wrong.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">103</td><td class="name"><code>penRestartCalibration()</code></td><td><span class="muted">—</span></td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">110</td><td class="name"><code>penEndCalibration()</code></td><td><span class="muted">—</span></td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">117</td><td class="name"><code>penFinishCalibration()</code></td><td>Builds the profile from what was drawn and saves it under the kind. A profile that does not help is not saved.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">133</td><td class="name"><code>penStatusText(kind)</code></td><td>A line for the settings panel: whether the profile is calibrated, and by how much it helped.</td><td><a href="app-settings.html">settings</a></td></tr>
 </table></div>
 <h2>Values</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>
-<tr><td class="n">11</td><td class="name"><code>penCal</code><span class="tag">state</span></td><td>{ kind, points, tilts, strokes, cur, ov, svg, status } while the calibration screen is open</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">11</td><td class="name"><code>penCal</code><span class="tag">state</span></td><td>{ kind, points, strokes, cur, ov, svg, status } while the calibration screen is open</td><td><span class="muted">this file only</span></td></tr>
 <tr><td class="n">12</td><td class="name"><code>PEN_NS</code></td><td>www.w3.org/2000/svg';</td><td><span class="muted">this file only</span></td></tr>
 </table></div>
 

@@ -96,6 +96,10 @@ function renderSettings(body) {
     el('details', {}, [el('summary', { text: 'Keys and touch' }),
       el('p', { class: 'muted small', text: 'T text · D dimension · H hatch · E erase · G grid · U underlays · N new scene · F fit · Ctrl+Z undo · Delete removes · Esc cancels · Space+drag pans · Ctrl+wheel zooms' }),
       el('p', { class: 'muted small', text: 'With a pen, fingers pan and zoom and only the pen draws.' })
+    ]),
+    el('details', {}, [el('summary', { text: 'Files' }),
+      el('p', { class: 'muted small', text: 'Links to the local files that are not in the cloud library. Each opens in a new tab.' }),
+      el('button', { class: 'btn', text: 'Open files', on: { click: function () { window.open('files.html', '_blank', 'noopener'); } } })
     ])
   ].forEach(function (s) { body.appendChild(s); });
 }

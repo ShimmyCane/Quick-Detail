@@ -33,17 +33,17 @@ input.find { width: 100%; max-width: 420px; padding: 8px 12px; font: inherit; bo
 <main>
 <nav class="crumbs"><a href="../index.html">← Code map</a><a href="../review.html">Review notes</a></nav>
 <h1><code>sketch/app/selection.js</code></h1>
-<p class="muted">App: the sheet · 471 lines · App part 9 of 23 in the load order.</p>
+<p class="muted">App: the sheet · 546 lines · App part 9 of 23 in the load order.</p>
 <h2>What it does</h2>
 <p>Selection and its chips.<br>
 select(), the chips bar for the selected item, duplicate, group and delete, the help eye, the collapse button and the microphone.</p>
 <h2>Sections</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Section</th></tr>
 <tr><td class="n">7</td><td>Selection and its chips</td></tr>
-<tr><td class="n">232</td><td>The help eye: one row of buttons, then an eye. Hover or tap the eye to read what each button does.</td></tr>
-<tr><td class="n">300</td><td>Box select and group move</td></tr>
-<tr><td class="n">381</td><td>Persistent groups. A group is items that share a group id (grp). Picking one picks them all (see select).</td></tr>
-<tr><td class="n">432</td><td>Calibrate: two points on a picture and their real length. The picture is scaled so the two points measure that</td></tr>
+<tr><td class="n">245</td><td>The help eye: one row of buttons, then an eye. Hover or tap the eye to read what each button does.</td></tr>
+<tr><td class="n">375</td><td>Box select and group move</td></tr>
+<tr><td class="n">456</td><td>Persistent groups. A group is items that share a group id (grp). Picking one picks them all (see select).</td></tr>
+<tr><td class="n">507</td><td>Calibrate: two points on a picture and their real length. The picture is scaled so the two points measure that</td></tr>
 </table></div>
 <h2>Functions</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>
@@ -56,32 +56,37 @@ select(), the chips bar for the selected item, duplicate, group and delete, the 
 <tr><td class="n">79</td><td class="name"><code>duplicateSelected()</code></td><td>Duplicate puts a copy a little down and to the right, so it can be seen and moved. It is selected at once.</td><td><span class="muted">this file only</span></td></tr>
 <tr><td class="n">91</td><td class="name"><code>edit(fn)</code></td><td>Replace the selected item with a changed copy.</td><td><span class="muted">this file only</span></td></tr>
 <tr><td class="n">100</td><td class="name"><code>chipSelect(label, options, value, onChange)</code></td><td>A dropdown chip.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">108</td><td class="name"><code>drawOrderChips(it)</code></td><td>Draw order for a hatch: where it sits among the linework. Underlays always paint first, so they are not offered here. A button is off when its move would change nothing.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">116</td><td class="name"><code>renderChips()</code></td><td>The chips bar for the selected item: its options, Duplicate, draw order and Delete.</td><td><a href="app-changes.html">changes</a>, <a href="app-tools.html">tools</a>, <a href="app-editor.html">editor</a></td></tr>
-<tr><td class="n">271</td><td class="name"><code>helpFor(b)</code></td><td>The help for a button: its own title first, then the entry whose name it starts with.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">279</td><td class="name"><code>helpEye(bar, buttons)</code></td><td>Adds the eye at the end of the row. A mouse hovering it, or a tap, shows what the buttons above do.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">306</td><td class="name"><code>boundsOf(it)</code></td><td>The bounds of one item in world units (a block through its source).</td><td><a href="viewer.html">viewer</a></td></tr>
-<tr><td class="n">311</td><td class="name"><code>groupBox()</code></td><td>The box round the whole group, or null.</td><td><a href="app-canvas.html">canvas</a>, <a href="app-tools.html">tools</a></td></tr>
-<tr><td class="n">326</td><td class="name"><code>finishMarquee(a, b)</code></td><td>Ends the box. Dragged left to right (the upper left corner first), only the items wholly inside are picked. Dragged right to left, as in CAD, every item the box touches is picked, even partly. One picks as a single item; two or more form a group.</td><td><a href="app-tools.html">tools</a></td></tr>
-<tr><td class="n">347</td><td class="name"><code>startGroupDrag(w)</code></td><td>Moves the group: a copy of every item is offset as the pointer moves; the undo step is written when the drag ends.</td><td><a href="app-tools.html">tools</a></td></tr>
-<tr><td class="n">350</td><td class="name"><code>moveGroupDrag(w)</code></td><td><span class="muted">—</span></td><td><a href="app-tools.html">tools</a></td></tr>
-<tr><td class="n">355</td><td class="name"><code>endGroupDrag(d)</code></td><td><span class="muted">—</span></td><td><a href="app-tools.html">tools</a></td></tr>
-<tr><td class="n">364</td><td class="name"><code>duplicateGroup()</code></td><td>Copies the group a little down and to the right, and selects the copies as the new group.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">383</td><td class="name"><code>groupIdsOf(gid)</code></td><td>The members of a group id, in drawing order.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">387</td><td class="name"><code>groupIdOf(ids)</code></td><td>The group id shared by the ids given, or null when they are not all in one group.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">398</td><td class="name"><code>groupSelected()</code></td><td>Ties the box-selected items into one group, as one undo step.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">410</td><td class="name"><code>ungroupSelected()</code></td><td>Takes the selected group apart, as one undo step. Its items stay selected for the next step.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">426</td><td class="name"><code>deleteGroup()</code></td><td>Deletes every item in the group, as one undo step.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">436</td><td class="name"><code>startCalibrate(it)</code></td><td><span class="muted">—</span></td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">442</td><td class="name"><code>cancelCalibrate()</code></td><td><span class="muted">—</span></td><td><a href="app-rail.html">rail</a></td></tr>
-<tr><td class="n">448</td><td class="name"><code>calibratePick(w)</code></td><td><span class="muted">—</span></td><td><a href="app-input.html">input</a></td></tr>
+<tr><td class="n">107</td><td class="name"><code>blockSizeOptions(current)</code></td><td>The block sizes offered: 25%, 50%, 100%, 200% and 400%, the block's current size when it is another, and Other… for any percent.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">116</td><td class="name"><code>drawOrderChips(it)</code></td><td>Draw order for a hatch: where it sits among the linework. Underlays always paint first, so they are not offered here. A button is off when its move would change nothing.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">124</td><td class="name"><code>renderChips()</code></td><td>The chips bar for the selected item: its options, Duplicate, draw order and Delete.</td><td><a href="app-changes.html">changes</a>, <a href="app-tools.html">tools</a>, <a href="app-editor.html">editor</a></td></tr>
+<tr><td class="n">308</td><td class="name"><code>helpFor(b)</code></td><td>The help for a button: its data-help, then its entry (by label), then its own title.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">316</td><td class="name"><code>labelOf(b)</code></td><td>What a button is called in the help list: its label, else its text.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">321</td><td class="name"><code>showHelp(eye, buttons)</code></td><td>One shared pop-up beside the eye, so it fits a horizontal bar, a vertical rail or a card alike.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">340</td><td class="name"><code>hideHelp()</code></td><td><span class="muted">—</span></td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">349</td><td class="name"><code>helpEye(bar, buttons)</code></td><td>Adds an eye to a bar or card. <code>buttons</code> is an array, or a function that returns the buttons when the help is shown. A mouse hovering the eye, or a tap, shows what those buttons do; a tap again or a tap elsewhere closes it.</td><td><a href="app-branches.html">branches</a>, <a href="app-library-info.html">library-info</a></td></tr>
+<tr><td class="n">365</td><td class="name"><code>barHelpButtons(ids)</code></td><td>The eyes on the fixed bars: the left bar and its + column, and the right rail. Each lists the buttons that are showing.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">381</td><td class="name"><code>boundsOf(it)</code></td><td>The bounds of one item in world units (a block through its source).</td><td><a href="viewer.html">viewer</a></td></tr>
+<tr><td class="n">386</td><td class="name"><code>groupBox()</code></td><td>The box round the whole group, or null.</td><td><a href="app-canvas.html">canvas</a>, <a href="app-tools.html">tools</a></td></tr>
+<tr><td class="n">401</td><td class="name"><code>finishMarquee(a, b)</code></td><td>Ends the box. Dragged left to right (the upper left corner first), only the items wholly inside are picked. Dragged right to left, as in CAD, every item the box touches is picked, even partly. One picks as a single item; two or more form a group.</td><td><a href="app-tools.html">tools</a></td></tr>
+<tr><td class="n">422</td><td class="name"><code>startGroupDrag(w)</code></td><td>Moves the group: a copy of every item is offset as the pointer moves; the undo step is written when the drag ends.</td><td><a href="app-tools.html">tools</a></td></tr>
+<tr><td class="n">425</td><td class="name"><code>moveGroupDrag(w)</code></td><td><span class="muted">—</span></td><td><a href="app-tools.html">tools</a></td></tr>
+<tr><td class="n">430</td><td class="name"><code>endGroupDrag(d)</code></td><td><span class="muted">—</span></td><td><a href="app-tools.html">tools</a></td></tr>
+<tr><td class="n">439</td><td class="name"><code>duplicateGroup()</code></td><td>Copies the group a little down and to the right, and selects the copies as the new group.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">458</td><td class="name"><code>groupIdsOf(gid)</code></td><td>The members of a group id, in drawing order.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">462</td><td class="name"><code>groupIdOf(ids)</code></td><td>The group id shared by the ids given, or null when they are not all in one group.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">473</td><td class="name"><code>groupSelected()</code></td><td>Ties the box-selected items into one group, as one undo step.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">485</td><td class="name"><code>ungroupSelected()</code></td><td>Takes the selected group apart, as one undo step. Its items stay selected for the next step.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">501</td><td class="name"><code>deleteGroup()</code></td><td>Deletes every item in the group, as one undo step.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">511</td><td class="name"><code>startCalibrate(it)</code></td><td><span class="muted">—</span></td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">517</td><td class="name"><code>cancelCalibrate()</code></td><td><span class="muted">—</span></td><td><a href="app-rail.html">rail</a></td></tr>
+<tr><td class="n">523</td><td class="name"><code>calibratePick(w)</code></td><td><span class="muted">—</span></td><td><a href="app-input.html">input</a></td></tr>
 </table></div>
 <h2>Values</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>
 <tr><td class="n">42</td><td class="name"><code>MIC_ICON</code></td><td>The microphone starts muted. Unmuting asks for it (once the browser allows it, it is not asked again). The icon: a microphone with a green dot when it is on, and with a red slash when it is muted.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">233</td><td class="name"><code>HELP</code></td><td><span class="muted">—</span></td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">277</td><td class="name"><code>helpPinned</code><span class="tag">state</span></td><td>the eye was tapped: the descriptions stay open until it is tapped again</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">434</td><td class="name"><code>calib</code><span class="tag">state</span></td><td>{ id, pts } while the two points are being picked</td><td><a href="app-canvas.html">canvas</a>, <a href="app-input.html">input</a>, <a href="app-rail.html">rail</a></td></tr>
+<tr><td class="n">246</td><td class="name"><code>HELP</code></td><td><span class="muted">—</span></td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">318</td><td class="name"><code>helpPinned</code><span class="tag">state</span></td><td>the eye was tapped: the descriptions stay open until it is tapped again</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">509</td><td class="name"><code>calib</code><span class="tag">state</span></td><td>{ id, pts } while the two points are being picked</td><td><a href="app-canvas.html">canvas</a>, <a href="app-input.html">input</a>, <a href="app-rail.html">rail</a></td></tr>
 </table></div>
 
 <p class="muted small">Generated by <code>node tools/codemap.js</code> from the code on 2026-12-09. Line numbers are current as of that run. Do not edit this page by hand: change the code's comments and run the script again.</p>

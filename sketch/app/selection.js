@@ -103,6 +103,14 @@ function chipSelect(label, options, value, onChange) {
   return el('label', { class: 'chip sel' }, [label + ' ', s]);
 }
 
+// The block sizes offered: 25%, 50%, 100%, 200% and 400%, the block's current size when it is another, and Other… for any percent.
+function blockSizeOptions(current) {
+  var sizes = [0.25, 0.5, 1, 2, 4];
+  if (sizes.indexOf(current) < 0) sizes.push(current);
+  sizes.sort(function (a, b) { return a - b; });
+  return sizes.map(function (v) { return { v: v, l: Math.round(v * 100) + '%' }; }).concat([{ v: 'other', l: 'Other…' }]);
+}
+
 // Draw order for a hatch: where it sits among the linework. Underlays always paint first, so they are not offered here.
 // A button is off when its move would change nothing.
 function drawOrderChips(it) {
@@ -207,8 +215,13 @@ function renderChips() {
     chips.push(
       el('button', { class: 'chip', text: 'Open source', on: { click: function () { openSource(it); } } }),
       el('button', { class: 'chip', text: 'Copy in', title: 'Turn the lines into plain copies here', on: { click: function () { copyInBlock(it); } } }),
-      chipSelect('Size', [{ v: 0.5, l: '50%' }, { v: 1, l: '100%' }, { v: 1.5, l: '150%' }, { v: 2, l: '200%' }, { v: 3, l: '300%' }], SK.blockScale(it), function (v) {
+      chipSelect('Size', blockSizeOptions(SK.blockScale(it)), SK.blockScale(it), function (v) {
         var box = SK.blockBounds(it, sourceOf, ac());
+        if (v === 'other') {
+          var pct = parseFloat(window.prompt('Size of the block, as a percent of its source?', String(Math.round(SK.blockScale(it) * 100))));
+          if (!pct || pct <= 0) return;
+          v = pct / 100;
+        }
         edit(function (n) { scaleBlockTo(n, box, +v); });
       }),
       chipSelect('Opacity', [{ v: 0.2, l: '20%' }, { v: 0.4, l: '40%' }, { v: 0.6, l: '60%' }, { v: 0.8, l: '80%' }, { v: 1, l: '100%' }], it.opacity == null ? 0.4 : it.opacity, function (v) {
@@ -265,37 +278,99 @@ var HELP = {
   'Open source': 'Opens the detail this block came from.',
   'Copy in': 'Turns the block into plain lines here.',
   'Opacity': 'How faint the block shows.',
-  'Print': 'Includes or leaves out the block when printing.'
+  'Print': 'Includes or leaves out the block when printing.',
+  // The commands on the bars, in the library and in the Info panel (keyed by the button's label).
+  'Select and move': 'Picks an item up to move, scale or rotate it. Drag empty space to pan.',
+  'Erase': 'Removes whole elements, one tap each. Undo brings them back.',
+  'Zoom to fit everything': 'Zooms so everything on the sheet fits the screen.',
+  'Line weight': 'Sets how thick new lines are. Tap or drag to choose.',
+  'Pen colour': 'Sets the colour of new lines. Tap or drag to choose.',
+  'Dimension type': 'Chooses ortho (across or up and down) or aligned dimensions. Tap or drag to choose.',
+  'Text': 'Adds a note with an arrow that points to a spot on the sheet.',
+  'Hatch': 'Fills a region with a hatch pattern.',
+  'Add image': 'Adds a picture that does not print. Use it for reference.',
+  'Show or hide underlays': 'Shows or hides the pictures that do not print.',
+  'Scenes': 'Starts a new scene. Hold to stop recording.',
+  'Undo': 'Takes back the last change. Hold for Redo.',
+  'Redo': 'Brings back the change you just undid.',
+  'Hide the toolbars': 'Hides both bars for more room. Tap again to show them.',
+  'Library': 'Opens your details: open, insert as a block, duplicate, or save as a picture or GIF.',
+  'Info': 'The file (save, save as, new), the scale, tags, blocks, metadata and exports.',
+  'Settings': 'Background, drawing, toolbars, dimensions, keys and the change log.',
+  'Log': 'The record of what was drawn and said, with playback.',
+  'More tools': 'Shows the tools that do not fit on the bar.',
+  'Insert as block': 'Puts a copy of this detail on the sheet as a block. Its lines stay in step with the source.',
+  'Open': 'Opens this detail on the sheet.',
+  'PNG': 'Downloads the drawing as a picture.',
+  'GIF': 'Downloads a GIF of this detail\'s recordings.'
 };
-// The help for a button: its own title first, then the entry whose name it starts with.
+// The help for a button: its data-help, then its entry (by label), then its own title.
 function helpFor(b) {
-  if (b.title) return b.title;
-  var t = (b.textContent || '').trim(), keys = Object.keys(HELP);
+  if (b.dataset && b.dataset.help) return b.dataset.help;
+  var label = (b.getAttribute('aria-label') || '').trim(), t = (b.textContent || '').trim(), keys = Object.keys(HELP);
+  if (HELP[label]) return HELP[label];
   for (var i = 0; i < keys.length; i++) if (t === keys[i] || t.indexOf(keys[i] + ' ') === 0) return HELP[keys[i]];
-  return '';
+  return b.title || '';
 }
+// What a button is called in the help list: its label, else its text.
+function labelOf(b) { return (b.getAttribute('aria-label') || b.textContent || '').trim(); }
+
 var helpPinned = false;   // the eye was tapped: the descriptions stay open until it is tapped again
-// Adds the eye at the end of the row. A mouse hovering it, or a tap, shows what the buttons above do.
+var helpPop = null, helpEyeNow = null;
+// One shared pop-up beside the eye, so it fits a horizontal bar, a vertical rail or a card alike.
+function showHelp(eye, buttons) {
+  if (!helpPop) { helpPop = el('div', { class: 'help-pop', role: 'note' }); document.body.appendChild(helpPop); }
+  var list = typeof buttons === 'function' ? buttons() : buttons;
+  helpPop.innerHTML = '';
+  list.forEach(function (b) {
+    var h = helpFor(b);
+    if (h) helpPop.appendChild(el('div', { class: 'help-line' }, [el('b', { text: labelOf(b) }), ' ' + h]));
+  });
+  if (!helpPop.childNodes.length) helpPop.appendChild(el('div', { class: 'help-line', text: 'Nothing to explain here.' }));
+  helpPop.hidden = false;
+  helpEyeNow = eye;
+  requestAnimationFrame(function () {
+    var r = eye.getBoundingClientRect(), w = helpPop.offsetWidth || 280, h = helpPop.offsetHeight || 0;
+    var left = r.right + 8;
+    if (left + w > window.innerWidth - 8) left = Math.max(8, r.left - w - 8);
+    helpPop.style.left = left + 'px';
+    helpPop.style.top = Math.max(8, Math.min(r.top, window.innerHeight - h - 8)) + 'px';
+  });
+}
+function hideHelp() { if (helpPop) helpPop.hidden = true; helpEyeNow = null; }
+// Closes a pinned pop-up when the page is tapped elsewhere.
+document.addEventListener('pointerdown', function (e) {
+  if (!helpPinned || !helpPop || helpPop.contains(e.target) || (helpEyeNow && helpEyeNow.contains(e.target))) return;
+  helpPinned = false; hideHelp();
+  document.querySelectorAll('.chip.eye.on').forEach(function (x) { x.classList.remove('on'); x.setAttribute('aria-expanded', 'false'); });
+});
+// Adds an eye to a bar or card. `buttons` is an array, or a function that returns the buttons when the help is shown.
+// A mouse hovering the eye, or a tap, shows what those buttons do; a tap again or a tap elsewhere closes it.
 function helpEye(bar, buttons) {
-  var list = el('div', { class: 'chips-help', role: 'note' });
   var eye = el('button', { class: 'chip eye' + (helpPinned ? ' on' : ''), type: 'button', title: 'What these do', 'aria-label': 'What these buttons do', 'aria-expanded': String(helpPinned) });
   eye.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-  buttons.forEach(function (b) {
-    var h = helpFor(b);
-    if (h) list.appendChild(el('div', { text: (b.textContent || '').trim() + ': ' + h }));
-  });
-  list.hidden = !helpPinned;
   eye.addEventListener('click', function () {
     helpPinned = !helpPinned;
-    list.hidden = !helpPinned;
     eye.classList.toggle('on', helpPinned);
     eye.setAttribute('aria-expanded', String(helpPinned));
+    if (helpPinned) showHelp(eye, buttons); else hideHelp();
   });
-  eye.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') list.hidden = false; });
-  eye.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && !helpPinned) list.hidden = true; });
+  eye.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') showHelp(eye, buttons); });
+  eye.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && !helpPinned) hideHelp(); });
   bar.appendChild(eye);
-  bar.appendChild(list);
+  if (helpPinned) requestAnimationFrame(function () { showHelp(eye, buttons); });
+  return eye;
 }
+// The eyes on the fixed bars: the left bar and its + column, and the right rail. Each lists the buttons that are showing.
+function barHelpButtons(ids) {
+  return function () {
+    return [].slice.call(document.querySelectorAll(ids))
+      .filter(function (b) { return b.getClientRects().length && !b.classList.contains('eye') && !b.dataset.color && !b.dataset.weight; });
+  };
+}
+helpEye(document.getElementById('lrail'), barHelpButtons('#lrail button[aria-label], #lrail button[title]'));
+helpEye(document.getElementById('lrailMore'), barHelpButtons('#lrailMore button[aria-label], #lrailMore button[title]'));
+helpEye(document.getElementById('rail'), barHelpButtons('#rail button[aria-label], #rail button[title]'));
 
 // ---- Box select and group move ----
 // In select mode a pen or mouse drag on empty space draws a box. Every item wholly inside it is picked. Two or more

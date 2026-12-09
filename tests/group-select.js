@@ -132,17 +132,17 @@ function check(name, ok, info) {
   // The eye: its descriptions show on hover and stay open after a tap.
   await page.mouse.click(350, 300);   // tap a member, the group row appears
   await page.waitForTimeout(40);
-  var eyeOpen = await page.evaluate(function () { var h = document.querySelector('#chips .chips-help'); return !!h && !h.hidden; });
+  var eyeOpen = await page.evaluate(function () { var h = document.querySelector('.help-pop'); return !!h && !h.hidden; });
   check('the eye is closed to start', !eyeOpen);
   await page.hover('#chips .chip.eye');
   await page.waitForTimeout(40);
-  var hoverOpen = await page.evaluate(function () { var h = document.querySelector('#chips .chips-help'); return !!h && !h.hidden && /Duplicate:/.test(h.textContent) && /Ungroup:/.test(h.textContent); });
+  var hoverOpen = await page.evaluate(function () { var h = document.querySelector('.help-pop'); return !!h && !h.hidden && /Duplicate/.test(h.textContent) && /Ungroup/.test(h.textContent); });
   check('hovering the eye lists what each button does', hoverOpen);
   await page.mouse.move(5, 790);
   await page.click('#chips .chip.eye');
   await page.mouse.move(5, 790);
   await page.waitForTimeout(40);
-  var tapOpen = await page.evaluate(function () { var h = document.querySelector('#chips .chips-help'); return !!h && !h.hidden; });
+  var tapOpen = await page.evaluate(function () { var h = document.querySelector('.help-pop'); return !!h && !h.hidden; });
   check('tapping the eye keeps the descriptions open', tapOpen);
 
   // The microphone: muted shows a slash, on shows a green dot.

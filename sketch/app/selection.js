@@ -1,5 +1,5 @@
 // Quick Detail app — Selection and its chips.
-// select(), the chips bar for the selected item, duplicate and delete, the collapse button and the microphone.
+// select(), the chips bar for the selected item, duplicate, group and delete, the help eye, the collapse button and the microphone.
 // Part of the app split across sketch/app/*.js. The parts share the page's global scope, so load order matters:
 // see the <script> list in index.html and docs/code-map/index.html.
 'use strict';
@@ -9,9 +9,15 @@
 // ===================================================================
 
 // Selects an item (or nothing), optionally one of a note's arrows, and shows its chips.
+// A grouped item (one with a group id) picks its whole group, so the group moves, copies and deletes as one.
 function select(id, leader) {
-  sel = id ? { id: id, leader: leader == null ? null : leader } : null;
-  group = null;   // a single pick replaces any group
+  var it = id ? byId(id) : null;
+  var members = it && it.grp ? groupIdsOf(it.grp) : [];
+  if (members.length > 1) { sel = null; group = members; }
+  else {
+    sel = id ? { id: id, leader: leader == null ? null : leader } : null;
+    group = null;   // a single pick replaces any group
+  }
   if (settings.autoCollapse) setCollapsed(!!id);
   renderChips();
   redraw();
@@ -32,9 +38,11 @@ function setCollapsed(on) {
 $('collapseBtn').addEventListener('click', function () { setCollapsed(!document.body.classList.contains('collapsed')); });
 
 // The microphone starts muted. Unmuting asks for it (once the browser allows it, it is not asked again).
+// The icon: a microphone with a green dot when it is on, and with a red slash when it is muted.
+var MIC_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>';
 function renderMic() {
   var m = SK.Mic.isMuted(), b = $('micBtn');
-  b.textContent = m ? '🔇' : '🎤';
+  b.innerHTML = MIC_ICON + (m ? '<path class="slash" d="M4 4l16 16"/></svg>' : '<circle class="dot" cx="19" cy="5" r="3"/></svg>');
   b.setAttribute('aria-pressed', String(!m));
   b.setAttribute('aria-label', m ? 'Microphone muted' : 'Microphone on');
   b.title = m ? 'Microphone muted: recordings have no sound. Tap to unmute.' : 'Microphone on: recordings capture sound. Tap to mute.';
@@ -115,10 +123,15 @@ function renderChips() {
     return;
   }
   if (!it && group) {
-    bar.appendChild(el('span', { class: 'muted small', text: group.length + ' selected. Drag inside the box to move them.' }));
-    bar.appendChild(el('button', { class: 'chip', text: 'Duplicate', on: { click: duplicateGroup } }));
-    bar.appendChild(el('button', { class: 'chip danger', text: 'Delete', on: { click: deleteGroup } }));
-    bar.appendChild(el('button', { class: 'chip', text: 'Clear', on: { click: function () { select(null); } } }));
+    var gbtns = [el('span', { class: 'muted small', text: group.length + ' selected' })];
+    gbtns.push(groupIdOf(group)
+      ? el('button', { class: 'chip', text: 'Ungroup', on: { click: ungroupSelected } })
+      : el('button', { class: 'chip', text: 'Group', on: { click: groupSelected } }));
+    gbtns.push(el('button', { class: 'chip', text: 'Duplicate', on: { click: duplicateGroup } }));
+    gbtns.push(el('button', { class: 'chip danger', text: 'Delete', on: { click: deleteGroup } }));
+    gbtns.push(el('button', { class: 'chip', text: 'Clear', on: { click: function () { select(null); } } }));
+    gbtns.forEach(function (c) { bar.appendChild(c); });
+    helpEye(bar, gbtns.slice(1));
     bar.hidden = false;
     return;
   }
@@ -210,8 +223,78 @@ function renderChips() {
   chips.unshift(el('button', { class: 'chip', text: 'Duplicate', title: 'Make a copy, offset a little from this one', on: { click: duplicateSelected } }));
   if (!SK.isUnderlay(it)) chips.push.apply(chips, drawOrderChips(it));
   chips.push(el('button', { class: 'chip danger', text: 'Delete', on: { click: deleteSelected } }));
-  chips.forEach(function (c) { if (c) bar.appendChild(c); });
+  chips = chips.filter(Boolean);
+  chips.forEach(function (c) { bar.appendChild(c); });
+  helpEye(bar, chips);
   bar.hidden = false;
+}
+
+// ---- The help eye: one row of buttons, then an eye. Hover or tap the eye to read what each button does. ----
+var HELP = {
+  'Duplicate': 'Makes a copy a little down and to the right, and selects it.',
+  'Group': 'Ties the selected items together. They select, move, copy and delete as one until you ungroup.',
+  'Ungroup': 'Separates the items again, so each one can be picked on its own.',
+  'Delete': 'Removes the selection. Undo brings it back.',
+  'Clear': 'Lets go of the selection.',
+  'Bring to front': 'Draws this above everything else.',
+  'Move forward': 'Draws this one step above the item it sits under.',
+  'Move back': 'Draws this one step below the item it sits over.',
+  'Send to back': 'Draws this below everything else.',
+  'Edit text': 'Opens the note text to change the words.',
+  '+ Arrow': 'Adds an arrow that points to a new spot.',
+  '− Arrow': 'Removes the last arrow, or the one chosen.',
+  'Arrows': 'Changes the arrowhead style.',
+  'Arrow': 'Changes the arrowhead style of this arrow.',
+  'Size': 'Sets the size of the lettering or line.',
+  'Auto height': 'Lets the note fit its text again.',
+  'Pattern': 'Changes the hatch pattern.',
+  'Hide outline': 'Hides the outline round the hatched area.',
+  'Show outline': 'Shows the outline round the hatched area.',
+  'No print': 'Shows the picture faintly and leaves it out of exports.',
+  'Prints': 'Prints the picture as well as showing it.',
+  'Accept as detail': 'Makes a new detail from this picture.',
+  'Scale': 'Scales the picture by a percentage of its size.',
+  'Calibrate': 'Sets the picture to a real length from two points on it.',
+  'Turn': 'Turns the picture by a number of degrees.',
+  'Straight': 'Sets the picture back to level.',
+  'Text': 'Changes the dimension text. <> keeps the measured value.',
+  'Use measured': 'Goes back to the measured value.',
+  'Type': 'Ortho (across or up and down) or aligned to the line.',
+  'Ends': 'Changes the mark at each end of the dimension.',
+  'Round': 'Rounds the measured value to a set step.',
+  'Open source': 'Opens the detail this block came from.',
+  'Copy in': 'Turns the block into plain lines here.',
+  'Opacity': 'How faint the block shows.',
+  'Print': 'Includes or leaves out the block when printing.'
+};
+// The help for a button: its own title first, then the entry whose name it starts with.
+function helpFor(b) {
+  if (b.title) return b.title;
+  var t = (b.textContent || '').trim(), keys = Object.keys(HELP);
+  for (var i = 0; i < keys.length; i++) if (t === keys[i] || t.indexOf(keys[i] + ' ') === 0) return HELP[keys[i]];
+  return '';
+}
+var helpPinned = false;   // the eye was tapped: the descriptions stay open until it is tapped again
+// Adds the eye at the end of the row. A mouse hovering it, or a tap, shows what the buttons above do.
+function helpEye(bar, buttons) {
+  var list = el('div', { class: 'chips-help', role: 'note' });
+  var eye = el('button', { class: 'chip eye' + (helpPinned ? ' on' : ''), type: 'button', title: 'What these do', 'aria-label': 'What these buttons do', 'aria-expanded': String(helpPinned) });
+  eye.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  buttons.forEach(function (b) {
+    var h = helpFor(b);
+    if (h) list.appendChild(el('div', { text: (b.textContent || '').trim() + ': ' + h }));
+  });
+  list.hidden = !helpPinned;
+  eye.addEventListener('click', function () {
+    helpPinned = !helpPinned;
+    list.hidden = !helpPinned;
+    eye.classList.toggle('on', helpPinned);
+    eye.setAttribute('aria-expanded', String(helpPinned));
+  });
+  eye.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') list.hidden = false; });
+  eye.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && !helpPinned) list.hidden = true; });
+  bar.appendChild(eye);
+  bar.appendChild(list);
 }
 
 // ---- Box select and group move ----
@@ -237,14 +320,21 @@ function groupBox() {
   return b;
 }
 
-// Ends the box: the items wholly inside it are picked. One picks as a single item; two or more form a group.
+// Ends the box. Dragged left to right (the upper left corner first), only the items wholly inside are picked.
+// Dragged right to left, as in CAD, every item the box touches is picked, even partly. One picks as a single item;
+// two or more form a group.
 function finishMarquee(a, b) {
   var x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]);
+  var touching = a[0] > b[0];
   var ids = [];
   detail.items.forEach(function (it) {
     if (SK.isUnderlay(it) && !settings.underlay) return;
     var q = boundsOf(it);
-    if (q && q.minx >= x0 && q.maxx <= x1 && q.miny >= y0 && q.maxy <= y1) ids.push(it.id);
+    if (!q) return;
+    var hit = touching
+      ? q.maxx >= x0 && q.minx <= x1 && q.maxy >= y0 && q.miny <= y1
+      : q.minx >= x0 && q.maxx <= x1 && q.miny >= y0 && q.maxy <= y1;
+    if (hit) ids.push(it.id);
   });
   $('hint').hidden = true;   // the select hint would sit over the group's chips
   select(null);
@@ -273,9 +363,11 @@ function endGroupDrag(d) {
 // Copies the group a little down and to the right, and selects the copies as the new group.
 function duplicateGroup() {
   var d = SK.PAPER.text * factorOf(detail) * 2;
+  var gid = groupIdOf(group), newGid = gid ? uid('g') : null;   // a grouped set copies as a new group
   var copies = detail.items.filter(function (it) { return group.indexOf(it.id) >= 0; }).map(function (it) {
     var c = offsetCopy(it, d, d);
     c.id = uid(it.id.charAt(0));
+    if (newGid && it.grp === gid) c.grp = newGid; else delete c.grp;
     return c;
   });
   var ids = copies.map(function (c) { return c.id; });
@@ -284,6 +376,50 @@ function duplicateGroup() {
   renderChips();
   redraw();
   toast('Duplicated ' + ids.length + '. Drag the copies where you need them.');
+}
+
+// ---- Persistent groups. A group is items that share a group id (grp). Picking one picks them all (see select). ----
+// The members of a group id, in drawing order.
+function groupIdsOf(gid) {
+  return detail.items.filter(function (it) { return it.grp && it.grp === gid; }).map(function (it) { return it.id; });
+}
+// The group id shared by the ids given, or null when they are not all in one group.
+function groupIdOf(ids) {
+  var gid = null;
+  for (var i = 0; i < ids.length; i++) {
+    var it = byId(ids[i]);
+    if (!it || !it.grp) return null;
+    if (gid && gid !== it.grp) return null;
+    gid = it.grp;
+  }
+  return gid;
+}
+// Ties the box-selected items into one group, as one undo step.
+function groupSelected() {
+  if (!group || group.length < 2) return;
+  var ids = group.slice(), gid = uid('g');
+  commitReplace(detail.items.map(function (it) {
+    if (ids.indexOf(it.id) < 0) return it;
+    var c = clone(it);
+    c.grp = gid;
+    return c;
+  }));
+  toast('Grouped ' + ids.length + '. Tap any of them to pick the group.');
+}
+// Takes the selected group apart, as one undo step. Its items stay selected for the next step.
+function ungroupSelected() {
+  var ids = group || (sel ? [sel.id] : []), gid = groupIdOf(ids);
+  if (!gid) return;
+  var n = 0;
+  commitReplace(detail.items.map(function (it) {
+    if (it.grp !== gid) return it;
+    n++;
+    var c = clone(it);
+    delete c.grp;
+    return c;
+  }));
+  select(null);
+  toast('Ungrouped ' + n + '. Each item can be picked on its own.');
 }
 
 // Deletes every item in the group, as one undo step.

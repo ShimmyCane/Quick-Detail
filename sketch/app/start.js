@@ -35,4 +35,4 @@ Promise.all([SK.DB.get('kv', 'settings'), SK.DB.get('kv', 'customTags'), SK.DB.g
 window.QuickDetail = { draw: drawFromSpec };
 
 // For the browser test.
-window.__sketch = { state: function () { return { detail: detail, sessions: sessions, take: take, view: view, sel: sel, pb: pb }; }, stopRecording: stopRecording };
+window.__sketch = { state: function () { return { detail: detail, sessions: sessions, take: take, view: view, sel: sel, group: group, pb: pb }; }, stopRecording: stopRecording };

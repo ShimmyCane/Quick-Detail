@@ -90,9 +90,38 @@ function renderSettings(body) {
     applyHelpIcons();
   } } });
 
+  // Pen profiles: D is the default and is never corrected. 1 and 2 are calibrated against the pencil, and a calibrated
+  // profile corrects pen input from then on.
+  var penText = el('p', { text: penStatusText(penActiveKind()) });
+  var penRecal = el('button', { type: 'button', text: 'Recalibrate', on: { click: function () { penStartCalibration(penActiveKind()); } } });
+  var penClear = el('button', { type: 'button', text: 'Clear calibration', on: { click: function () {
+    var k = penActiveKind();
+    if (settings.penProfiles) delete settings.penProfiles[k];
+    settings.penProfile = 'D';
+    saveSettings();
+    penChoice.value = 'D';
+    penRefresh();
+  } } });
+  function penRefresh() {
+    var k = penActiveKind();
+    penText.textContent = penStatusText(k);
+    penRecal.disabled = k === 'D';
+    penClear.disabled = !penProfileOf(k);
+  }
+  var penChoice = el('select', { on: { change: function (e) {
+    settings.penProfile = e.target.value;
+    saveSettings();
+    penRefresh();
+  } } }, ['D', '1', '2'].map(function (k) {
+    var label = k === 'D' ? 'D (default)' : k + (penProfileOf(k) ? ' (calibrated)' : ' (not calibrated)');
+    return el('option', { value: k, text: label, selected: k === penActiveKind() });
+  }));
+  penRefresh();
+
   [
     appearanceSection(),
     section('Help', [el('label', { class: 'check' }, [helpIcons, ' Show helper icon (the eye on bars and cards)'])]),
+    section('Pen', [el('label', { class: 'check' }, ['Pointer profile ', penChoice]), penText, el('div', {}, [penRecal, ' ', penClear])]),
     section('Toolbars', [
       el('label', { class: 'check' }, [autoCollapse, ' Hide toolbars while an object is selected']),
       el('label', { class: 'check' }, [allPens, ' Show every colour and line weight in the left bar'])

@@ -78,7 +78,7 @@ function startStroke(e, w) {
 // Adds a pointer position to the stroke, skipping points closer than 1.5 px.
 function addPoint(e) {
   var it = drawing.item;
-  var w = SK.toWorld(view, [e.clientX, e.clientY]);
+  var w = SK.toWorld(view, penXY(e));
   var last = it.pts[it.pts.length - 1];
   if (last && dist(w, last) * view.z < 1.5) return false;
   var r = function (n) { return Math.round(n * 1e4) / 1e4; };

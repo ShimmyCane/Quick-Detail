@@ -215,8 +215,8 @@ function updateTitle() {
   if (!detail) return;
   $('titleName').textContent = detail.name || 'Untitled detail';
   $('scaleLabel').textContent = detail.scale === 'NTS' ? 'NOT TO SCALE' : 'SCALE: ' + SK.scaleOf(detail.scale).label;
-  // Graphic scale: a whole-increment length (1", 2", 3", 6", 12", 2'…) drawn at its true length for this zoom,
-  // so the right edge moves as you zoom. The step is the one closest to 110 px.
-  var bar = SK.scaleBarChoice(view.z, 110);
+  // Graphic scale: a whole-inch length drawn at its true length for this zoom, so the right edge moves as you zoom.
+  // It stays between a third and half of the screen width.
+  var bar = SK.scaleBarChoice(view.z, window.innerWidth);
   if (bar) { $('scaleBar').style.width = bar.px.toFixed(1) + 'px'; $('barLabel').textContent = bar.label; }
 }

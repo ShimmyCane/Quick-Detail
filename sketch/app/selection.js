@@ -361,6 +361,12 @@ function helpEye(bar, buttons) {
   if (helpPinned) requestAnimationFrame(function () { showHelp(eye, buttons); });
   return eye;
 }
+// Shows or hides every helper icon (the eyes) at once, from Settings → Help. A pop-up that is open closes with them.
+function applyHelpIcons() {
+  var off = settings.helpIcons === false;
+  document.body.classList.toggle('no-help', off);
+  if (off) { helpPinned = false; hideHelp(); }
+}
 // The eyes on the fixed bars: the left bar and its + column, and the right rail. Each lists the buttons that are showing.
 function barHelpButtons(ids) {
   return function () {

@@ -117,3 +117,6 @@
 /* The eye on a fixed bar sits just outside it, so it takes no room from the bar's buttons. */
 .lrail > .eye, .lrail-more > .eye { position: absolute; left: 100%; top: 0; margin-left: 6px; }
 .rail > .eye { position: absolute; right: 100%; top: 0; margin-right: 6px; }
+
+/* Settings → Help turned off: no helper icon (eye) is shown anywhere. */
+body.no-help .eye { display: none !important; }

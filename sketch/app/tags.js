@@ -27,7 +27,7 @@ function elementTagsOf(d) {
 function loadTagSources() {
   var locals = SK.DB.all('details').then(function (l) { return l.filter(function (d) { return !d.deletedAt; }); });
   var clouds = !SK.Cloud.ready() ? Promise.resolve([]) : SK.Cloud.session().then(function (s) {
-    return s ? SK.Cloud.details().then(function (rows) { return rows.map(fromCloudRow); }) : [];
+    return s ? SK.Cloud.details(true).then(function (rows) { return rows.map(fromCloudRow); }) : [];
   }).catch(function () { return []; });
   return Promise.all([locals, clouds]).then(function (r) { tagEdit.local = r[0]; tagEdit.cloud = r[1]; });
 }

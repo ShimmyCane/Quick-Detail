@@ -219,7 +219,9 @@ var colorMix = (function () {
 setupPicker('weightPicker', 'data-weight', function (v) {
   pen.weight = v; savePen(); renderPen(); if (tool === 'select') setTool('draw');
 });
-$('lrail').addEventListener('click', function (e) {
+// Every tool click, on the left bar and on its overflow column. A tool that moved to the overflow column
+// (small or short screens) must work the same as one on the bar.
+function onLeftBarTool(e) {
   var a = e.target.closest('[data-act]');
   if (a && a.getAttribute('data-act') === 'image') $('imageFile').click();
   else if (a && a.getAttribute('data-act') === 'underlay') toggleUnderlay();
@@ -229,7 +231,9 @@ $('lrail').addEventListener('click', function (e) {
     var act = a.getAttribute('data-act');
     setTool(act === 'select' && tool === 'select' ? 'draw' : act);   // the arrow toggles back to drawing
   }
-});
+}
+$('lrail').addEventListener('click', onLeftBarTool);
+$('lrailMore').addEventListener('click', onLeftBarTool);
 $('imageFile').addEventListener('change', function (e) {
   var file = e.target.files && e.target.files[0];
   e.target.value = '';
@@ -249,7 +253,7 @@ function toggleUnderlay() {
 }
 // Shows whether underlays are on, on the left bar.
 function renderUnderlay() {
-  var b = document.querySelector('#lrail [data-act="underlay"]');
+  var b = document.querySelector('.lrail [data-act="underlay"]');
   if (b) { b.classList.toggle('on', settings.underlay); b.textContent = settings.underlay ? '◐' : '○'; }
 }
 renderPen();
@@ -288,13 +292,15 @@ renderDimPicker();
 // Small screens: when the left bar runs down past the screen, its last tools move into a second column, opened by the "+".
 // Each tool is put back where it was before every refit, so the bar always fills from the top.
 var LEFT_BAR_TOP = 60, LEFT_BAR_BOTTOM = 124;   // px kept clear at scale 1: the title block (about 97 px) and its 14 px margin
-var UI = 1;   // the screen scale: 1 on a phone or desktop, larger on a tablet (see tablet.css)
-// Whether this is a tablet: a touch screen at least 600 px across its short side.
+// The palette scale is locked to one size on every screen. The bars, title and panels are sized in the same
+// units as a phone, so a tablet gives the room to the sheet, not to the chrome. Change this one number to resize them all.
+var PALETTE_SCALE = 1;
+var UI = PALETTE_SCALE;   // the screen scale used by the bars and the overflow column (see tablet.css)
+// Whether this is a tablet: a touch screen at least 600 px across its short side. Decides the default for every colour and weight.
 function isTablet() { return window.matchMedia('(pointer: coarse)').matches && Math.min(window.innerWidth, window.innerHeight) >= 600; }
-// Sets the scale from the short side of the screen: 1 up to about 560 px, then grows to 1.4 on the largest tablets.
+// Sets the scale. It is always PALETTE_SCALE now; it is kept as a function so the resize path still runs.
 function setUiScale() {
-  var coarse = window.matchMedia('(pointer: coarse)').matches;
-  UI = coarse ? Math.max(1, Math.min(1.4, Math.round(Math.min(window.innerWidth, window.innerHeight) / 560 * 100) / 100)) : 1;
+  UI = PALETTE_SCALE;
   document.documentElement.style.setProperty('--ui', String(UI));
   applyPenLayout();
 }

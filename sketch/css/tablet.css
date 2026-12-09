@@ -1,8 +1,8 @@
-/* Quick Detail styles — Tablets: the bars, title and panels grow with the screen (--ui, set in rail.js), and the right rail gets
-   the same box as the left bar. --ui is 1 on a phone or a desktop, so those screens look as before.
+/* Quick Detail styles — Tablets: the bars, title and panels use the palette scale (--ui, locked in rail.js, so 1 on every screen)
+   and the right rail gets the same box as the left bar. A tablet keeps every colour and weight in view by default.
    Part of the stylesheet split across sketch/css/*.css. The files load in order (see index.html), as one stylesheet would. */
 
-/* ---- the scale: zoom grows the bars, title, panel and chips from one number ---- */
+/* ---- the scale: one number (--ui, locked in rail.js) sizes the bars, title, panel and chips ---- */
 .lrail, .lrail-more, .rail, .title-block, .panel, .chips, .hint { zoom: var(--ui, 1); }
 .chips, .hint { max-width: calc(100vw / var(--ui, 1) - 32px); }
 
@@ -30,8 +30,8 @@ body.all-pens #colorPicker .pick-row, body.all-pens #weightPicker .pick-row {
   border-radius: 0;
 }
 body.all-pens #colorPicker .pick-row { grid-template-columns: repeat(4, auto); gap: 5px; }
-body.all-pens #weightPicker .pick-row { grid-template-columns: repeat(2, auto); gap: 5px; }
+body.all-pens #weightPicker .pick-row { grid-template-columns: repeat(4, auto); gap: 3px; }
 body.all-pens .pick-row .color-extra { display: flex !important; }
 body.all-pens #colorPicker .pick-row [data-color], body.all-pens #colorPicker .color-mix-btn { width: 26px; height: 26px; }
 body.all-pens #colorPicker .color-mix { z-index: 10; }
-body.all-pens #weightPicker .pick-row button { width: 40px; height: 28px; }
+body.all-pens #weightPicker .pick-row button { width: 32px; height: 26px; }   /* all four weights in one row, so the bar stays short */

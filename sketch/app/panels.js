@@ -16,7 +16,7 @@ function closePanel() {
   document.body.classList.remove('panel-open');   // the left bar comes back
   panelKind = null;
   if (pb) exitReplay(); else parkPlayer();   // closing the panel ends its replay, as Done does
-  document.querySelectorAll('.rail [data-act], #lrail [data-act]').forEach(function (b) {
+  document.querySelectorAll('.rail [data-act], .lrail [data-act]').forEach(function (b) {
     if (b.getAttribute('data-act') !== tool) b.classList.remove('on');
   });
 }

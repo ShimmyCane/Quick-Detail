@@ -310,8 +310,7 @@ function setUiScale() {
 }
 // Every colour and line weight shown at once: on by default on a tablet, or as Settings says.
 function applyPenLayout() {
-  var on = settings.allPens == null ? isTablet() : !!settings.allPens;
-  document.body.classList.toggle('all-pens', on);
+  document.body.classList.toggle('all-pens', isTablet());
 }
 var railMoved = [];      // { unit, slot } for each tool moved out
 var railOpen = false;    // whether the second column is open

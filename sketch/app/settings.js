@@ -103,9 +103,17 @@ function renderSettings(body) {
     setCollapsed(!!sel && settings.autoCollapse);
   } } });
 
+  // The helper icon (the eye on each bar and card) explains its buttons. This turns every one of them off or on.
+  var helpIcons = el('input', { type: 'checkbox', checked: settings.helpIcons !== false, on: { change: function (e) {
+    settings.helpIcons = e.target.checked;
+    saveSettings();
+    applyHelpIcons();
+  } } });
+
   [
     appearanceSection(),
     drawingSection(),
+    section('Help', [el('label', { class: 'check' }, [helpIcons, ' Show helper icon (the eye on bars and cards)'])]),
     section('Toolbars', [
       el('label', { class: 'check' }, [autoCollapse, ' Hide toolbars while an object is selected'])
     ]),

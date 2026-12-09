@@ -234,6 +234,10 @@ function onLeftBarTool(e) {
 }
 $('lrail').addEventListener('click', onLeftBarTool);
 $('lrailMore').addEventListener('click', onLeftBarTool);
+// Redo, as a button beside undo: lit only when there is a step to redo.
+function renderRedo() { $('redoBtn').disabled = !redos.length; }
+$('redoBtn').addEventListener('click', function () { redo(); });
+renderRedo();
 $('imageFile').addEventListener('change', function (e) {
   var file = e.target.files && e.target.files[0];
   e.target.value = '';

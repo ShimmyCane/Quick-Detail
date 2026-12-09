@@ -191,7 +191,8 @@ function drawMarquee(col) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.strokeStyle = col.accent;
   ctx.lineWidth = 1;
-  ctx.setLineDash([4, 3]);
+  // Dragged right to left (touching): dashed. Left to right (wholly inside): solid.
+  ctx.setLineDash(marquee.a[0] > marquee.b[0] ? [4, 3] : []);
   ctx.strokeRect(p[0], p[1], q[0] - p[0], q[1] - p[1]);
   ctx.setLineDash([]);
 }

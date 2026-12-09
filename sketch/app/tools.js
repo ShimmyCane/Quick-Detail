@@ -156,7 +156,8 @@ function selectDown(e, sp, w) {
   var it = pickAt(w);
   if (it) {
     select(it.id);
-    startHandleDrag({ key: 'move' }, w);
+    if (group) startGroupDrag(w);   // a grouped item picks its whole group, which moves together
+    else startHandleDrag({ key: 'move' }, w);
     return;
   }
   if (sel || group) select(null);

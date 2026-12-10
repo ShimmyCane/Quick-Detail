@@ -25,6 +25,7 @@ function check(name, ok, info) {
   await page.route(/^https?:\/\//, function (r) { r.abort(); });
   await page.goto('file://' + page_);
   await page.waitForFunction(function () { return window.__started && window.__sketch && window.__sketch.state().detail; }, null, { timeout: 10000 });
+  await page.evaluate(function () { if (window.setCollapsed) setCollapsed(false); });   // the toolbars start minimized; these checks need them open
 
   function visibleEyes() {
     return page.evaluate(function () {
@@ -45,6 +46,7 @@ function check(name, ok, info) {
   check('the choice is kept in settings', stored === false);
 
   await box.click();   // turn it back on
+  await page.evaluate(function () { closePanel(); });   // the rail's buttons, and their eyes, return when the panel closes
   var back = await visibleEyes();
   check('turning it back on shows the eyes again', back >= 2, 'eyes shown: ' + back);
 

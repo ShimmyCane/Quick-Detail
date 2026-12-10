@@ -138,7 +138,7 @@ check('an unknown colour falls back to black', SK.inkFor('chartreuse', '#ffffff'
 check('a custom #rrggbb pen is drawn as itself', SK.inkFor('#12AB34', '#000000') === '#12ab34' && SK.inkFor('#12ab3', '#fff') === '#111111');
 check('luma runs from black to white', near(SK.luma('#000000'), 0) && near(SK.luma('#ffffff'), 1, 1e-9));
 check('four line weights, heaviest last', Object.keys(SK.WEIGHTS).length === 4 && SK.WEIGHTS.w4 > SK.WEIGHTS.w3 && SK.WEIGHTS.w3 > SK.WEIGHTS.w2 && SK.WEIGHTS.w2 > SK.WEIGHTS.w1);
-check('grid follows the scale: a minor square is one printed inch, and the major grid is 12" x 12" at any scale', near(SK.gridStep(4), 4) && near(SK.gridStep(48), 48) && SK.GRID_MAJOR === 12 && near(SK.gridStep(4) * SK.GRID_MAJOR / 4, 12));
+check('grid follows the scale: a minor square is one printed inch, and the steps run 1/8" to 8 feet', near(SK.gridStep(4), 4) && near(SK.gridStep(48), 48) && SK.GRID_STEPS[0] === 0.125 && SK.GRID_STEPS[SK.GRID_STEPS.length - 1] === 96);
 
 // Grid shades: 80% white (#cccccc) gives minor 70% (179) and major 55% (140); a dark background gets lighter lines.
 check('grid shades on 80% white: minor 70%, major 55%', SK.gridShades('#cccccc').minor === 'rgb(179,179,179)' && SK.gridShades('#cccccc').major === 'rgb(140,140,140)');

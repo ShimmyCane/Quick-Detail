@@ -49,14 +49,13 @@ function appearanceSection() {
 
 // Settings → Drawing: whether pen strokes are smoothed, and how. Applies to the sheet, thumbnails, exports and replays.
 var LINE_SHAPES = [
-  { v: 'curves', l: 'Poly curves' },
-  { v: 'lines', l: 'Lines (one straight line)' },
-  { v: 'polylines', l: 'Poly lines (straight segments)' }
+  { v: 'curves', l: 'Curves (arcs where the stroke is round)' },
+  { v: 'lines', l: 'Straight (one line, first to last point)' }
 ];
 // Copies the settings into the paint module, which draws the strokes.
 function applyStrokeShape() {
   SK.strokeShape.smooth = settings.smoothLines !== false;
-  SK.strokeShape.shape = settings.lineShape || 'curves';
+  SK.strokeShape.shape = settings.lineShape === 'lines' ? 'lines' : 'curves';   // older 'polylines' values become curves
 }
 function drawingSection() {
   var shape = el('select', { class: 'field', 'aria-label': 'Line shape', disabled: settings.smoothLines === false, on: { change: function (e) {
@@ -113,7 +112,7 @@ function renderSettings(body) {
   // Pen profiles: D is the default and is never corrected. 1 and 2 are calibrated against the pencil, and a calibrated
   // profile corrects pen input from then on.
   var penText = el('p', { text: penStatusText(penActiveKind()) });
-  var penRecal = el('button', { type: 'button', text: 'Recalibrate', on: { click: function () { penStartCalibration(penActiveKind()); } } });
+  var penRecal = el('button', { type: 'button', text: 'Calibrate', on: { click: function () { penStartCalibration(penActiveKind()); } } });
   var penClear = el('button', { type: 'button', text: 'Clear calibration', on: { click: function () {
     var k = penActiveKind();
     if (settings.penProfiles) delete settings.penProfiles[k];
@@ -126,6 +125,7 @@ function renderSettings(body) {
     var k = penActiveKind();
     penText.textContent = penStatusText(k);
     penRecal.disabled = k === 'D';
+    penRecal.textContent = penProfileOf(k) ? 'Recalibrate' : 'Calibrate';
     penClear.disabled = !penProfileOf(k);
   }
   var penChoice = el('select', { on: { change: function (e) {

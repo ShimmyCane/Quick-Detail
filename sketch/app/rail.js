@@ -225,7 +225,7 @@ function onLeftBarTool(e) {
   var a = e.target.closest('[data-act]');
   if (a && a.getAttribute('data-act') === 'image') $('imageFile').click();
   else if (a && a.getAttribute('data-act') === 'underlay') toggleUnderlay();
-  else if (a && a.getAttribute('data-act') === 'extents') { if (pb) exitReplay(); fitAll(); }
+  else if (a && a.getAttribute('data-act') === 'extents') { if (pb) fitReplay(); else fitAll(); }
   else if (a) {
     if (pb) exitReplay();
     var act = a.getAttribute('data-act');
@@ -303,12 +303,8 @@ function isTablet() { return window.matchMedia('(pointer: coarse)').matches && M
 function setUiScale() {
   UI = PALETTE_SCALE;
   document.documentElement.style.setProperty('--ui', String(UI));
-  applyPenLayout();
 }
 // Every colour and line weight shown at once: on by default on a tablet, or as Settings says.
-function applyPenLayout() {
-  document.body.classList.toggle('all-pens', isTablet());
-}
 var railMoved = [];      // { unit, slot } for each tool moved out
 var railOpen = false;    // whether the second column is open
 // Puts every tool moved to the overflow column back on the left bar.
@@ -425,6 +421,7 @@ $('rail').addEventListener('click', function (e) {
   if (!b) return;
   var act = b.getAttribute('data-act');
   if (act === 'library') openLibrary();
+  else if (act === 'playback') { if (pb) exitReplay(); else startPlayback(); }   // a second tap ends it, as Done does
   else openPanel(act);
 });
 

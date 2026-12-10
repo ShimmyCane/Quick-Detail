@@ -12,7 +12,7 @@ canvas.addEventListener('pointerdown', function (e) {
   e.preventDefault();
   SK.Mic.resume();
   if (editing) { closeEditor(true); return; }
-  if (panelKind && panelKind !== 'log') closePanel();
+  if (panelKind && panelKind !== 'log' && panelKind !== 'playback') closePanel();   // a Log replay's panel stays while you pan
   if (e.pointerType === 'pen') penSeen = true;
   var sp = penXY(e);
   if (e.pointerType === 'touch') {

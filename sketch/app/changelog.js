@@ -6,7 +6,8 @@
 'use strict';
 
 var VERSIONS = [
-  { label: 'v5 · current', href: null, text: 'Playback in the right panel, compact Info, clean screen hides the title, box select, tablet layout' },
+  { label: 'v5.1 · current', href: null, text: 'Playback with its own button and a palette while it plays, one-column tablet palette, toolbars start minimized, arc smoothing, zoom-aware grid, sketch icons, calibration Calculate and Done' },
+  { label: 'v5 · archived', href: null, text: 'Playback in the right panel, compact Info, clean screen hides the title, box select, tablet layout' },
   { label: 'v4 · archived', href: 'history/v4/index.html', text: 'The app before v5, kept as it was' },
   { label: 'v3', href: null, text: 'Endless sheet, scenes, notes, dimensions, library' },
   { label: 'v2 · Wall sketch', href: 'history/v2/index.html', text: 'Blank sheet with recording and replay' },
@@ -15,6 +16,13 @@ var VERSIONS = [
 
 // Changes, newest first: [date, what changed].
 var CHANGES = [
+  ['10 Dec', 'Playback has its own button in the lower right. It plays the latest recording from where it was last left, and a "Playback in progress" palette in the upper left has play, pause and Done'],
+  ['10 Dec', 'While a replay plays, you can pan and zoom without ending it. Zoom extents frames the recording, and a tap on the sheet no longer closes the replay'],
+  ['10 Dec', 'The toolbar icons for undo, redo, erase, zoom extents, select and image are drawn from the Icons sketch, as small vector shapes'],
+  ['10 Dec', 'The tablet palette is one column. The toolbars start minimized; the ⤢ button shows them'],
+  ['10 Dec', 'Settings → Drawing: Curves draws round strokes as arcs and the rest as smooth curves; Straight joins the first and last points with one line'],
+  ['10 Dec', 'The grid steps with the zoom: 1/8 in, 1 in, 6 in, 1 ft, 2 ft, 4 ft and 8 ft, each as the finest step that stays readable'],
+  ['10 Dec', 'Pen calibration: Calculate works out the correction, then Retry or Done. Done saves it, and the button reads Recalibrate afterwards'],
   ['9 Dec', 'The right panel takes at most a quarter of the screen (a phone keeps the full width). The Library button is the last one in the right rail. Files moved into Settings, under Keys and touch, and opens in a new tab from there'],
   ['9 Dec', 'The ⓘ panel is called File. Its first section holds Save, Save as… and New. Every export (JPEG with its metadata file, PNG, scenes, data, parallel) opens in a new tab; if the browser blocks the tab, the file downloads instead'],
   ['9 Dec', 'Library: a press on a card opens it, even a slower one; only a hold that really flips the card keeps it closed. The Cloud button has a dot: green when connected, orange for a problem, grey when signed out. A local card shows a green mark once it is in the cloud, and an orange one when it has changed since'],

@@ -31,6 +31,7 @@ async function openApp(browser, viewport, touch) {
   await page.route(/^https?:\/\//, function (r) { r.abort(); });   // no network: the cloud library is simply unavailable
   await page.goto('file://' + page_);
   await page.waitForFunction(function () { return window.__started && window.__sketch && window.__sketch.state().detail; }, null, { timeout: 10000 });
+  await page.evaluate(function () { if (window.setCollapsed) setCollapsed(false); });   // the toolbars start minimized; these checks need them open
   return { ctx: ctx, page: page, errors: errors };
 }
 

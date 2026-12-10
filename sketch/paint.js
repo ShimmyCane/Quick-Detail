@@ -6,9 +6,46 @@
   var SK = root.SK || {};
   SK.FONT = '"Helvetica Neue", Helvetica, Arial, sans-serif';
   // How a pen stroke is drawn, set from Settings → Drawing. smooth: curve the line through its points.
-  // shape (when smooth): 'curves' = poly curves through the midpoints; 'lines' = one straight line, first to last point;
-  // 'polylines' = straight segments through the points. With smooth off, a stroke is always straight segments.
+  // shape (when smooth): 'curves' = an arc where the stroke runs round a circle, else smooth curves through the midpoints;
+  // 'lines' = one straight line, first to last point. With smooth off, a stroke is straight segments through its points.
   SK.strokeShape = { smooth: true, shape: 'curves' };
+
+  // The circle a stroke runs round, fitted in screen pixels (pts are [x, y] in screen space). Returns { cx, cy, r, a0, sweep }
+  // when the points lie on one circle within 3% of its radius and turn at least 35 degrees; otherwise null.
+  SK.strokeArc = function (pts) {
+    var n = pts.length;
+    if (n < 4) return null;
+    var sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0, sz = 0, sxz = 0, syz = 0;
+    pts.forEach(function (q) {
+      var x = q[0], y = q[1], z = x * x + y * y;
+      sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y; sz += z; sxz += x * z; syz += y * z;
+    });
+    // Least squares for x² + y² = a x + b y + c (Kasa fit), solved by Cramer's rule on the normal equations.
+    var M = [[sxx, sxy, sx], [sxy, syy, sy], [sx, sy, n]], v = [sxz, syz, sz];
+    function det3(m) {
+      return m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+    }
+    var d = det3(M);
+    if (Math.abs(d) < 1e-9) return null;
+    var col = function (k) { return M.map(function (row, i) { return row.map(function (x, j) { return j === k ? v[i] : x; }); }); };
+    var a = det3(col(0)) / d, b = det3(col(1)) / d, c = det3(col(2)) / d;
+    var cx = a / 2, cy = b / 2, r2 = c + cx * cx + cy * cy;   // a = 2 cx, b = 2 cy, c = r² - cx² - cy²
+    if (!(r2 > 0)) return null;
+    var r = Math.sqrt(r2);
+    if (r > 5000) return null;   // effectively a straight line
+    var worst = 0;
+    pts.forEach(function (q) { worst = Math.max(worst, Math.abs(Math.hypot(q[0] - cx, q[1] - cy) - r)); });
+    if (worst > 0.03 * r + 0.5) return null;
+    // Total turn along the stroke, from the angle of each point seen from the centre.
+    var sweep = 0, prev = Math.atan2(pts[0][1] - cy, pts[0][0] - cx);
+    for (var i = 1; i < n; i++) {
+      var ang = Math.atan2(pts[i][1] - cy, pts[i][0] - cx), dlt = ang - prev;
+      if (dlt > Math.PI) dlt -= 2 * Math.PI; else if (dlt < -Math.PI) dlt += 2 * Math.PI;
+      sweep += dlt; prev = ang;
+    }
+    if (Math.abs(sweep) < 35 * Math.PI / 180) return null;
+    return { cx: cx, cy: cy, r: r, a0: Math.atan2(pts[0][1] - cy, pts[0][0] - cx), sweep: sweep };
+  };
 
   var meter = document.createElement('canvas').getContext('2d');
   meter.font = '100px ' + SK.FONT;
@@ -38,20 +75,21 @@
   };
 
   // Reference grid over the sheet, in screen space. A minor square is one printed inch and every twelfth line is major,
-  // so the major grid prints at 12" x 12" whatever the scale. Colours are shades of the background (SK.gridShades).
+  // The step changes with the zoom (SK.GRID_STEPS), so the lines stay readable from a 1/8" detail to an 8' site. Colours are shades of the background (SK.gridShades).
   // When the minor squares are too close together on screen, only the major lines are drawn (and spaced wider still
   // if even they are too close). Screen only; exports never include the grid.
   SK.paintGrid = function (c, v, factor, w, h, ratio, bg) {
-    var minor = SK.gridStep(factor), MAJOR = SK.GRID_MAJOR;
+    var minor = SK.gridStep(factor);            // one printed inch, in world units
     var shades = SK.gridShades(bg);
-    var base = minor * v.z >= 5 ? minor : minor * MAJOR;
+    // The step for this zoom: the finest one whose lines are far enough apart on screen. The grid stays on whole steps.
+    var steps = SK.GRID_STEPS, step = steps[steps.length - 1];
+    for (var s = 0; s < steps.length; s++) { if (steps[s] * minor * v.z >= SK.GRID_MIN_PX) { step = steps[s]; break; } }
+    var base = step * minor;
     while (base * v.z < 5) base *= 2;
     c.setTransform(ratio, 0, 0, ratio, 0, 0);
     c.lineWidth = Math.max(0.5, 0.5 * SK.WEIGHTS.w1 * factor * v.z);   // half the thinnest drawn line, on screen
     function line(k, horizontal) {
-      var n = Math.round(k * base / minor);                       // which minor square this line sits on
-      var major = ((n % MAJOR) + MAJOR) % MAJOR === 0;
-      c.strokeStyle = major ? shades.major : shades.minor;
+      c.strokeStyle = shades.major;
       var p = Math.round((k * base - (horizontal ? v.y : v.x)) * v.z) + 0.5;
       c.beginPath();
       if (horizontal) { c.moveTo(0, p); c.lineTo(w, p); } else { c.moveTo(p, 0); c.lineTo(p, h); }
@@ -128,10 +166,13 @@
         c.beginPath();
         var s0 = SK.toScreen(v, p[0]);
         c.moveTo(s0[0], s0[1]);
-        var shape = SK.strokeShape.smooth ? SK.strokeShape.shape : 'polylines';
+        var smooth = SK.strokeShape.smooth, shape = SK.strokeShape.shape;
+        var sp = smooth && shape === 'curves' && p.length > 3 ? p.map(function (q) { return SK.toScreen(v, q); }) : null;
+        var arc = sp ? SK.strokeArc(sp) : null;
         if (p.length === 1) c.lineTo(s0[0] + 0.1, s0[1]);
+        else if (!smooth) { for (var k = 1; k < p.length; k++) { var pk = SK.toScreen(v, p[k]); c.lineTo(pk[0], pk[1]); } }
         else if (shape === 'lines') { var last = SK.toScreen(v, p[p.length - 1]); c.lineTo(last[0], last[1]); }
-        else if (shape === 'polylines') { for (var k = 1; k < p.length; k++) { var pk = SK.toScreen(v, p[k]); c.lineTo(pk[0], pk[1]); } }
+        else if (arc) { c.arc(arc.cx, arc.cy, arc.r, arc.a0, arc.a0 + arc.sweep, arc.sweep < 0); }
         else {
           for (var i = 1; i < p.length - 1; i++) {
             var a = SK.toScreen(v, p[i]);

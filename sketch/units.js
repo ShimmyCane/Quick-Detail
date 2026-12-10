@@ -123,7 +123,10 @@
   // real inches, so a square is factor real inches (at 3" = 1'-0", factor 4). Every fifth line is a major line, so the
   // major grid prints at 5" x 5" at any scale. It is painted on screen only and is left out of every export.
   SK.gridStep = function (factor) { return factor; };
-  SK.GRID_MAJOR = 12;   // a major line every 12 inches: 12" x 12" squares on the sheet
+  // The major grid steps through these paper inches as you zoom: 1/8", 1", 6", 12", 2', 4', 8'. Each zoom uses the
+  // finest step whose lines are at least SK.GRID_MIN_PX apart on screen.
+  SK.GRID_STEPS = [0.125, 1, 6, 12, 24, 48, 96];
+  SK.GRID_MIN_PX = 80;
 
   // Grid colours are shades of the background, never a hue of their own. "Percent white" is the brightest channel.
   // Minor lines sit 10 points away from the background and major lines 25 points away: darker on a light

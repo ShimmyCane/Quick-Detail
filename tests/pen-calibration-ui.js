@@ -1,5 +1,5 @@
 // Pen calibration in headless Chromium: the calibration screen opens for profile 1, a pencil that lands a few pixels off
-// is followed along the grey lines, Done saves a profile that helps, and only pen input is corrected by it.
+// is followed along the grey lines, Calculate and then Done save a profile that helps, and only pen input is corrected by it.
 // Run from the project folder:  node tests/pen-calibration-ui.js
 // Needs Playwright. When it is not installed, the test says so and exits without failing.
 'use strict';
@@ -32,6 +32,7 @@ function landed(t) { var e = drift(t); return [t[0] + e[0], t[1] + e[1]]; }
   await page.route(/^https?:\/\//, function (r) { r.abort(); });
   await page.goto('file://' + page_);
   await page.waitForFunction(function () { return window.__started && window.__sketch && window.__sketch.state().detail; }, null, { timeout: 10000 });
+  await page.evaluate(function () { if (window.setCollapsed) setCollapsed(false); });   // the toolbars start minimized; these checks need them open
 
   var segs = await page.evaluate(function () { return SK.penTargets(window.innerWidth, window.innerHeight); });
   await page.evaluate(function () { penStartCalibration('1'); });
@@ -50,9 +51,16 @@ function landed(t) { var e = drift(t); return [t[0] + e[0], t[1] + e[1]]; }
     await page.mouse.up();
   }
 
+  // Calculate works out the profile, then the bar offers Done (save and go back) or Retry.
   await page.evaluate(function () {
-    var b = Array.prototype.find.call(document.querySelectorAll('#penCalOverlay button'), function (x) { return x.textContent === 'Done'; });
+    var b = Array.prototype.find.call(document.querySelectorAll('#penCalOverlay button'), function (x) { return x.textContent === 'Calculate'; });
     b.click();
+  });
+  await page.waitForFunction(function () {
+    return Array.prototype.some.call(document.querySelectorAll('#penCalOverlay button'), function (x) { return x.textContent === 'Done'; });
+  }, null, { timeout: 20000 });
+  await page.evaluate(function () {
+    Array.prototype.find.call(document.querySelectorAll('#penCalOverlay button'), function (x) { return x.textContent === 'Done'; }).click();
   });
   var saved = await page.evaluate(function () {
     var p = settings.penProfiles && settings.penProfiles['1'];

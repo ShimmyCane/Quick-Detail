@@ -358,7 +358,6 @@ function helpEye(bar, buttons) {
   eye.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') showHelp(eye, buttons); });
   eye.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && !helpPinned) hideHelp(); });
   bar.appendChild(eye);
-  if (helpPinned) requestAnimationFrame(function () { showHelp(eye, buttons); });
   return eye;
 }
 // Shows or hides every helper icon (the eyes) at once, from Settings → Help. A pop-up that is open closes with them.

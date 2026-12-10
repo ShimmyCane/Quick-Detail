@@ -15,6 +15,7 @@ var VERSIONS = [
 
 // Changes, newest first: [date, what changed].
 var CHANGES = [
+  ['9 Dec', 'The ⓘ panel is called File. Its first section holds Save, Save as… and New. Every export (JPEG with its metadata file, PNG, scenes, data, parallel) opens in a new tab; if the browser blocks the tab, the file downloads instead'],
   ['9 Dec', 'Library: a press on a card opens it, even a slower one; only a hold that really flips the card keeps it closed. The Cloud button has a dot: green when connected, orange for a problem, grey when signed out. A local card shows a green mark once it is in the cloud, and an orange one when it has changed since'],
   ['9 Dec', 'Settings → Drawing: smooth out the lines or not, and the shape: poly curves, lines (one straight line), or poly lines (straight segments). The show-every-colour option is removed; a tablet always shows every colour and weight'],
   ['9 Dec', 'Selection: a box dragged left to right picks what is wholly inside; dragged right to left (as in CAD) it picks everything it touches. Group and Ungroup tie items together, so picking one picks them all until they are ungrouped. Redo is a button beside undo. The microphone shows a green dot when on and a slash when muted. The eye on the selection row explains each button, on hover or tap'],

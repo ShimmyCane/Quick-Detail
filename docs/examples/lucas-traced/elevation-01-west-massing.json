@@ -1,0 +1,345 @@
+{
+ "name": "LA Lucas Museum, traced draft, street elevation, first pass (AI draft)",
+ "scale": "1/16\"=1'-0\"",
+ "ai_inferred": true,
+ "tags": [
+  "AI",
+  "draft",
+  "Lucas Museum",
+  "Exposition Park",
+  "traced",
+  "increment 1",
+  "elevation"
+ ],
+ "text_scale": {
+  "title": 14,
+  "note": 10,
+  "small": 8,
+  "dim": 8
+ },
+ "draft_note": "Draft: traced by eye from published drawings and a rendering. Not surveyed. Scale from the soccer pitch (plan) and from the 185 ft arch and 115 ft roof (elevation). Conflicts in docs/lucas-traced/README.md.",
+ "items": [
+  {
+   "kind": "note",
+   "text": "LUCAS MUSEUM, EXPOSITION PARK. TRACED DRAFT, VERIFY BEFORE USE.",
+   "at": [
+    -2483.9999999999995,
+    -2483.9999999999995
+   ],
+   "tip": [
+    0,
+    0
+   ],
+   "width": 4400,
+   "arrow": "filled"
+  },
+  {
+   "kind": "line",
+   "pts": [
+    [
+     -2400,
+     0
+    ],
+    [
+     8640,
+     0
+    ]
+   ],
+   "weight": "w3",
+   "pen": "ink"
+  },
+  {
+   "kind": "line",
+   "pts": [
+    [
+     57.599999999999994,
+     -576
+    ],
+    [
+     230.39999999999998,
+     -720
+    ],
+    [
+     460.79999999999995,
+     -806.4000000000001
+    ],
+    [
+     921.5999999999999,
+     -933.1199999999999
+    ],
+    [
+     1497.6,
+     -1008
+    ],
+    [
+     2073.6,
+     -1065.6
+    ],
+    [
+     2649.6,
+     -1123.1999999999998
+    ],
+    [
+     3225.6000000000004,
+     -1221.12
+    ],
+    [
+     3571.2,
+     -1324.8
+    ],
+    [
+     3859.2,
+     -1428.48
+    ],
+    [
+     4377.6,
+     -1451.52
+    ],
+    [
+     4953.6,
+     -1451.52
+    ],
+    [
+     5529.599999999999,
+     -1451.52
+    ],
+    [
+     6105.599999999999,
+     -1451.52
+    ],
+    [
+     6566.4,
+     -1451.52
+    ],
+    [
+     6566.4,
+     -748.8
+    ],
+    [
+     5817.599999999999,
+     -576
+    ],
+    [
+     5126.4,
+     -489.59999999999997
+    ],
+    [
+     4665.6,
+     -241.92000000000002
+    ],
+    [
+     4262.4,
+     -391.68
+    ],
+    [
+     3801.6000000000004,
+     -529.92
+    ],
+    [
+     3340.7999999999997,
+     -460.79999999999995
+    ],
+    [
+     2937.6,
+     -334.08
+    ],
+    [
+     2534.3999999999996,
+     -201.60000000000002
+    ],
+    [
+     2073.6,
+     -259.2
+    ],
+    [
+     1497.6,
+     -288
+    ],
+    [
+     921.5999999999999,
+     -253.43999999999997
+    ],
+    [
+     518.4,
+     -345.59999999999997
+    ],
+    [
+     172.79999999999998,
+     -449.28
+    ]
+   ],
+   "weight": "w3",
+   "pen": "ink"
+  },
+  {
+   "kind": "line",
+   "pts": [
+    [
+     2534.3999999999996,
+     0
+    ],
+    [
+     2649.6,
+     -201.60000000000002
+    ],
+    [
+     2995.2,
+     -403.20000000000005
+    ],
+    [
+     3600,
+     -529.92
+    ],
+    [
+     4204.799999999999,
+     -403.20000000000005
+    ],
+    [
+     4550.4,
+     -201.60000000000002
+    ],
+    [
+     4665.6,
+     0
+    ]
+   ],
+   "weight": "w2",
+   "pen": "grey"
+  },
+  {
+   "kind": "line",
+   "pts": [
+    [
+     345.59999999999997,
+     0
+    ],
+    [
+     345.59999999999997,
+     -748.8
+    ]
+   ],
+   "weight": "w1",
+   "pen": "grey"
+  },
+  {
+   "kind": "line",
+   "pts": [
+    [
+     645.12,
+     0
+    ],
+    [
+     645.12,
+     -1152
+    ]
+   ],
+   "weight": "w1",
+   "pen": "grey"
+  },
+  {
+   "kind": "line",
+   "pts": [
+    [
+     777.5999999999999,
+     0
+    ],
+    [
+     777.5999999999999,
+     -1036.8
+    ]
+   ],
+   "weight": "w1",
+   "pen": "grey"
+  },
+  {
+   "kind": "line",
+   "pts": [
+    [
+     5760,
+     0
+    ],
+    [
+     5760,
+     -748.8
+    ]
+   ],
+   "weight": "w1",
+   "pen": "grey"
+  },
+  {
+   "kind": "line",
+   "pts": [
+    [
+     6105.599999999999,
+     0
+    ],
+    [
+     6105.599999999999,
+     -864
+    ]
+   ],
+   "weight": "w1",
+   "pen": "grey"
+  },
+  {
+   "kind": "note",
+   "text": "STREET ELEVATION (west side not confirmed), traced by eye from rendering 1. Perspective not corrected. About +/-10%.",
+   "at": [
+    -2280,
+    360
+   ],
+   "tip": [
+    480,
+    -48
+   ],
+   "width": 2480,
+   "arrow": "filled",
+   "pen": "ink"
+  },
+  {
+   "kind": "note",
+   "text": "CANOPY OPENING: arch span about 185 ft (press material), matched to the rendering",
+   "at": [
+    3600,
+    -748.8
+   ],
+   "tip": [
+    3600,
+    -518.4
+   ],
+   "width": 1280,
+   "arrow": "filled",
+   "pen": "blue"
+  },
+  {
+   "kind": "note",
+   "text": "ROOF about 115 ft above grade (2025 blog); right end clamped to roof height (nearer the camera in the rendering)",
+   "at": [
+    4377.6,
+    -1785.6
+   ],
+   "tip": [
+    4377.6,
+    -1451.52
+   ],
+   "width": 1520,
+   "arrow": "filled",
+   "pen": "ink"
+  },
+  {
+   "kind": "note",
+   "text": "STOREY LINES at 23 ft are assumed; the rendering shows no floors",
+   "at": [
+    -2280,
+    504
+   ],
+   "tip": [
+    480,
+    -24
+   ],
+   "width": 1680,
+   "arrow": "filled",
+   "pen": "grey"
+  }
+ ]
+}

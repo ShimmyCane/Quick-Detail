@@ -51,16 +51,54 @@ function appearanceSection() {
 var LINE_SHAPES = [
   { v: 'curves', l: 'Curves' },
   { v: 'arcs', l: 'Poly arcs' },
-  { v: 'polyline', l: 'Polyline' }
+  { v: 'polyline', l: 'Polyline' },
+  { v: 'sketch', l: 'Sketchy' }
 ];
 // Copies the settings into the paint module, which draws the strokes.
 function applyStrokeShape() {
   // The old "smooth out the lines" switch: off meant straight segments, now the Polyline shape.
   if (settings.smoothLines === false) { settings.lineShape = 'polyline'; delete settings.smoothLines; saveSettings(); }
   var s = settings.lineShape;
-  SK.strokeShape.shape = s === 'arcs' || s === 'polyline' ? s : 'curves';   // the old 'lines' (one straight line) draws as curves
-  var pct = Math.min(100, Math.max(50, +(settings.pointsKept || 100)));
-  SK.strokeShape.keep = pct / 100;
+  SK.strokeShape.shape = s === 'arcs' || s === 'polyline' || s === 'sketch' ? s : 'curves';   // the old 'lines' (one straight line) draws as curves
+  SK.strokeShape.keep = keepPercent(settings.pointsKept) / 100;
+}
+// The points-kept share, a whole percentage from 10 to 100.
+function keepPercent(v) { return Math.min(100, Math.max(10, Math.round(+(v || 100)))); }
+// The last line drawn: the last stroke in draw order (the array order of the detail's items), or null.
+function lastStrokeIndex() {
+  for (var i = detail.items.length - 1; i >= 0; i--) if (detail.items[i].kind === 'stroke') return i;
+  return -1;
+}
+// The note under the buttons: the value the last line drawn has.
+function lastLineText() {
+  var i = lastStrokeIndex();
+  if (i < 0) return 'No lines drawn yet.';
+  var it = detail.items[i];
+  return 'The last line drawn is at ' + keepPercent(it.keep == null ? settings.pointsKept : it.keep) + '%.';
+}
+// Writes a points-kept share onto the last line ('last') or every line ('all'), as one undo step. New lines take it too.
+function applyKeep(pct, scope) {
+  if (drawing || pb) return;
+  if (scope === 'last') {
+    var i = lastStrokeIndex();
+    if (i < 0) { toast('There is no line to apply this to yet.'); return; }
+    var before = detail.items[i], next = clone(before);
+    next.keep = pct;
+    commitPut(next, before, false);
+  } else {
+    var any = detail.items.some(function (it) { return it.kind === 'stroke'; });
+    if (!any) { toast('There are no lines to apply this to yet.'); return; }
+    commitReplace(detail.items.map(function (it) {
+      if (it.kind !== 'stroke') return it;
+      var c = clone(it); c.keep = pct; return c;
+    }));
+  }
+  settings.pointsKept = pct;
+  saveSettings();
+  applyStrokeShape();
+  redraw();
+  var note = document.getElementById('lastLineNote');
+  if (note) note.textContent = lastLineText();
 }
 function drawingSection() {
   var shape = el('select', { class: 'field', 'aria-label': 'Line shape', on: { change: function (e) {
@@ -68,15 +106,21 @@ function drawingSection() {
     saveSettings(); applyStrokeShape(); redraw();
   } } });
   LINE_SHAPES.forEach(function (o) { shape.appendChild(el('option', { value: o.v, text: o.l, selected: (settings.lineShape || 'curves') === o.v })); });
-  var pct = el('output', { class: 'muted small', text: (settings.pointsKept || 100) + '%' });
-  var keep = el('input', { type: 'range', min: '50', max: '100', step: '1', value: String(settings.pointsKept || 100), 'aria-label': 'Points kept', on: {
-    input: function (e) { settings.pointsKept = +e.target.value; pct.textContent = e.target.value + '%'; applyStrokeShape(); redraw(); },
-    change: function () { saveSettings(); }
+  // The slider picks a value; it changes nothing until one of the two buttons applies it to lines.
+  var pending = keepPercent(settings.pointsKept);
+  var readout = el('output', { class: 'muted small', text: pending + '%' });
+  var keep = el('input', { type: 'range', min: '10', max: '100', step: '1', value: String(pending), 'aria-label': 'Points kept', on: {
+    input: function (e) { pending = keepPercent(e.target.value); readout.textContent = pending + '%'; }
   } });
+  var lastNote = el('p', { class: 'muted small', id: 'lastLineNote', text: lastLineText() });
+  var applyLast = el('button', { type: 'button', class: 'btn', text: 'Apply to last line', on: { click: function () { applyKeep(pending, 'last'); } } });
+  var applyAll = el('button', { type: 'button', class: 'btn', text: 'Apply to all lines', on: { click: function () { applyKeep(pending, 'all'); } } });
   return section('Drawing', [
     el('label', { class: 'check' }, ['Shape ', shape]),
-    el('label', { class: 'check' }, ['Points kept ', keep, ' ', pct]),
-    el('p', { class: 'muted small', text: 'Fewer points make a stroke coarser: a polyline turns into a few clear segments, a curve gets choppier.' })
+    el('label', { class: 'check' }, ['Points kept ', keep, ' ', readout]),
+    el('div', {}, [applyLast, ' ', applyAll]),
+    lastNote,
+    el('p', { class: 'muted small', text: 'Fewer points make a line coarser: a polyline turns into a few clear segments, a curve gets choppier. Lines keep their own value once applied.' })
   ]);
 }
 

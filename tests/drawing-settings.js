@@ -43,7 +43,7 @@ function check(name, ok, info) {
   check('the Toolbars section has no show-every-colour option', toolbarsText.length > 0 && !/every colour and line weight/i.test(toolbarsText), toolbarsText.slice(0, 60));
 
   var opts = await page.$$eval('#panelBody select[aria-label="Line shape"] option', function (os) { return os.map(function (o) { return o.textContent; }); });
-  check('the shape choice offers curves, poly arcs and a polyline', opts.length === 3 && /Curves/.test(opts[0]) && /Poly arcs/.test(opts[1]) && /Polyline/.test(opts[2]), opts.join(' | '));
+  check('the shape choice offers curves, poly arcs, a polyline and sketchy', opts.length === 4 && /Curves/.test(opts[0]) && /Poly arcs/.test(opts[1]) && /Polyline/.test(opts[2]) && /Sketchy/.test(opts[3]), opts.join(' | '));
   check('the points kept slider is there, at 100% by default', (await page.$$eval('#panelBody input[aria-label="Points kept"]', function (xs) { return xs.map(function (x) { return x.value; }); })).join() === '100');
   check('the shape is curves by default, with every point kept', (await page.evaluate(function () { return SK.strokeShape.shape + ' ' + SK.strokeShape.keep; })) === 'curves 1');
 
@@ -52,8 +52,9 @@ function check(name, ok, info) {
   check('choosing poly arcs sets the paint module', (await page.evaluate(function () { return SK.strokeShape.shape; })) === 'arcs');
   await page.selectOption('#panelBody select[aria-label="Line shape"]', 'polyline');
   check('choosing polyline sets the paint module', (await page.evaluate(function () { return SK.strokeShape.shape; })) === 'polyline');
-  await page.$eval('#panelBody input[aria-label="Points kept"]', function (x) { x.value = '60'; x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); });
-  check('the points kept slider sets the paint module', (await page.evaluate(function () { return SK.strokeShape.keep; })) === 0.6);
+  await page.$eval('#panelBody input[aria-label="Points kept"]', function (x) { x.value = '60'; x.dispatchEvent(new Event('input', { bubbles: true })); });
+  check('the slider alone changes nothing until a line is applied', (await page.evaluate(function () { return SK.strokeShape.keep; })) === 1);
+  check('the slider goes down to 10%', (await page.$eval('#panelBody input[aria-label="Points kept"]', function (x) { return x.min; })) === '10');
 
   // Thinning keeps the first and last point and spreads the rest evenly.
   var thin = await page.evaluate(function () {
@@ -71,17 +72,35 @@ function check(name, ok, info) {
   check('poly arcs: a round stroke is one arc', runs.round === 1 && runs.roundArc, JSON.stringify(runs));
   check('poly arcs: a straight stroke has no arcs', runs.straight);
 
-  // Draw one stroke with it: the sheet paints without error.
+  // Two strokes, drawn in order. Apply 60% to the last one only, then 30% to every line, then undo the second step.
+  async function drawStroke(x, y) {
+    await page.mouse.move(x, y); await page.mouse.down();
+    for (var k = 1; k <= 8; k++) await page.mouse.move(x + k * 20, y + (k % 2) * 15);
+    await page.mouse.up();
+  }
   await page.keyboard.press('Escape');
-  await page.mouse.move(400, 300); await page.mouse.down();
-  for (var i = 1; i <= 8; i++) await page.mouse.move(400 + i * 20, 300 + (i % 2) * 15);
-  await page.mouse.up();
-  check('a stroke draws with the polyline shape', (await page.evaluate(function () { return window.__sketch.state().detail.items.length; })) >= 1);
+  await drawStroke(400, 300);
+  await drawStroke(400, 420);
+  var strokes = function () { return window.__sketch.state().detail.items.filter(function (it) { return it.kind === 'stroke'; }).map(function (it) { return it.keep == null ? 'default' : it.keep; }); };
+  check('two strokes are drawn, neither with its own value', (await page.evaluate(strokes)).join() === 'default,default', (await page.evaluate(strokes)).join());
+
+  await page.click('#rail [data-act="settings"]');
+  await page.$eval('#panelBody input[aria-label="Points kept"]', function (x) { x.value = '60'; x.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.click('#panelBody button:has-text("Apply to last line")');
+  check('apply to last line sets only the last stroke', (await page.evaluate(strokes)).join() === 'default,60', (await page.evaluate(strokes)).join());
+  check('the default follows the applied value', (await page.evaluate(function () { return SK.strokeShape.keep; })) === 0.6);
+
+  await page.$eval('#panelBody input[aria-label="Points kept"]', function (x) { x.value = '30'; x.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.click('#panelBody button:has-text("Apply to all lines")');
+  check('apply to all lines sets every stroke', (await page.evaluate(strokes)).join() === '30,30', (await page.evaluate(strokes)).join());
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Control+z');
+  check('undo takes back the apply to all', (await page.evaluate(strokes)).join() === 'default,60', (await page.evaluate(strokes)).join());
 
   // The choice survives a reload.
   await page.waitForTimeout(400);
   await open();
-  check('the shape choice is kept across a reload', (await page.evaluate(function () { return SK.strokeShape.shape + ' ' + SK.strokeShape.keep; })) === 'polyline 0.6');
+  check('the shape choice is kept across a reload', (await page.evaluate(function () { return SK.strokeShape.shape + ' ' + SK.strokeShape.keep; })) === 'polyline 0.3');
 
   check('no page errors', errors.length === 0, errors.join(' | '));
   await browser.close();

@@ -8,7 +8,8 @@
   // How a pen stroke is drawn, set from Settings → Drawing.
   // shape: 'curves' = an arc where the stroke runs round a circle, else smooth curves through the midpoints;
   //        'arcs' = a chain of circular arcs, one per run of points that lies on a circle, else straight segments;
-  //        'polyline' = straight segments through each kept point.
+  //        'polyline' = straight segments through each kept point;
+  //        'sketch' = the polyline with a small, even hand-drawn wobble between its points (see SK.sketchPath).
   // keep: the share of a stroke's points that are drawn (0.5 to 1). Fewer points give coarser, choppier lines.
   SK.strokeShape = { shape: 'curves', keep: 1 };
 
@@ -66,6 +67,23 @@
     return f;
   };
 
+  // The arc through a run's two real end points, with the radius and side of the fitted circle. Its end points are exactly
+  // a and b, so the arc meets the next run where that run starts. Returns { cx, cy, r, a0, sweep } in world units.
+  function chordArc(f, a, b) {
+    var dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy);
+    if (d < 1e-9) return f;
+    var mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    var h2 = f.r * f.r - (d / 2) * (d / 2), h = h2 > 0 ? Math.sqrt(h2) : 0;
+    var nx = -dy / d, ny = dx / d;
+    var c1 = [mx + h * nx, my + h * ny], c2 = [mx - h * nx, my - h * ny];
+    var c = Math.hypot(c1[0] - f.cx, c1[1] - f.cy) <= Math.hypot(c2[0] - f.cx, c2[1] - f.cy) ? c1 : c2;
+    var a0 = Math.atan2(a[1] - c[1], a[0] - c[0]), ab = Math.atan2(b[1] - c[1], b[0] - c[0]);
+    var s = ab - a0;
+    if (s > Math.PI) s -= 2 * Math.PI; else if (s < -Math.PI) s += 2 * Math.PI;
+    if (f.sweep > 0 && s < 0) s += 2 * Math.PI; else if (f.sweep < 0 && s > 0) s -= 2 * Math.PI;
+    return { cx: c[0], cy: c[1], r: Math.hypot(a[0] - c[0], a[1] - c[1]), a0: a0, sweep: s };
+  }
+
   // A stroke as runs for the 'arcs' shape, in inches: { arc } for a circle through a run of points, or { a, b } for one
   // straight segment where no circle fits. Cached per stroke, so each redraw does not refit it.
   var runCache = typeof WeakMap === 'function' ? new WeakMap() : null;
@@ -75,16 +93,41 @@
     var q = SK.thinPoints(p, keep), runs = [], i = 0, n = q.length;
     while (i < n - 1) {
       var end = -1, fit = null;
-      for (var j = i + 2; j < n; j++) {
+      // At least four points, so a run is a real curve and not a circle through three points by chance.
+      for (var j = i + 3; j < n; j++) {
         var f = SK.fitCircle(q.slice(i, j + 1));
         if (!f || f.worst > 0.04 * f.r + 0.01) break;
         end = j; fit = f;
       }
       if (end < 0) { runs.push({ a: q[i], b: q[i + 1] }); i += 1; }
-      else { runs.push({ arc: fit, a: q[i], b: q[end] }); i = end; }
+      else { runs.push({ arc: chordArc(fit, q[i], q[end]), a: q[i], b: q[end] }); i = end; }
     }
     if (runCache) runCache.set(p, { keep: keep, runs: runs });
     return runs;
+  };
+
+  // The Sketchy shape: a hand-drawn wobble. Each stretch longer than SK.SKETCH.gap screen pixels gets a control point every
+  // gap pixels, pushed sideways by a smooth offset of at most SK.SKETCH.amp pixels. The offset is fixed in screen pixels,
+  // so the wobble looks the same at every zoom, and it is seeded from the stroke's id, so a redraw does not change it.
+  SK.SKETCH = { gap: 14, amp: 1.1 };
+  // sp: the stroke's points in screen pixels. Returns the points to draw through, the first and last unchanged.
+  SK.sketchPath = function (sp, seedStr) {
+    var seed = 0;
+    for (var s = 0; s < String(seedStr || '').length; s++) seed = (seed * 31 + String(seedStr).charCodeAt(s)) % 9973;
+    var phase = seed * 0.37, amp = SK.SKETCH.amp, out = [sp[0]], k = 0;
+    for (var i = 0; i < sp.length - 1; i++) {
+      var a = sp[i], b = sp[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
+      if (len < 1e-6) continue;
+      var n = Math.max(1, Math.round(len / SK.SKETCH.gap)), nx = -dy / len, ny = dx / len;
+      for (var j = 1; j < n; j++) {
+        k++;
+        var off = amp * (0.65 * Math.sin(phase + 0.9 * k) + 0.35 * Math.sin(2.3 * phase + 2.1 * k));   // within ±amp
+        var t = j / n;
+        out.push([a[0] + dx * t + nx * off, a[1] + dy * t + ny * off]);
+      }
+      out.push(b);
+    }
+    return out;
   };
 
   var meter = document.createElement('canvas').getContext('2d');
@@ -206,11 +249,19 @@
         c.beginPath();
         var s0 = SK.toScreen(v, p[0]);
         c.moveTo(s0[0], s0[1]);
-        var shape = SK.strokeShape.shape, keep = SK.strokeShape.keep, q = SK.thinPoints(p, keep);
+        // A stroke keeps its own share of points when one was applied to it (it.keep, a percentage); otherwise the default.
+        var shape = SK.strokeShape.shape, keep = it.keep != null ? it.keep / 100 : SK.strokeShape.keep, q = SK.thinPoints(p, keep);
         if (p.length === 1) c.lineTo(s0[0] + 0.1, s0[1]);
         else if (shape === 'polyline') { for (var k = 1; k < q.length; k++) { var pk = SK.toScreen(v, q[k]); c.lineTo(pk[0], pk[1]); } }
+        else if (shape === 'sketch') {
+          var sketchPts = SK.sketchPath(q.map(function (x) { return SK.toScreen(v, x); }), it.id);
+          for (var sk = 1; sk < sketchPts.length; sk++) c.lineTo(sketchPts[sk][0], sketchPts[sk][1]);
+        }
         else if (shape === 'arcs') {
           SK.arcRuns(p, keep).forEach(function (run) {
+            // Every run starts and ends on a real point, so neighbouring runs meet with no gap or jump.
+            var ra = SK.toScreen(v, run.a);
+            c.lineTo(ra[0], ra[1]);
             if (run.arc) { var cc = SK.toScreen(v, [run.arc.cx, run.arc.cy]); c.arc(cc[0], cc[1], run.arc.r * v.z, run.arc.a0, run.arc.a0 + run.arc.sweep, run.arc.sweep < 0); }
             else { var rb = SK.toScreen(v, run.b); c.lineTo(rb[0], rb[1]); }
           });

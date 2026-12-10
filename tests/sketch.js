@@ -138,27 +138,36 @@ check('an unknown colour falls back to black', SK.inkFor('chartreuse', '#ffffff'
 check('a custom #rrggbb pen is drawn as itself', SK.inkFor('#12AB34', '#000000') === '#12ab34' && SK.inkFor('#12ab3', '#fff') === '#111111');
 check('luma runs from black to white', near(SK.luma('#000000'), 0) && near(SK.luma('#ffffff'), 1, 1e-9));
 check('four line weights, heaviest last', Object.keys(SK.WEIGHTS).length === 4 && SK.WEIGHTS.w4 > SK.WEIGHTS.w3 && SK.WEIGHTS.w3 > SK.WEIGHTS.w2 && SK.WEIGHTS.w2 > SK.WEIGHTS.w1);
-check('grid follows the scale: a minor square is one printed inch, so five squares print at 5" and the grid is 5" x 5" major at any scale', near(SK.gridStep(4), 4) && near(SK.gridStep(48), 48) && near(SK.gridStep(4) * SK.GRID_MAJOR / 4, 5));
+check('grid follows the scale: a minor square is one printed inch, and the major grid is 12" x 12" at any scale', near(SK.gridStep(4), 4) && near(SK.gridStep(48), 48) && SK.GRID_MAJOR === 12 && near(SK.gridStep(4) * SK.GRID_MAJOR / 4, 12));
 
 // Grid shades: 80% white (#cccccc) gives minor 70% (179) and major 55% (140); a dark background gets lighter lines.
 check('grid shades on 80% white: minor 70%, major 55%', SK.gridShades('#cccccc').minor === 'rgb(179,179,179)' && SK.gridShades('#cccccc').major === 'rgb(140,140,140)');
 check('grid shades stay a shade of a coloured background', SK.gridShades('#ccaa88').minor.indexOf('rgb(') === 0 && SK.gridShades('#000000').minor === 'rgb(26,26,26)');
 
 // Graphic scale bar: whole increments only, drawn at its true length for the zoom.
-check('scale bar at 24 px per inch is 6" at 144 px', (function () { var b = SK.scaleBarChoice(24, 110); return b.inches === 6 && b.label === '6"' && near(b.px, 144); })());
-check('scale bar at 10 px per inch is 12" at 120 px', (function () { var b = SK.scaleBarChoice(10, 110); return b.inches === 12 && b.label === '12"' && near(b.px, 120); })());
-check('scale bar at 1.2 px per inch is 8\' (96 in.) at 115 px', (function () { var b = SK.scaleBarChoice(1.2, 110); return b.inches === 96 && b.label === "8'" && near(b.px, 115.2); })());
-check('scale bar marks: 1", 12", 2\'', SK.formatScaleLabel(1) === '1"' && SK.formatScaleLabel(24) === "2'" && SK.formatScaleLabel(12) === '12"');
-check('scale bar at 200 px per inch stays at 1" (no fractions)', (function () { var b = SK.scaleBarChoice(200, 110); return b.inches === 1 && b.label === '1"'; })());
-check('scale bar labels are whole numbers at every zoom', (function () {
-  for (var z = 1; z <= 400; z += 0.7) {
-    var b = SK.scaleBarChoice(z, 110);
-    if (!b || !/^\d+("|')$/.test(b.label) || SK.SCALE_BAR_STEPS.indexOf(b.inches) < 0) return false;
+// On a 1000 px screen the bar must sit between 330 px and 500 px.
+check('scale bar at 24 px per inch is 18" (1\'-6") at 432 px', (function () { var b = SK.scaleBarChoice(24, 1000); return b.inches === 18 && b.label === "1'-6\"" && near(b.px, 432); })());
+check('scale bar at 10 px per inch is 36" (3\') at 360 px', (function () { var b = SK.scaleBarChoice(10, 1000); return b.inches === 36 && b.label === "3'" && near(b.px, 360); })());
+check('scale bar at 1.2 px per inch is 32\' (384 in.) at 460.8 px', (function () { var b = SK.scaleBarChoice(1.2, 1000); return b.inches === 384 && b.label === "32'" && near(b.px, 460.8); })());
+check('scale bar marks: 1", 12", 2\', 1\'-6"', SK.formatScaleLabel(1) === '1"' && SK.formatScaleLabel(24) === "2'" && SK.formatScaleLabel(12) === '12"' && SK.formatScaleLabel(18) === "1'-6\"");
+check('scale bar at 250 px per inch is 1½" (375 px), not 1" or 2"', (function () { var b = SK.scaleBarChoice(250, 1000); return b.inches === 1.5 && b.label === '1½"' && near(b.px, 375); })());
+check('scale bar at 200 px per inch is 2" (400 px)', (function () { var b = SK.scaleBarChoice(200, 1000); return b.inches === 2 && b.label === '2"'; })());
+check('scale bar stays between a third and half of the screen at every zoom it can', (function () {
+  for (var z = 0.25; z <= 500; z *= 1.01) {   // reachable range: 1 inch is at most half the screen, and 1,536 inches at least a third
+    var b = SK.scaleBarChoice(z, 1000);
+    if (b.px < 330 - 1e-6 || b.px > 500 + 1e-6) return false;
   }
   return true;
 })());
-check('scale bar grows and shrinks with zoom while its label holds (the right edge moves)', (function () { var a = SK.scaleBarChoice(20, 110), b = SK.scaleBarChoice(22, 110); return a.inches === 6 && b.inches === 6 && b.px > a.px; })());
-check('scale bar refuses a zoom of zero', SK.scaleBarChoice(0, 110) === null);
+check('scale bar labels are whole numbers at every zoom', (function () {
+  for (var z = 1; z <= 400; z += 0.7) {
+    var b = SK.scaleBarChoice(z, 1000);
+    if (!b || !/^\d+(½)?("|'(-\d+")?)$/.test(b.label) || SK.SCALE_BAR_STEPS.indexOf(b.inches) < 0) return false;
+  }
+  return true;
+})());
+check('scale bar grows and shrinks with zoom while its label holds (the right edge moves)', (function () { var a = SK.scaleBarChoice(20, 1000), b = SK.scaleBarChoice(22, 1000); return a.inches === 18 && b.inches === 18 && b.px > a.px; })());
+check('scale bar refuses a zoom of zero', SK.scaleBarChoice(0, 1000) === null);
 
 // Scale change: annotations keep their paper size. The note box and a dimension's offset follow the factor; anchors stay.
 (function () {

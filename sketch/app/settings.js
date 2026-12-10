@@ -47,6 +47,34 @@ function appearanceSection() {
   ]);
 }
 
+// Settings → Drawing: whether pen strokes are smoothed, and how. Applies to the sheet, thumbnails, exports and replays.
+var LINE_SHAPES = [
+  { v: 'curves', l: 'Poly curves' },
+  { v: 'lines', l: 'Lines (one straight line)' },
+  { v: 'polylines', l: 'Poly lines (straight segments)' }
+];
+// Copies the settings into the paint module, which draws the strokes.
+function applyStrokeShape() {
+  SK.strokeShape.smooth = settings.smoothLines !== false;
+  SK.strokeShape.shape = settings.lineShape || 'curves';
+}
+function drawingSection() {
+  var shape = el('select', { class: 'field', 'aria-label': 'Line shape', disabled: settings.smoothLines === false, on: { change: function (e) {
+    settings.lineShape = e.target.value;
+    saveSettings(); applyStrokeShape(); redraw();
+  } } });
+  LINE_SHAPES.forEach(function (o) { shape.appendChild(el('option', { value: o.v, text: o.l, selected: (settings.lineShape || 'curves') === o.v })); });
+  var smooth = el('input', { type: 'checkbox', checked: settings.smoothLines !== false, on: { change: function (e) {
+    settings.smoothLines = e.target.checked;
+    saveSettings(); applyStrokeShape(); redraw();
+    shape.disabled = !e.target.checked;
+  } } });
+  return section('Drawing', [
+    el('label', { class: 'check' }, [smooth, ' Smooth out the lines']),
+    el('label', { class: 'check' }, ['Shape ', shape])
+  ]);
+}
+
 // The Settings panel.
 function renderSettings(body) {
   var caps = el('input', { type: 'checkbox', checked: settings.caps, on: { change: function (e) {
@@ -73,14 +101,6 @@ function renderSettings(body) {
     settings.autoCollapse = e.target.checked;
     saveSettings();
     setCollapsed(!!sel && settings.autoCollapse);
-  } } });
-
-  // On a tablet every colour and weight shows in the left bar by default. This turns that on or off on any screen.
-  var allPens = el('input', { type: 'checkbox', checked: settings.allPens == null ? isTablet() : !!settings.allPens, on: { change: function (e) {
-    settings.allPens = e.target.checked;
-    saveSettings();
-    applyPenLayout();
-    fitLeftRail();
   } } });
 
   // The helper icon (the eye on each bar and card) explains its buttons. This turns every one of them off or on.
@@ -120,11 +140,11 @@ function renderSettings(body) {
 
   [
     appearanceSection(),
+    drawingSection(),
     section('Help', [el('label', { class: 'check' }, [helpIcons, ' Show helper icon (the eye on bars and cards)'])]),
     section('Pen', [el('label', { class: 'check' }, ['Pointer profile ', penChoice]), penText, el('div', {}, [penRecal, ' ', penClear]), el('p', { text: 'Each profile is one way of holding a pen that has no tilt sensor. The sensor drifts more as the pen tilts, so calibrate each profile holding the pen the way that profile is for.' })]),
     section('Toolbars', [
-      el('label', { class: 'check' }, [autoCollapse, ' Hide toolbars while an object is selected']),
-      el('label', { class: 'check' }, [allPens, ' Show every colour and line weight in the left bar'])
+      el('label', { class: 'check' }, [autoCollapse, ' Hide toolbars while an object is selected'])
     ]),
     section('Notes', [el('label', { class: 'check' }, [caps, ' Capitals'])]),
     section('Dimensions', [el('label', { class: 'check' }, ['Round to ', round])]),
@@ -133,6 +153,10 @@ function renderSettings(body) {
     el('details', {}, [el('summary', { text: 'Keys and touch' }),
       el('p', { class: 'muted small', text: 'T text · D dimension · H hatch · E erase · G grid · U underlays · N new scene · F fit · Ctrl+Z undo · Delete removes · Esc cancels · Space+drag pans · Ctrl+wheel zooms' }),
       el('p', { class: 'muted small', text: 'With a pen, fingers pan and zoom and only the pen draws.' })
+    ]),
+    el('details', {}, [el('summary', { text: 'Files' }),
+      el('p', { class: 'muted small', text: 'Links to the local files that are not in the cloud library. Each opens in a new tab.' }),
+      el('button', { class: 'btn', text: 'Open files', on: { click: function () { window.open('files.html', '_blank', 'noopener'); } } })
     ])
   ].forEach(function (s) { body.appendChild(s); });
 }

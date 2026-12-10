@@ -234,6 +234,10 @@ function onLeftBarTool(e) {
 }
 $('lrail').addEventListener('click', onLeftBarTool);
 $('lrailMore').addEventListener('click', onLeftBarTool);
+// Redo, as a button beside undo: lit only when there is a step to redo.
+function renderRedo() { $('redoBtn').disabled = !redos.length; }
+$('redoBtn').addEventListener('click', function () { redo(); });
+renderRedo();
 $('imageFile').addEventListener('change', function (e) {
   var file = e.target.files && e.target.files[0];
   e.target.value = '';
@@ -306,8 +310,7 @@ function setUiScale() {
 }
 // Every colour and line weight shown at once: on by default on a tablet, or as Settings says.
 function applyPenLayout() {
-  var on = settings.allPens == null ? isTablet() : !!settings.allPens;
-  document.body.classList.toggle('all-pens', on);
+  document.body.classList.toggle('all-pens', isTablet());
 }
 var railMoved = [];      // { unit, slot } for each tool moved out
 var railOpen = false;    // whether the second column is open
@@ -412,7 +415,6 @@ $('rail').addEventListener('click', function (e) {
   if (!b) return;
   var act = b.getAttribute('data-act');
   if (act === 'library') openLibrary();
-  else if (act === 'files') window.open('files.html', '_blank', 'noopener');   // a page of links, not a panel
   else openPanel(act);
 });
 

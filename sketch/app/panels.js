@@ -45,7 +45,7 @@ function openPanel(kind) {
   if (btn) btn.classList.add('on');
   if (kind === 'log') { $('log').hidden = false; renderLog(); return; }
   document.body.classList.add('panel-open');   // narrow screens: the left bar steps aside (CSS)
-  $('panelTitle').textContent = { project: 'Info', playback: 'Playback', settings: 'Settings' }[kind];
+  $('panelTitle').textContent = { project: 'File', playback: 'Playback', settings: 'Settings' }[kind];
   var body = $('panelBody');
   body.innerHTML = '';
   $('panel').hidden = false;
@@ -166,7 +166,7 @@ function liveBox() {
   return el('div', {}, [note, row]);
 }
 
-// The Info panel: New, name, scale, tags, blocks, branch, metadata, exports, file, JSON and Delete.
+// The File panel (the ⓘ button): File first (Save, Save as, New), then name, scale, tags, blocks, branch, metadata, exports, JSON and Delete.
 function renderProject(body) {
   var name = el('input', { type: 'text', value: detail.name, 'aria-label': 'Detail name', class: 'name-field', on: { input: function (e) {
     detail.name = e.target.value;
@@ -221,12 +221,14 @@ function renderProject(body) {
     ]);
   }
 
-  body.appendChild(el('div', { class: 'row' }, [
+  body.appendChild(section('File', [el('div', { class: 'row' }, [
+    el('button', { class: 'btn', text: 'Save', on: { click: function () { saveNow().then(function () { toast('Saved.'); }).catch(fail); } } }),
+    el('button', { class: 'btn', text: 'Save as…', on: { click: saveAs } }),
     el('button', { class: 'btn', text: 'New', title: 'Start a blank detail', on: { click: function () {
       var d = newDetail();
       SK.DB.put('details', d).then(function () { closePanel(); openDetail(d); });
     } } })
-  ]));
+  ])]));
   body.appendChild(name);
 
   [
@@ -244,10 +246,6 @@ function renderProject(body) {
       el('button', { class: 'btn', text: 'Scenes', on: { click: exportSeries } }),
       el('button', { class: 'btn', text: 'Data', on: { click: exportData } }),
       el('button', { class: 'btn', text: 'Parallel', on: { click: exportParallel } })
-    ])]),
-    section('File', [el('div', { class: 'row' }, [
-      el('button', { class: 'btn', text: 'Save', on: { click: function () { saveNow().then(function () { toast('Saved.'); }).catch(fail); } } }),
-      el('button', { class: 'btn', text: 'Save as…', on: { click: saveAs } })
     ])]),
     el('details', {}, [el('summary', { text: 'JSON' }), drawBox(), liveBox()]),
     el('div', { class: 'row' }, [el('button', { class: 'btn danger', text: 'Delete', on: { click: deleteDetail } })])

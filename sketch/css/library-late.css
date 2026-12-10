@@ -62,3 +62,12 @@
 .info-card .info-facts li { font-size: 12px; }
 .info-card .info-actions { margin-top: 12px; gap: 8px; }
 .info-card .info-actions .btn { min-height: 44px; padding: 0 12px; }
+
+/* ---- cloud status: a dot on the Cloud button (green connected, orange a problem, grey signed out) ---- */
+.cloud-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: 6px; vertical-align: middle; background: #9a9aa0; }
+.cloud-dot.ok { background: #1f8a4c; }
+.cloud-dot.warn { background: #e8741c; }
+/* ---- upload mark on a local card: green when the cloud copy is current, orange when changed since the upload ---- */
+.up-dot { position: absolute; left: 12px; top: 12px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--panel, #fff); z-index: 2; pointer-events: none; }
+.up-dot.ok { background: #1f8a4c; }
+.up-dot.changed { background: #e8741c; }

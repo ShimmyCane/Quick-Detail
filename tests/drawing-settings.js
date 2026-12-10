@@ -43,7 +43,7 @@ function check(name, ok, info) {
   check('the Toolbars section has no show-every-colour option', toolbarsText.length > 0 && !/every colour and line weight/i.test(toolbarsText), toolbarsText.slice(0, 60));
 
   var opts = await page.$$eval('#panelBody select[aria-label="Line shape"] option', function (os) { return os.map(function (o) { return o.textContent; }); });
-  check('the shape choice offers curves, poly arcs and a polyline', opts.length === 3 && /Curves/.test(opts[0]) && /Poly arcs/.test(opts[1]) && /Polyline/.test(opts[2]), opts.join(' | '));
+  check('the shape choice offers curves, poly arcs, a polyline and sketchy', opts.length === 4 && /Curves/.test(opts[0]) && /Poly arcs/.test(opts[1]) && /Polyline/.test(opts[2]) && /Sketchy/.test(opts[3]), opts.join(' | '));
   check('the points kept slider is there, at 100% by default', (await page.$$eval('#panelBody input[aria-label="Points kept"]', function (xs) { return xs.map(function (x) { return x.value; }); })).join() === '100');
   check('the shape is curves by default, with every point kept', (await page.evaluate(function () { return SK.strokeShape.shape + ' ' + SK.strokeShape.keep; })) === 'curves 1');
 

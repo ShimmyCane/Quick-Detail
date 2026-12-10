@@ -25,6 +25,7 @@ var CHANGES = [
   ['10 Dec', 'The line-weight symbol in the left bar is the same size as the other icons'],
   ['10 Dec', 'The colour circles in the left bar are 25% smaller'],
   ['10 Dec', 'Playback has its own button in the lower right. It plays the latest recording from where it was last left, and a "Playback in progress" palette in the upper left has play, pause and Done'],
+  ['10 Dec', 'Settings → Drawing has a Sketchy shape: each line is drawn with a small, even hand-drawn wobble that stays the same at every zoom'],
   ['10 Dec', 'While a replay plays, you can pan and zoom without ending it. Zoom extents frames the recording, and a tap on the sheet no longer closes the replay'],
   ['10 Dec', 'The toolbar icons for undo, redo, erase, zoom extents, select and image are drawn from the Icons sketch, as small vector shapes'],
   ['10 Dec', 'The tablet palette is one column. The toolbars start minimized; the ⤢ button shows them'],

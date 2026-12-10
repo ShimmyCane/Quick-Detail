@@ -51,14 +51,15 @@ function appearanceSection() {
 var LINE_SHAPES = [
   { v: 'curves', l: 'Curves' },
   { v: 'arcs', l: 'Poly arcs' },
-  { v: 'polyline', l: 'Polyline' }
+  { v: 'polyline', l: 'Polyline' },
+  { v: 'sketch', l: 'Sketchy' }
 ];
 // Copies the settings into the paint module, which draws the strokes.
 function applyStrokeShape() {
   // The old "smooth out the lines" switch: off meant straight segments, now the Polyline shape.
   if (settings.smoothLines === false) { settings.lineShape = 'polyline'; delete settings.smoothLines; saveSettings(); }
   var s = settings.lineShape;
-  SK.strokeShape.shape = s === 'arcs' || s === 'polyline' ? s : 'curves';   // the old 'lines' (one straight line) draws as curves
+  SK.strokeShape.shape = s === 'arcs' || s === 'polyline' || s === 'sketch' ? s : 'curves';   // the old 'lines' (one straight line) draws as curves
   var pct = Math.min(100, Math.max(50, +(settings.pointsKept || 100)));
   SK.strokeShape.keep = pct / 100;
 }

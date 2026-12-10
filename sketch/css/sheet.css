@@ -100,6 +100,12 @@
 .chips { top: max(12px, env(safe-area-inset-top)); }
 .hint:not([hidden]) ~ .chips { top: 76px; }
 
+/* The line readout: beside the title block while a line is drawn. It does not take taps. */
+.line-readout { position: fixed; z-index: 6; display: flex; gap: 14px; align-items: baseline; pointer-events: none;
+  background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .10); font-size: 14px; white-space: nowrap; }
+.line-readout[hidden] { display: none; }
+.lr-cell b { font-weight: 600; color: var(--muted); }
 /* ---- the help eye on the chips row: the buttons, then an eye. The descriptions wrap onto their own lines under it. ---- */
 .chip.eye { min-width: 36px; padding: 0 8px; }
 .chip.eye svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: block; }

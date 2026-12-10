@@ -159,10 +159,13 @@ function blocksPicker() {
     ? here.length + (here.length === 1 ? ' block' : ' blocks') + ' in this detail. Tap one on the sheet to open its source or copy its lines in.'
     : 'No blocks yet. A block shows a finished detail here, and edits to that detail show here too.';
   var origin = detail.versionOf && sourceOf(detail.versionOf);
+  picker.dataset.help = 'Adds a finished detail to this one as a block. Its lines stay in step with the source.';
+  var pickRow = el('div', { class: 'row' }, [picker]);
+  helpEye(pickRow, [picker]);
   return [
     origin ? el('p', { class: 'muted', text: 'A version of "' + origin.name + '". The original is unchanged.' }) : null,
     el('p', { class: 'muted', text: note }),
-    picker
+    pickRow
   ];
 }
 

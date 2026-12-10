@@ -47,6 +47,34 @@ function appearanceSection() {
   ]);
 }
 
+// Settings → Drawing: whether pen strokes are smoothed, and how. Applies to the sheet, thumbnails, exports and replays.
+var LINE_SHAPES = [
+  { v: 'curves', l: 'Poly curves' },
+  { v: 'lines', l: 'Lines (one straight line)' },
+  { v: 'polylines', l: 'Poly lines (straight segments)' }
+];
+// Copies the settings into the paint module, which draws the strokes.
+function applyStrokeShape() {
+  SK.strokeShape.smooth = settings.smoothLines !== false;
+  SK.strokeShape.shape = settings.lineShape || 'curves';
+}
+function drawingSection() {
+  var shape = el('select', { class: 'field', 'aria-label': 'Line shape', disabled: settings.smoothLines === false, on: { change: function (e) {
+    settings.lineShape = e.target.value;
+    saveSettings(); applyStrokeShape(); redraw();
+  } } });
+  LINE_SHAPES.forEach(function (o) { shape.appendChild(el('option', { value: o.v, text: o.l, selected: (settings.lineShape || 'curves') === o.v })); });
+  var smooth = el('input', { type: 'checkbox', checked: settings.smoothLines !== false, on: { change: function (e) {
+    settings.smoothLines = e.target.checked;
+    saveSettings(); applyStrokeShape(); redraw();
+    shape.disabled = !e.target.checked;
+  } } });
+  return section('Drawing', [
+    el('label', { class: 'check' }, [smooth, ' Smooth out the lines']),
+    el('label', { class: 'check' }, ['Shape ', shape])
+  ]);
+}
+
 // The Settings panel.
 function renderSettings(body) {
   var caps = el('input', { type: 'checkbox', checked: settings.caps, on: { change: function (e) {
@@ -75,19 +103,19 @@ function renderSettings(body) {
     setCollapsed(!!sel && settings.autoCollapse);
   } } });
 
-  // On a tablet every colour and weight shows in the left bar by default. This turns that on or off on any screen.
-  var allPens = el('input', { type: 'checkbox', checked: settings.allPens == null ? isTablet() : !!settings.allPens, on: { change: function (e) {
-    settings.allPens = e.target.checked;
+  // The helper icon (the eye on each bar and card) explains its buttons. This turns every one of them off or on.
+  var helpIcons = el('input', { type: 'checkbox', checked: settings.helpIcons !== false, on: { change: function (e) {
+    settings.helpIcons = e.target.checked;
     saveSettings();
-    applyPenLayout();
-    fitLeftRail();
+    applyHelpIcons();
   } } });
 
   [
     appearanceSection(),
+    drawingSection(),
+    section('Help', [el('label', { class: 'check' }, [helpIcons, ' Show helper icon (the eye on bars and cards)'])]),
     section('Toolbars', [
-      el('label', { class: 'check' }, [autoCollapse, ' Hide toolbars while an object is selected']),
-      el('label', { class: 'check' }, [allPens, ' Show every colour and line weight in the left bar'])
+      el('label', { class: 'check' }, [autoCollapse, ' Hide toolbars while an object is selected'])
     ]),
     section('Notes', [el('label', { class: 'check' }, [caps, ' Capitals'])]),
     section('Dimensions', [el('label', { class: 'check' }, ['Round to ', round])]),

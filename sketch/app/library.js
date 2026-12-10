@@ -195,8 +195,9 @@ function cardInfo(d) {
 // A library card: picture, title and one line that follows the sort. Hold to flip, tap for the popup, × to bin.
 function catalogueCard(d, fromCloud) {
   var a = acFor(d), col = libColors();
-  var pic = cardPicture(d.items, cardBounds(d.items, a), a, col);
-  SK.whenImages(visible(d.items)).then(function () {   // an image may load after the card is drawn
+  var lean = fromCloud && !d.itemsLoaded;   // a cloud list row: its picture is the stored preview, the drawing is read on open
+  var pic = lean && d.preview ? previewCanvas(d.preview) : cardPicture(d.items, cardBounds(d.items, a), a, col);
+  if (!lean) SK.whenImages(visible(d.items)).then(function () {   // an image may load after the card is drawn
     var again = cardPicture(d.items, cardBounds(d.items, a), a, col);
     if (!pic.parentNode || pic.parentNode.classList.contains('flipping')) return;
     pic.getContext('2d').drawImage(again, 0, 0);
@@ -217,10 +218,19 @@ function catalogueCard(d, fromCloud) {
   bindFlip(card, pic, d);   // hold to preview, as before
   card.addEventListener('click', function () {
     if (Date.now() < card._quietUntil) return;   // the click that follows a hold must not open the card
-    showDetailInfo(d, fromCloud);
+    openCard(d, fromCloud);
   });
-  card.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); showDetailInfo(d, fromCloud); } });
+  card.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); openCard(d, fromCloud); } });
   return card;
+}
+// A picture from a stored JPEG (a cloud list preview), drawn at the card size.
+function previewCanvas(url) {
+  var cv = document.createElement('canvas');
+  cv.width = 220; cv.height = 140;
+  var img = new Image();
+  img.onload = function () { cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); };
+  img.src = url;
+  return cv;
 }
 // A card for a detail in this browser.
 function libCard(d) { return catalogueCard(d, false); }

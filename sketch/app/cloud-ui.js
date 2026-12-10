@@ -107,6 +107,11 @@ function renderCloud() {
     if (!s) { body.appendChild(signInForm()); return; }
     var rows = lib.cloudRows ? Promise.resolve(lib.cloudRows) : SK.Cloud.details().then(function (l) { lib.cloudRows = l; return l; });
     return rows.then(function (list) {
+      backfillPreviews(list).then(function (changed) {
+        if (!changed) return;
+        lib.cloudRows = null;
+        if (lib.view === 'cloud') renderCloud();   // read again, now with every preview
+      }).catch(function (e) { fail(e, 'Could not add the previews: '); });
       lib.sessions = {};
       var lead = el('div', { class: 'row' }, [
         el('span', { class: 'muted', text: 'Signed in. Tap a detail to open it on this device.' }),
@@ -127,8 +132,39 @@ function fromCloudRow(r) {
   return {
     id: r.local_id, name: r.name, scale: r.scale, tags: r.tags || [], items: r.items || [],
     parentId: null, created: Date.parse(r.created_at || r.updated_at), modified: Date.parse(r.updated_at), cloud: r,
-    rating: r.metadata && r.metadata.rating != null ? r.metadata.rating : null
+    rating: r.metadata && r.metadata.rating != null ? r.metadata.rating : null,
+    preview: r.metadata && r.metadata.preview || null, itemsLoaded: r.items !== undefined
   };
+}
+
+// The small picture a detail is listed with: the same picture the library draws, saved as a JPEG data URL.
+function previewUrlOf(d) {
+  return SK.whenImages(visible(d.items || [])).then(function () {
+    var a = acFor(d);
+    return cardPicture(d.items || [], cardBounds(d.items || [], a), a, libColors()).toDataURL('image/jpeg', 0.8);
+  });
+}
+
+// Older uploads have no preview yet. Once, when the list is read, each one gets its preview from its drawing.
+function backfillPreviews(rows) {
+  var missing = rows.filter(function (r) { return !(r.metadata && r.metadata.preview); });
+  if (!missing.length) return Promise.resolve(false);
+  return missing.reduce(function (p, r) {
+    return p.then(function () {
+      return SK.Cloud.itemsOf(r.id).then(function (items) {
+        return previewUrlOf({ items: items, scale: r.scale }).then(function (url) { return SK.Cloud.setPreview(r.id, url); });
+      });
+    });
+  }, Promise.resolve()).then(function () { return true; });
+}
+
+// Opens a cloud card: its drawing is read first, since the info and the actions need it.
+function openCard(d, fromCloud) {
+  if (!fromCloud || d.itemsLoaded) { showDetailInfo(d, fromCloud); return; }
+  SK.Cloud.itemsOf(d.cloud.id).then(function (items) {
+    d.items = items; d.itemsLoaded = true;
+    showDetailInfo(d, fromCloud);
+  }).catch(function (e) { fail(e, 'Could not open: '); });
 }
 
 // Moves a detail from the cloud library to the cloud recycle bin. Its files stay until it is deleted for good from the bin.
@@ -277,6 +313,7 @@ function buildUpload() {
   var an = analysis();
   var plan = SK.cloudPlan(detail, sessions, an);
   var media = {};
+  var previewP = previewUrlOf(detail);
   var jobs = [];
   plan.files.forEach(function (f) {
     if (f.kind === 'metadata') {
@@ -297,7 +334,10 @@ function buildUpload() {
       sheetCanvas(items, b, detail).toBlob(function (blob) { media[f.path] = blob; resolve(); }, 'image/jpeg', 0.9);
     }));
   });
-  return Promise.all(jobs).then(function () { return { plan: plan, media: media }; });
+  return Promise.all(jobs).then(function () { return previewP; }).then(function (url) {
+    plan.detail.metadata.preview = url;   // the list shows this picture, so it is read from the row, not the drawing
+    return { plan: plan, media: media };
+  });
 }
 
 // Uploads the open detail with its recordings, scene pictures and metadata. Asks to sign in first.

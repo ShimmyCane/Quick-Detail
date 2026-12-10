@@ -1,5 +1,5 @@
 // Quick Detail app — Undo long-press.
-// Hold Undo to open the Undo and Redo panel; a tap undoes
+// Hold Undo to open the Undo and Redo panel; a tap undoes.
 // Part of the app split across sketch/app/*.js. The parts share the page's global scope, so load order matters:
 // see the <script> list in index.html and docs/code-map/index.html.
 'use strict';
@@ -56,12 +56,4 @@
     undo();
   });
 })();
-
-$('rail').addEventListener('click', function (e) {
-  var b = e.target.closest('[data-act]');
-  if (!b) return;
-  var act = b.getAttribute('data-act');
-  if (act === 'library') openLibrary();
-  else openPanel(act);
-});
 

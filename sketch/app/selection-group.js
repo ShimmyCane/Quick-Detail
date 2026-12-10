@@ -140,5 +140,3 @@ function deleteGroup() {
   commitReplace(detail.items.filter(function (it) { return ids.indexOf(it.id) < 0; }));
 }
 
-// ---- Calibrate: two points on a picture and their real length. The picture is scaled so the two points measure that
-// length, keeping the first point where it is. Lengths are in real inches; on paper they print at the sheet's scale.

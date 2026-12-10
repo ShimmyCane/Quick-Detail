@@ -242,6 +242,8 @@ function renderChips() {
   bar.hidden = false;
 }
 
+// ---- Calibrate: two points on a picture and their real length. The picture is scaled so the two points measure that
+// length, keeping the first point where it is. Lengths are in real inches; on paper they print at the sheet's scale.
 var calib = null;   // { id, pts } while the two points are being picked
 
 function startCalibrate(it) {

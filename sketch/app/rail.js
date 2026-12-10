@@ -9,6 +9,7 @@
 // Rail, scene button, keys
 // ===================================================================
 
+// Every tool click, on the left bar and on its overflow column. A tool that moved to the overflow column
 // (small or short screens) must work the same as one on the bar.
 function onLeftBarTool(e) {
   var a = e.target.closest('[data-act]');
@@ -252,3 +253,11 @@ if (window.matchMedia) {
   var dark = window.matchMedia('(prefers-color-scheme: dark)');
   if (dark.addEventListener) dark.addEventListener('change', redraw);
 }
+
+$('rail').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-act]');
+  if (!b) return;
+  var act = b.getAttribute('data-act');
+  if (act === 'library') openLibrary();
+  else openPanel(act);
+});

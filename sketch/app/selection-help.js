@@ -1,5 +1,5 @@
 // Quick Detail app — Selection help: the eye on every bar and card.
-// The help text for each button, the pop-up it opens, and the switch in Settings that hides every eye
+// The help text for each button, the pop-up it opens, and the switch in Settings that hides every eye.
 // Part of the app split across sketch/app/*.js. The parts share the page's global scope, so load order matters:
 // see the <script> list in index.html and docs/code-map/index.html.
 'use strict';
@@ -36,7 +36,6 @@ var HELP = {
   'Calibrate': 'Sets the picture to a real length from two points on it.',
   'Turn': 'Turns the picture by a number of degrees.',
   'Straight': 'Sets the picture back to level.',
-  'Text': 'Changes the dimension text. <> keeps the measured value.',
   'Use measured': 'Goes back to the measured value.',
   'Type': 'Ortho (across or up and down) or aligned to the line.',
   'Ends': 'Changes the mark at each end of the dimension.',

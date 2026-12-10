@@ -37,13 +37,13 @@ var AREAS = [
   { key: 'foundation', title: 'App: foundation', tone: 'b1', note: 'State, saving, every change, recording.',
     files: ['sketch/app/base.js', 'sketch/app/details.js', 'sketch/app/changes.js', 'sketch/app/recording.js'] },
   { key: 'sheet', title: 'App: the sheet', tone: 'b2', note: 'Painting, pointer input, tools, selection, note text.',
-    files: ['sketch/app/canvas.js', 'sketch/app/input.js', 'sketch/app/tools.js', 'sketch/app/draft.js', 'sketch/app/selection.js', 'sketch/app/editor.js'] },
+    files: ['sketch/app/canvas.js', 'sketch/app/input.js', 'sketch/app/tools.js', 'sketch/app/draft.js', 'sketch/app/selection.js', 'sketch/app/selection-help.js', 'sketch/app/selection-group.js', 'sketch/app/editor.js'] },
   { key: 'panels', title: 'App: right panel', tone: 'b5', note: 'Info, settings, log and replay, exports, branches and blocks.',
     files: ['sketch/app/panels.js', 'sketch/app/changelog.js', 'sketch/app/settings.js', 'sketch/app/branches.js', 'sketch/app/log.js', 'sketch/app/export.js'] },
   { key: 'library', title: 'App: library', tone: 'b6', note: 'Library page, card popup, recycle bin, tags, cloud views.',
     files: ['sketch/app/library.js', 'sketch/app/library-info.js', 'sketch/app/bin.js', 'sketch/app/tags.js', 'sketch/app/cloud-ui.js'] },
   { key: 'boot', title: 'App: bars and start', tone: 'b1', note: 'Left bar, right rail, keys, then start-up (loaded last).',
-    files: ['sketch/app/rail.js', 'sketch/app/start.js'] }
+    files: ['sketch/app/rail-colour.js', 'sketch/app/rail.js', 'sketch/app/rail-undo.js', 'sketch/app/start.js'] }
 ];
 var allJs = [];
 AREAS.forEach(function (a) { a.files.forEach(function (f) { allJs.push(f); }); });

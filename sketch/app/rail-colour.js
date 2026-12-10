@@ -1,5 +1,5 @@
 // Quick Detail app — Left rail: colour, weight and dimension pickers.
-// The pen colours and the mixer, the line weights, and the dimension picker
+// The pen colours and the mixer, the line weights, and the dimension picker.
 // Part of the app split across sketch/app/*.js. The parts share the page's global scope, so load order matters:
 // see the <script> list in index.html and docs/code-map/index.html.
 'use strict';
@@ -66,6 +66,7 @@ function setupPicker(boxId, attr, apply, onOpen) {
   });
   return { open: open };
 }
+var colorExpanded = false;   // the + rows stay open between uses until + is tapped again
 var colorPicker = setupPicker('colorPicker', 'data-color', function (v) {
   pen.color = v === 'custom' ? pen.custom : v; savePen(); renderPen(); if (tool === 'select') setTool('draw');
 }, function (on) {
@@ -73,7 +74,6 @@ var colorPicker = setupPicker('colorPicker', 'data-color', function (v) {
   if (on) colorExpand(colorExpanded || isExtraColor(pen.color));
   else colorMix.show(false);
 });
-var colorExpanded = false;   // the + rows stay open between uses until + is tapped again
 function isExtraColor(c) { return SK.isHex(c) || ['yellow', 'green', 'magenta', 'grey', 'orange', 'purple'].indexOf(c) >= 0; }
 // Shows or hides the two extra colour rows under black, red, blue and +.
 function colorExpand(on) {
@@ -209,9 +209,8 @@ var colorMix = (function () {
     top = clamp(top, 8, Math.max(8, window.innerHeight - bh - 8));
     box.style.left = left / UI + 'px'; box.style.top = top / UI + 'px';   // the box sits in the zoomed bar: CSS pixels
   }
-  return { show: show, hslRgb: hslRgb, cmykRgb: cmykRgb, toHex: toHex };
+  return { show: show };
 })();
 setupPicker('weightPicker', 'data-weight', function (v) {
   pen.weight = v; savePen(); renderPen(); if (tool === 'select') setTool('draw');
 });
-// Every tool click, on the left bar and on its overflow column. A tool that moved to the overflow column

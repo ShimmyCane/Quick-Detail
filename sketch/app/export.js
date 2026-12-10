@@ -70,7 +70,7 @@ function tagElements() {
 
 // A JPEG with its metadata inside it (a JPEG comment), and the same metadata as a sidecar file.
 // If the metadata is too big for a comment, the image gets the summary and element labels only.
-function jpegWithMeta(cv, name, meta) {
+function jpegWithMeta(cv, name, meta, tabs) {
   return new Promise(function (resolve, reject) {
     cv.toBlob(function (blob) {
       blob.arrayBuffer().then(function (buf) {
@@ -85,30 +85,45 @@ function jpegWithMeta(cv, name, meta) {
           slim.truncated = true;
           tagged = SK.jpegWithComment(bytes, JSON.stringify(slim));
         }
-        download(new Blob([tagged], { type: 'image/jpeg' }), name);
-        download(new Blob([JSON.stringify(meta, null, 1)], { type: 'application/json' }), name.replace(/\.jpg$/, '.metadata.json'));
+        var t = tabs || {};
+        showExport(t.image, new Blob([tagged], { type: 'image/jpeg' }), name);
+        showExport(t.meta, new Blob([JSON.stringify(meta, null, 1)], { type: 'application/json' }), name.replace(/\.jpg$/, '.metadata.json'));
         resolve();
       }).catch(reject);
     }, 'image/jpeg', 0.92);
   });
 }
 
+// Exports open in a new tab. The tab is opened now, while the tap is still a user action, so the browser does not block it.
+// Its file is set in when the file is ready. If the tab was blocked, the file is downloaded instead.
+function exportTab() {
+  try { return window.open('', '_blank'); } catch (e) { return null; }
+}
+function showExport(tab, blob, name) {
+  if (!tab || tab.closed) { download(blob, name); return; }
+  var url = URL.createObjectURL(blob);
+  tab.location.href = url;
+  setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+}
+
 // Info → PNG: the printable sheet, transparent, with the title.
 function exportPng() {
   var b = SK.itemsBounds(visible(SK.printable(detail.items)), ac());
   if (!b) { toast('Nothing to export yet.'); return; }
+  var tab = exportTab();
   sheetCanvas(detail.items, b, detail, { transparent: true }).toBlob(function (blob) {
-    download(blob, slug(detail.name) + '.png');
+    showExport(tab, blob, slug(detail.name) + '.png');
   }, 'image/png');
 }
 
-// Info → JPEG: the sheet with its metadata inside and beside it.
+// Info → JPEG: the sheet with its metadata inside, and the metadata as a file beside it. Each opens in its own tab.
 function exportJpeg() {
   var b = SK.itemsBounds(visible(SK.printable(detail.items)), ac());
   if (!b) { toast('Nothing to export yet.'); return; }
   var an = analysis();
   var meta = SK.detailMetadata(detail, an);
-  jpegWithMeta(sheetCanvas(detail.items, b, detail), slug(detail.name) + '.jpg', meta).catch(fail);
+  var tabs = { image: exportTab(), meta: exportTab() };
+  jpegWithMeta(sheetCanvas(detail.items, b, detail), slug(detail.name) + '.jpg', meta, tabs).catch(fail);
 }
 
 // One image per scene, each with the scene's own metadata and the elements on the sheet by then.
@@ -128,7 +143,7 @@ function exportSeries() {
   });
   var b = SK.boundsOf(pts) || SK.itemsBounds(visible(detail.items), ac());
   if (!b) { toast('Nothing to export yet.'); return; }
-  toast('Exporting ' + frames.length + ' images. Allow multiple downloads if asked.');
+  toast('Exporting ' + frames.length + ' images, each in its own tab. Allow pop-ups for this page if the browser asks.');
   var i = 0;
   (function next() {
     if (i >= frames.length) return;
@@ -136,7 +151,7 @@ function exportSeries() {
     i++;
     var name = slug(detail.name) + '-scene-' + (i < 10 ? '0' : '') + i + '.jpg';
     var meta = SK.sceneMetadata(detail, an, f.sc, f.ids);
-    jpegWithMeta(sheetCanvas(f.items, b, detail), name, meta)
+    jpegWithMeta(sheetCanvas(f.items, b, detail), name, meta, { image: exportTab(), meta: exportTab() })
       .then(function () { setTimeout(next, 500); })
       .catch(fail);
   })();
@@ -158,14 +173,15 @@ function exportData() {
       };
     })
   };
-  download(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }), slug(detail.name) + '.json');
+  showExport(exportTab(), new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }), slug(detail.name) + '.json');
 }
 
 // Info → Parallel: the stored JSON parallel of the detail.
 function exportParallel() {
+  var tab = exportTab();
   saveNow().then(function () {
     return SK.DB.get('parallels', detail.id);
   }).then(function (p) {
-    download(new Blob([JSON.stringify(p, null, 1)], { type: 'application/json' }), slug(detail.name) + '.parallel.json');
+    showExport(tab, new Blob([JSON.stringify(p, null, 1)], { type: 'application/json' }), slug(detail.name) + '.parallel.json');
   }).catch(function (e) { fail(e, 'Could not export: '); });
 }

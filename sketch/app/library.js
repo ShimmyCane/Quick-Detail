@@ -208,6 +208,7 @@ function catalogueCard(d, fromCloud) {
     } } });
   var card = el('article', { class: 'lib-card' + (d.id === detail.id ? ' on' : ''), role: 'button', tabindex: '0' }, [
     del,
+    fromCloud ? null : uploadDot(d),
     pic,
     el('span', { class: 'flip-label' }),
     el('b', { text: d.name }),
@@ -292,12 +293,14 @@ function bindFlip(card, pic, d) {
     label.textContent = frames[i].label;
   }
 
+  var flipAt = 0;   // when the flip-book started showing
   function start() {
     framesFor(d).then(function (fr) {
       if (!flipping) return;
       if (!fr.length) { flipping = false; return; }
       frames = fr;
       idx = 0;
+      flipAt = Date.now();
       saved = document.createElement('canvas');
       saved.width = pic.width;
       saved.height = pic.height;
@@ -311,6 +314,7 @@ function bindFlip(card, pic, d) {
   function stop() {
     clearTimeout(timer);
     clearInterval(tickId);
+    var wasFlipping = flipping;
     if (flipping && saved) {
       pic.getContext('2d').clearRect(0, 0, pic.width, pic.height);
       pic.getContext('2d').drawImage(saved, 0, 0);
@@ -318,7 +322,8 @@ function bindFlip(card, pic, d) {
     flipping = false;
     card.classList.remove('flipping');
     label.textContent = '';
-    card._quietUntil = Date.now() + 400;   // the click that follows a hold must not open the detail
+    // A hold that showed at least one flip frame swallows the click that follows it. A slower tap, short of a frame change, still opens the card.
+    if (wasFlipping && Date.now() - flipAt >= FRAME_MS) card._quietUntil = Date.now() + 400;
   }
 
   card.addEventListener('pointerdown', function (e) {

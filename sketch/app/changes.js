@@ -25,6 +25,7 @@ function changed() {
   if (sel && !byId(sel.id)) sel = null;
   if (group) { group = group.filter(function (id) { return !!byId(id); }); if (group.length < 2) group = null; }
   renderChips();
+  renderRedo();
   redraw();
 }
 

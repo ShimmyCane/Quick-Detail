@@ -73,6 +73,7 @@
     <!-- Undo: a tap undoes. Hold to open Redo on the right, then drag onto it and let go. -->
     <div class="lgroup undo-group" aria-label="Undo">
       <button id="undoCorner" class="undo" title="Undo (Ctrl+Z). Hold for Redo (Ctrl+Shift+Z)" aria-label="Undo. Hold for Redo">↶</button>
+      <button id="redoBtn" class="undo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled>↷</button>
       <div id="undoMenu" class="undo-menu" role="menu" hidden>
         <button type="button" id="redoItem" class="undo-item" role="menuitem">Redo</button>
       </div>
@@ -147,11 +148,10 @@
   <!-- Lower right: the panels. The collapse button hides both toolbars, for more room on a phone or tablet. -->
   <nav class="rail" id="rail" aria-label="Tools">
     <button id="collapseBtn" class="collapse" title="Hide the toolbars (more room). Tap again to show them." aria-label="Hide the toolbars" aria-pressed="false">⤢</button>
-    <button data-act="library" title="Library" aria-label="Library">▦</button>
     <button data-act="project" title="Info" aria-label="Info">ⓘ</button>
     <button data-act="settings" title="Settings" aria-label="Settings">⚙</button>
     <button data-act="log" title="Log" aria-label="Log">☰</button>
-    <button data-act="files" title="Files: links to the files that are not in the cloud" aria-label="Files">❐</button>
+    <button data-act="library" title="Library" aria-label="Library">▦</button>
   </nav>
 
   <aside id="panel" class="panel" hidden>

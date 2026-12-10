@@ -21,17 +21,24 @@
  "items": [
   {
    "kind": "note",
-   "text": "LUCAS MUSEUM, EXPOSITION PARK. TRACED DRAFT, VERIFY BEFORE USE.",
+   "text": "LUCAS MUSEUM, EXPOSITION PARK\nTRACED DRAFT: VERIFY BEFORE USE",
    "at": [
-    -2483.9999999999995,
-    -2483.9999999999995
+    -5933.999999999999,
+    -2208
    ],
+   "width": 2600,
    "tip": [
-    0,
-    0
+    -5933.999999999999,
+    -1104
    ],
-   "width": 4400,
-   "arrow": "filled"
+   "tips": [
+    [
+     -5933.999999999999,
+     -1104
+    ]
+   ],
+   "arrow": "filled",
+   "pen": "ink"
   },
   {
    "kind": "line",
@@ -332,61 +339,85 @@
   },
   {
    "kind": "note",
-   "text": "EXPOSITION BLVD (north edge)",
+   "text": "EXPOSITION BLVD\nnorth edge of the park",
    "at": [
-    1656,
-    220.79999999999998
+    -5933.999999999999,
+    0
+   ],
+   "width": 2600,
+   "tips": [
+    [
+     6624,
+     1104
+    ]
    ],
    "tip": [
     6624,
     1104
    ],
-   "width": 1520,
    "arrow": "filled",
    "pen": "ink"
   },
   {
    "kind": "note",
-   "text": "VERMONT AVE (west)",
+   "text": "VERMONT AVE\nwest edge of the park\nVermont and the park walk",
    "at": [
-    552,
-    11039.999999999998
+    -5933.999999999999,
+    8280
+   ],
+   "width": 2600,
+   "tips": [
+    [
+     4140,
+     11039.999999999998
+    ]
    ],
    "tip": [
     4140,
     11039.999999999998
    ],
-   "width": 880,
    "arrow": "filled",
    "pen": "ink"
   },
   {
    "kind": "note",
-   "text": "BILL ROBERTSON LN (east)",
+   "text": "BILL ROBERTSON LN\neast edge of the park",
    "at": [
-    9659.999999999998,
-    8832
+    12972,
+    8280
+   ],
+   "width": 2600,
+   "tips": [
+    [
+     9107.999999999998,
+     11039.999999999998
+    ]
    ],
    "tip": [
     9107.999999999998,
     11039.999999999998
    ],
-   "width": 960,
    "arrow": "filled",
    "pen": "ink"
   },
   {
    "kind": "note",
-   "text": "PARK STRIP, about 380 ft wide, about 2,550 ft long (scale B). The 160 ac park figure covers all of Exposition Park, so it is not checked against this strip.",
+   "text": "PARK STRIP\nabout 380 ft by 2,550 ft\n(scale B)\nThe 160 ac park figure covers all of Exposition Park, so it is not checked here",
    "at": [
-    1656,
-    32568
+    -5933.999999999999,
+    19871.999999999996
+   ],
+   "width": 2600,
+   "tips": [
+    [
+     5519.999999999999,
+     22079.999999999996
+    ]
    ],
    "tip": [
-    6624,
-    30360
+    5519.999999999999,
+    22079.999999999996
    ],
-   "width": 2000,
    "arrow": "filled",
    "pen": "green"
   }

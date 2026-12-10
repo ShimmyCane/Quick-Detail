@@ -21,17 +21,24 @@
  "items": [
   {
    "kind": "note",
-   "text": "LUCAS MUSEUM, EXPOSITION PARK. TRACED DRAFT, VERIFY BEFORE USE.",
+   "text": "LUCAS MUSEUM, EXPOSITION PARK\nTRACED DRAFT: VERIFY BEFORE USE",
    "at": [
-    -2483.9999999999995,
-    -2483.9999999999995
+    -5933.999999999999,
+    -2208
    ],
+   "width": 2600,
    "tip": [
-    0,
-    0
+    -5933.999999999999,
+    -1104
    ],
-   "width": 4400,
-   "arrow": "filled"
+   "tips": [
+    [
+     -5933.999999999999,
+     -1104
+    ]
+   ],
+   "arrow": "filled",
+   "pen": "ink"
   },
   {
    "kind": "line",
@@ -332,61 +339,85 @@
   },
   {
    "kind": "note",
-   "text": "EXPOSITION BLVD (north edge)",
+   "text": "EXPOSITION BLVD\nnorth edge of the park",
    "at": [
-    1656,
-    220.79999999999998
+    -5933.999999999999,
+    0
+   ],
+   "width": 2600,
+   "tips": [
+    [
+     6624,
+     1104
+    ]
    ],
    "tip": [
     6624,
     1104
    ],
-   "width": 1520,
    "arrow": "filled",
    "pen": "ink"
   },
   {
    "kind": "note",
-   "text": "VERMONT AVE (west)",
+   "text": "VERMONT AVE\nwest edge of the park\nVermont and the park walk",
    "at": [
-    552,
-    11039.999999999998
+    -5933.999999999999,
+    8280
+   ],
+   "width": 2600,
+   "tips": [
+    [
+     4140,
+     11039.999999999998
+    ]
    ],
    "tip": [
     4140,
     11039.999999999998
    ],
-   "width": 880,
    "arrow": "filled",
    "pen": "ink"
   },
   {
    "kind": "note",
-   "text": "BILL ROBERTSON LN (east)",
+   "text": "BILL ROBERTSON LN\neast edge of the park",
    "at": [
-    9659.999999999998,
-    8832
+    12972,
+    8280
+   ],
+   "width": 2600,
+   "tips": [
+    [
+     9107.999999999998,
+     11039.999999999998
+    ]
    ],
    "tip": [
     9107.999999999998,
     11039.999999999998
    ],
-   "width": 960,
    "arrow": "filled",
    "pen": "ink"
   },
   {
    "kind": "note",
-   "text": "PARK STRIP, about 380 ft wide, about 2,550 ft long (scale B). The 160 ac park figure covers all of Exposition Park, so it is not checked against this strip.",
+   "text": "PARK STRIP\nabout 380 ft by 2,550 ft\n(scale B)\nThe 160 ac park figure covers all of Exposition Park, so it is not checked here",
    "at": [
-    1656,
-    32568
+    -5933.999999999999,
+    19871.999999999996
+   ],
+   "width": 2600,
+   "tips": [
+    [
+     5519.999999999999,
+     22079.999999999996
+    ]
    ],
    "tip": [
-    6624,
-    30360
+    5519.999999999999,
+    22079.999999999996
    ],
-   "width": 2000,
    "arrow": "filled",
    "pen": "green"
   },
@@ -939,93 +970,133 @@
   },
   {
    "kind": "note",
-   "text": "MUSEUM: two lobes and the neck, traced from the 2017 plan. About 60,000 sf per level at this scale.",
+   "text": "POND\nat the north hill",
    "at": [
-    9107.999999999998,
-    8280
+    -5933.999999999999,
+    4140
+   ],
+   "width": 2600,
+   "tips": [
+    [
+     5409.599999999999,
+     7231.199999999999
+    ]
    ],
    "tip": [
-    8280,
-    11591.999999999998
+    5409.599999999999,
+    7231.199999999999
    ],
-   "width": 1520,
+   "arrow": "filled",
+   "pen": "blue"
+  },
+  {
+   "kind": "note",
+   "text": "MUSEUM\ntwo lobes and the neck\ntraced from the 2017 plan\nabout 60,000 sf per level at this scale",
+   "at": [
+    12972,
+    4691.999999999999
+   ],
+   "width": 2600,
+   "tips": [
+    [
+     7948.799999999999,
+     11039.999999999998
+    ],
+    [
+     7728,
+     14572.8
+    ]
+   ],
+   "tip": [
+    7948.799999999999,
+    11039.999999999998
+   ],
    "arrow": "filled",
    "pen": "ink"
   },
   {
    "kind": "note",
-   "text": "CENTRAL PLAZA and oculus (about 185 ft span, per the press material)",
+   "text": "CENTRAL PLAZA\nand oculus\nabout 185 ft span (press)",
    "at": [
-    9107.999999999998,
-    12972
+    12972,
+    11867.999999999998
+   ],
+   "width": 2600,
+   "tips": [
+    [
+     7231.199999999999,
+     12861.599999999999
+    ]
+   ],
+   "tip": [
+    7231.199999999999,
+    12861.599999999999
+   ],
+   "arrow": "filled",
+   "pen": "blue"
+  },
+  {
+   "kind": "note",
+   "text": "DASHED SITE BLOCK\nhand-drawn: about 7 ac at this scale\npublished: 11 ac",
+   "at": [
+    12972,
+    15456
+   ],
+   "width": 2600,
+   "tips": [
+    [
+     8418,
+     14352
+    ]
+   ],
+   "tip": [
+    8418,
+    14352
+   ],
+   "arrow": "filled",
+   "pen": "grey"
+  },
+  {
+   "kind": "note",
+   "text": "AMPHITHEATRE\nseating (approx.)",
+   "at": [
+    12972,
+    20147.999999999996
+   ],
+   "width": 2600,
+   "tips": [
+    [
+     8280,
+     17664
+    ]
    ],
    "tip": [
     8280,
-    12972
+    17664
    ],
-   "width": 1440,
    "arrow": "filled",
-   "pen": "blue"
+   "pen": "grey"
   },
   {
    "kind": "note",
-   "text": "SOCCER FIELD: 105 x 68 m markings, used for the scale",
+   "text": "SOCCER FIELD\n105 x 68 m markings\nused for the scale",
    "at": [
-    5795.999999999999,
-    27600
+    12972,
+    24840
+   ],
+   "width": 2600,
+   "tips": [
+    [
+     8280,
+     27600
+    ]
    ],
    "tip": [
-    4691.999999999999,
+    8280,
     27600
    ],
-   "width": 1200,
    "arrow": "filled",
    "pen": "green"
-  },
-  {
-   "kind": "note",
-   "text": "POND (drawn at the north hill)",
-   "at": [
-    1656,
-    6762
-   ],
-   "tip": [
-    5243.999999999999,
-    7231.199999999999
-   ],
-   "width": 800,
-   "arrow": "filled",
-   "pen": "blue"
-  },
-  {
-   "kind": "note",
-   "text": "AMPHITHEATRE seating (approx.)",
-   "at": [
-    3312,
-    16836
-   ],
-   "tip": [
-    5519.999999999999,
-    17112
-   ],
-   "width": 800,
-   "arrow": "filled",
-   "pen": "grey"
-  },
-  {
-   "kind": "note",
-   "text": "DASHED SITE BLOCK: hand-drawn; about 7 ac at this scale, published 11 ac",
-   "at": [
-    1656,
-    7728
-   ],
-   "tip": [
-    4553.999999999999,
-    8280
-   ],
-   "width": 1120,
-   "arrow": "filled",
-   "pen": "grey"
   }
  ]
 }

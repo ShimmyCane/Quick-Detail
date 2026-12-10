@@ -12,36 +12,43 @@
   "elevation"
  ],
  "text_scale": {
-  "title": 14,
-  "note": 10,
-  "small": 8,
-  "dim": 8
+  "title": 8,
+  "note": 5,
+  "small": 4,
+  "dim": 4
  },
  "draft_note": "Draft: traced by eye from published drawings and a rendering. Not surveyed. Scale from the soccer pitch (plan) and from the 185 ft arch and 115 ft roof (elevation). Conflicts in docs/lucas-traced/README.md.",
  "items": [
   {
    "kind": "note",
-   "text": "LUCAS MUSEUM, EXPOSITION PARK. TRACED DRAFT, VERIFY BEFORE USE.",
+   "text": "LUCAS MUSEUM, EXPOSITION PARK\nTRACED DRAFT: VERIFY BEFORE USE",
    "at": [
-    -2483.9999999999995,
-    -2483.9999999999995
+    -5933.999999999999,
+    -2208
    ],
+   "width": 2600,
    "tip": [
-    0,
-    0
+    -5933.999999999999,
+    -1104
    ],
-   "width": 4400,
-   "arrow": "filled"
+   "tips": [
+    [
+     -5933.999999999999,
+     -1104
+    ]
+   ],
+   "arrow": "filled",
+   "pen": "ink"
   },
   {
    "kind": "line",
    "pts": [
     [
-     -2400,
+     -3120,
      0
     ],
     [
-     8640,
+     7680,
      0
     ]
    ],
@@ -283,61 +290,85 @@
   },
   {
    "kind": "note",
-   "text": "STREET ELEVATION (west side not confirmed), traced by eye from rendering 1. Perspective not corrected. About +/-10%.",
+   "text": "STREET ELEVATION\nWest side not confirmed.\nTraced by eye from rendering 1.\nPerspective not corrected. About +/-10%.",
    "at": [
-    -2280,
-    360
+    -3960,
+    480
+   ],
+   "width": 2280,
+   "tips": [
+    [
+     172.79999999999998,
+     -576
+    ]
    ],
    "tip": [
-    480,
-    -48
+    172.79999999999998,
+    -576
    ],
-   "width": 2480,
    "arrow": "filled",
    "pen": "ink"
   },
   {
    "kind": "note",
-   "text": "CANOPY OPENING: arch span about 185 ft (press material), matched to the rendering",
+   "text": "CANOPY OPENING\narch span about 185 ft (press)\nmatched to the rendering",
    "at": [
-    3600,
-    -748.8
+    7200,
+    -744
+   ],
+   "width": 2280,
+   "tips": [
+    [
+     3600,
+     -633.5999999999999
+    ]
    ],
    "tip": [
     3600,
-    -518.4
+    -633.5999999999999
    ],
-   "width": 1280,
    "arrow": "filled",
    "pen": "blue"
   },
   {
    "kind": "note",
-   "text": "ROOF about 115 ft above grade (2025 blog); right end clamped to roof height (nearer the camera in the rendering)",
+   "text": "ROOF about 115 ft\nright end clamped to roof height\n(nearer the camera in the rendering)",
    "at": [
-    4377.6,
-    -1785.6
+    7200,
+    -1980
+   ],
+   "width": 2280,
+   "tips": [
+    [
+     4377.6,
+     -1451.52
+    ]
    ],
    "tip": [
     4377.6,
     -1451.52
    ],
-   "width": 1520,
    "arrow": "filled",
    "pen": "ink"
   },
   {
    "kind": "note",
-   "text": "STOREY LINES at 23 ft are assumed; the rendering shows no floors",
+   "text": "STOREYS 23 ft\nassumed: the rendering shows no floors",
    "at": [
-    -2280,
-    504
+    7200,
+    -264
+   ],
+   "width": 2280,
+   "tips": [
+    [
+     -633.5999999999999,
+     -460.79999999999995
+    ]
    ],
    "tip": [
-    480,
-    -24
+    -633.5999999999999,
+    -460.79999999999995
    ],
-   "width": 1680,
    "arrow": "filled",
    "pen": "grey"
   },
@@ -815,14 +846,20 @@
    "kind": "note",
    "text": "GRADE",
    "at": [
-    -720,
-    -36
+    -1800,
+    -24
    ],
+   "width": 1400,
    "tip": [
     -360,
     0
    ],
-   "width": 640,
+   "tips": [
+    [
+     -360,
+     0
+    ]
+   ],
    "arrow": "filled",
    "pen": "ink"
   },
@@ -845,14 +882,20 @@
    "kind": "note",
    "text": "L1 +23 FT",
    "at": [
-    -720,
-    -312
+    -1800,
+    -300
    ],
+   "width": 1400,
    "tip": [
     -360,
     -276
    ],
-   "width": 640,
+   "tips": [
+    [
+     -360,
+     -276
+    ]
+   ],
    "arrow": "filled",
    "pen": "ink"
   },
@@ -875,14 +918,20 @@
    "kind": "note",
    "text": "L2 +46 FT",
    "at": [
-    -720,
-    -588
+    -1800,
+    -576
    ],
+   "width": 1400,
    "tip": [
     -360,
     -552
    ],
-   "width": 640,
+   "tips": [
+    [
+     -360,
+     -552
+    ]
+   ],
    "arrow": "filled",
    "pen": "ink"
   },
@@ -905,14 +954,20 @@
    "kind": "note",
    "text": "L3 +69 FT",
    "at": [
-    -720,
-    -864
+    -1800,
+    -852
    ],
+   "width": 1400,
    "tip": [
     -360,
     -828
    ],
-   "width": 640,
+   "tips": [
+    [
+     -360,
+     -828
+    ]
+   ],
    "arrow": "filled",
    "pen": "ink"
   },
@@ -935,14 +990,20 @@
    "kind": "note",
    "text": "L4 +92 FT",
    "at": [
-    -720,
-    -1140
+    -1800,
+    -1128
    ],
+   "width": 1400,
    "tip": [
     -360,
     -1104
    ],
-   "width": 640,
+   "tips": [
+    [
+     -360,
+     -1104
+    ]
+   ],
    "arrow": "filled",
    "pen": "ink"
   },
@@ -965,16 +1026,43 @@
    "kind": "note",
    "text": "ROOF +115 FT",
    "at": [
-    -720,
-    -1416
+    -1800,
+    -1404
    ],
+   "width": 1400,
    "tip": [
     -360,
     -1380
    ],
-   "width": 640,
+   "tips": [
+    [
+     -360,
+     -1380
+    ]
+   ],
    "arrow": "filled",
    "pen": "ink"
+  },
+  {
+   "kind": "note",
+   "text": "TREES on the roof edge\nindicative circles, not a count",
+   "at": [
+    7200,
+    -1344
+   ],
+   "width": 2280,
+   "tips": [
+    [
+     3513.6000000000004,
+     -1468.8
+    ]
+   ],
+   "tip": [
+    3513.6000000000004,
+    -1468.8
+   ],
+   "arrow": "filled",
+   "pen": "green"
   }
  ]
 }

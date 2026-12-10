@@ -106,15 +106,31 @@ function check(name, ok, info) {
   var g3 = await state();
   check('ungroup removes the group id from every member', g3.grps.every(function (x) { return !x; }));
 
-  // Redo: after undo, the Redo button is lit; pressing it redoes the ungroup.
-  check('redo button is off with nothing to redo', await page.evaluate(function () { return document.getElementById('redoBtn').disabled; }));
+  // Redo: holding Undo opens a two-column panel (Undo left, Redo right). After an undo, dragging onto Redo and letting go redoes the ungroup.
+  async function holdUndo() {
+    var box = await page.$('#undoCorner');
+    var r = await box.boundingBox();
+    await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(600);
+  }
+  await holdUndo();
+  var panel = await page.evaluate(function () {
+    var m = document.getElementById('undoMenu'), u = document.getElementById('undoItem'), rd = document.getElementById('redoItem');
+    return { open: !m.hidden, undoLeft: u.getBoundingClientRect().left < rd.getBoundingClientRect().left, redoOff: rd.disabled };
+  });
+  check('holding Undo opens the panel with Undo on the left', panel.open && panel.undoLeft, JSON.stringify(panel));
+  check('Redo is off with nothing to redo', panel.redoOff);
+  await page.mouse.up();
   await page.keyboard.press('Control+z');
   await page.waitForTimeout(40);
-  var lit = await page.evaluate(function () { return !document.getElementById('redoBtn').disabled; });
-  check('redo button lights after undo', lit);
-  await page.click('#redoBtn');
+  await holdUndo();
+  var target = await page.evaluate(function () { var b = document.getElementById('redoItem').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, off: document.getElementById('redoItem').disabled }; });
+  check('Redo is on after an undo', !target.off);
+  await page.mouse.move(target.x, target.y, { steps: 5 });
+  await page.mouse.up();
   await page.waitForTimeout(40);
-  check('redo button redoes the ungroup', (await state()).grps.every(function (x) { return !x; }));
+  check('dragging onto Redo and letting go redoes the ungroup', (await state()).grps.every(function (x) { return !x; }));
 
   // Duplicating a group makes its copies a new group, not part of the original.
   await drag(250, 250, 750, 550);

@@ -14,7 +14,7 @@ canvas.addEventListener('pointerdown', function (e) {
   if (editing) { closeEditor(true); return; }
   if (panelKind && panelKind !== 'log') closePanel();
   if (e.pointerType === 'pen') penSeen = true;
-  var sp = [e.clientX, e.clientY];
+  var sp = penXY(e);
   if (e.pointerType === 'touch') {
     touches[e.pointerId] = sp;
     var ids = Object.keys(touches);
@@ -34,7 +34,7 @@ canvas.addEventListener('pointerdown', function (e) {
 });
 
 canvas.addEventListener('pointermove', function (e) {
-  var sp = [e.clientX, e.clientY];
+  var sp = penXY(e);
   if (touches[e.pointerId]) touches[e.pointerId] = sp;
   if (gesture) { moveGesture(e, sp); return; }
   if (active && e.pointerId === active.id) {
@@ -56,7 +56,7 @@ function pointerEnd(e) {
   if (active && e.pointerId === active.id) {
     var a = active;
     active = null;
-    toolUp(e, [e.clientX, e.clientY], a);
+    toolUp(e, penXY(e), a);
     activity();
   }
 }

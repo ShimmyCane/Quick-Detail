@@ -192,12 +192,30 @@
     },
 
     // Read side, for review.
-    // The library: details that are not in the cloud recycle bin.
-    details: function () {
-      return this.init().from('sketch_details').select('id, local_id, name, scale, tags, items, metadata, created_at, updated_at, parent_id')
+    // The library list: details that are not in the cloud recycle bin. Without `full`, rows carry no items (the drawing
+    // is large); the list shows metadata.preview instead, and itemsOf() reads the drawing when a detail is opened.
+    details: function (full) {
+      var cols = 'id, local_id, name, scale, tags, metadata, created_at, updated_at, parent_id' + (full ? ', items' : '');
+      return this.init().from('sketch_details').select(cols)
         .is('deleted_at', null)
         .order('updated_at', { ascending: false })
         .then(function (r) { if (r.error) throw r.error; return r.data; });
+    },
+
+    // The items (the drawing) of one cloud detail, by its row id.
+    itemsOf: function (rowId) {
+      return this.init().from('sketch_details').select('items').eq('id', rowId).single()
+        .then(function (r) { if (r.error) throw r.error; return r.data.items || []; });
+    },
+
+    // Stores the small picture of a detail in its metadata (metadata.preview), merged with what is already there.
+    setPreview: function (rowId, url) {
+      var c = this.init();
+      return c.from('sketch_details').select('metadata').eq('id', rowId).single().then(function (r) {
+        if (r.error) throw r.error;
+        var meta = Object.assign({}, r.data.metadata || {}, { preview: url });
+        return c.from('sketch_details').update({ metadata: meta }).eq('id', rowId).then(function (u) { if (u.error) throw u.error; });
+      });
     },
 
     // The cloud recycle bin: details moved to the bin, most recently deleted first.

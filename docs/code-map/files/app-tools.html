@@ -33,7 +33,7 @@ input.find { width: 100%; max-width: 420px; padding: 8px 12px; font: inherit; bo
 <main>
 <nav class="crumbs"><a href="../index.html">← Code map</a><a href="../review.html">Review notes</a></nav>
 <h1><code>sketch/app/tools.js</code></h1>
-<p class="muted">App: the sheet · 290 lines · App part 7 of 23 in the load order.</p>
+<p class="muted">App: the sheet · 291 lines · App part 7 of 23 in the load order.</p>
 <h2>What it does</h2>
 <p>Tools: strokes, hits, handles.<br>
 toolDown / toolMove / toolUp dispatch to the active tool. Pen strokes, erase, picking, snapping,<br>
@@ -43,7 +43,7 @@ and dragging the handles of a selected item (move, scale, turn, note width, dime
 <tr><td class="n">8</td><td>Tools</td></tr>
 <tr><td class="n">68</td><td>pen strokes</td></tr>
 <tr><td class="n">119</td><td>hits and snapping</td></tr>
-<tr><td class="n">214</td><td>handle drags</td></tr>
+<tr><td class="n">215</td><td>handle drags</td></tr>
 </table></div>
 <h2>Functions</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>
@@ -59,16 +59,16 @@ and dragging the handles of a selected item (move, scale, turn, note width, dime
 <tr><td class="n">141</td><td class="name"><code>hitAnnotation(w)</code></td><td>A tap with a drawing tool picks a note, dimension or hatch, top first. Underlays are left to the arrow tool.</td><td><span class="muted">this file only</span></td></tr>
 <tr><td class="n">152</td><td class="name"><code>pickAt(w)</code></td><td>The item under the point, top first. Linework (strokes too) is picked before underlays. Used by the select tool.</td><td><a href="app-rail.html">rail</a></td></tr>
 <tr><td class="n">166</td><td class="name"><code>selectDown(e, sp, w)</code></td><td>Select mode: the selected item's handles first, then the item under the pen. Empty space pans the sheet.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">192</td><td class="name"><code>boxHandles(b)</code></td><td>Handles for a box: the bottom-right corner scales, and a round handle above the top edge turns.</td><td><a href="app-canvas.html">canvas</a></td></tr>
-<tr><td class="n">198</td><td class="name"><code>hitHandle(sp)</code></td><td>The handle of the selected item under a screen point, or null.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">209</td><td class="name"><code>snapAt(w, exceptId)</code></td><td>Snaps a world point to the nearest end, point or line, within 12 px.</td><td><a href="app-draft.html">draft</a></td></tr>
-<tr><td class="n">217</td><td class="name"><code>startHandleDrag(h, w)</code></td><td>Starts dragging a handle of the selected item.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">226</td><td class="name"><code>moveHandleDrag(w)</code></td><td>Moves, scales or turns the selected item, or moves one of its points, while dragging.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">273</td><td class="name"><code>scaleBlockTo(it, box, k)</code></td><td>Sets a block's scale to k, keeping its top-left corner at box (the block's bounds before the change).</td><td><a href="app-selection.html">selection</a></td></tr>
-<tr><td class="n">282</td><td class="name"><code>endHandleDrag()</code></td><td>Ends a handle drag; a real change is one undo step.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">193</td><td class="name"><code>boxHandles(b)</code></td><td>Handles for a box: the bottom-right corner scales, and a round handle above the top edge turns.</td><td><a href="app-canvas.html">canvas</a></td></tr>
+<tr><td class="n">199</td><td class="name"><code>hitHandle(sp)</code></td><td>The handle of the selected item under a screen point, or null.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">210</td><td class="name"><code>snapAt(w, exceptId)</code></td><td>Snaps a world point to the nearest end, point or line, within 12 px.</td><td><a href="app-draft.html">draft</a></td></tr>
+<tr><td class="n">218</td><td class="name"><code>startHandleDrag(h, w)</code></td><td>Starts dragging a handle of the selected item.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">227</td><td class="name"><code>moveHandleDrag(w)</code></td><td>Moves, scales or turns the selected item, or moves one of its points, while dragging.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">274</td><td class="name"><code>scaleBlockTo(it, box, k)</code></td><td>Sets a block's scale to k, keeping its top-left corner at box (the block's bounds before the change).</td><td><a href="app-selection.html">selection</a></td></tr>
+<tr><td class="n">283</td><td class="name"><code>endHandleDrag()</code></td><td>Ends a handle drag; a real change is one undo step.</td><td><span class="muted">this file only</span></td></tr>
 </table></div>
 
-<p class="muted small">Generated by <code>node tools/codemap.js</code> from the code on 2026-12-09. Line numbers are current as of that run. Do not edit this page by hand: change the code's comments and run the script again.</p>
+<p class="muted small">Generated by <code>node tools/codemap.js</code> from the code on 2026-12-10. Line numbers are current as of that run. Do not edit this page by hand: change the code's comments and run the script again.</p>
 </main>
 </body>
 </html>

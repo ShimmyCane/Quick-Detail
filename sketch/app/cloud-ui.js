@@ -7,6 +7,51 @@
 
 // ---------------- Cloud: sign in, review what was uploaded, see the table index ----------------
 
+// ---- Connection and upload marks. The Cloud button shows a dot: green when signed in and reachable, orange when
+// something is wrong (offline, the library did not load, or the last request failed), grey when signed out.
+var cloudLink = { signedIn: null, failed: false };   // signedIn: true, false, or null until checked
+function cloudDotState() {
+  if (!SK.Cloud.ready() || !navigator.onLine || cloudLink.failed) return 'warn';
+  if (cloudLink.signedIn === true) return 'ok';
+  return 'off';
+}
+var CLOUD_DOT_TEXT = { ok: 'Connected to the cloud', warn: 'Cloud connection problem', off: 'Not signed in to the cloud' };
+function renderCloudDot() {
+  var btn = document.querySelector('#libViews [data-view="cloud"]');
+  if (!btn) return;
+  var state = cloudDotState();
+  var dot = btn.querySelector('.cloud-dot');
+  if (!dot) { dot = el('span', { class: 'cloud-dot' }); btn.appendChild(dot); }
+  dot.className = 'cloud-dot ' + state;
+  dot.title = CLOUD_DOT_TEXT[state];
+  btn.setAttribute('aria-label', 'Cloud. ' + CLOUD_DOT_TEXT[state]);
+}
+// Checks the sign-in once at start, so the dot is right before the library is opened.
+function checkCloudLink() {
+  if (!SK.Cloud.ready()) { renderCloudDot(); return; }
+  SK.Cloud.session().then(function (s) { cloudLink = { signedIn: !!s, failed: false }; renderCloudDot(); })
+    .catch(function () { cloudLink.failed = true; renderCloudDot(); });
+}
+window.addEventListener('online', renderCloudDot);
+window.addEventListener('offline', renderCloudDot);
+
+// The upload record: when each detail last went to the cloud, and the edit time it went up with. Kept on this device.
+var uploads = {};
+SK.DB.get('kv', 'uploads').then(function (v) { uploads = v || {}; }).catch(function () {});
+checkCloudLink();
+function markUploaded(d) {
+  uploads[d.id] = { at: Date.now(), modified: d.modified };
+  SK.DB.put('kv', uploads, 'uploads').catch(function () {});
+}
+// A small dot on a local card: green when the cloud copy is current, orange when it has changed since the upload.
+function uploadDot(d) {
+  var up = uploads[d.id];
+  if (!up) return null;
+  var changed = d.modified > up.modified;
+  return el('span', { class: 'up-dot ' + (changed ? 'changed' : 'ok'),
+    title: changed ? 'Changed since it was uploaded on ' + dateOf(up.at) : 'In the cloud, uploaded ' + dateOf(up.at) });
+}
+
 // Email and password sign-in, password reset and the emailed sign-in link.
 function signInForm() {
   var email = el('input', { type: 'email', placeholder: 'you@example.com', 'aria-label': 'Email', class: 'field', autocomplete: 'username' });
@@ -18,6 +63,8 @@ function signInForm() {
     SK.Cloud.signInWithPassword(v, password.value).then(function (r) {
       if (r.error) throw r.error;
       password.value = '';
+      cloudLink = { signedIn: true, failed: false };
+      renderCloudDot();
       toast('Signed in.');
       renderCloud();
     }).catch(function (e) { fail(e, 'Could not sign in: '); });
@@ -55,17 +102,26 @@ function renderCloud() {
     return;
   }
   SK.Cloud.session().then(function (s) {
+    cloudLink = { signedIn: !!s, failed: false };
+    renderCloudDot();
     if (!s) { body.appendChild(signInForm()); return; }
     var rows = lib.cloudRows ? Promise.resolve(lib.cloudRows) : SK.Cloud.details().then(function (l) { lib.cloudRows = l; return l; });
     return rows.then(function (list) {
+      backfillPreviews(list).then(function (changed) {
+        if (!changed) return;
+        lib.cloudRows = null;
+        if (lib.view === 'cloud') renderCloud();   // read again, now with every preview
+      }).catch(function (e) { fail(e, 'Could not add the previews: '); });
       lib.sessions = {};
       var lead = el('div', { class: 'row' }, [
         el('span', { class: 'muted', text: 'Signed in. Tap a detail to open it on this device.' }),
-        el('button', { class: 'btn small', text: 'Sign out', on: { click: function () { lib.cloudRows = null; SK.Cloud.signOut().then(renderCloud); } } })
+        el('button', { class: 'btn small', text: 'Sign out', on: { click: function () { lib.cloudRows = null; SK.Cloud.signOut().then(function () { cloudLink = { signedIn: false, failed: false }; renderCloudDot(); renderCloud(); }); } } })
       ]);
       showDetails(list.map(fromCloudRow), cloudCard, lead, 'Nothing uploaded yet. Open a detail, then Project info → Upload to cloud.');
     });
   }).catch(function (e) {
+    cloudLink.failed = true;
+    renderCloudDot();
     fail(e, 'Could not reach the cloud: ');
     body.appendChild(el('p', { class: 'muted', text: 'Try again in a moment. Your drawings still save on this device.' }));
   });
@@ -76,8 +132,39 @@ function fromCloudRow(r) {
   return {
     id: r.local_id, name: r.name, scale: r.scale, tags: r.tags || [], items: r.items || [],
     parentId: null, created: Date.parse(r.created_at || r.updated_at), modified: Date.parse(r.updated_at), cloud: r,
-    rating: r.metadata && r.metadata.rating != null ? r.metadata.rating : null
+    rating: r.metadata && r.metadata.rating != null ? r.metadata.rating : null,
+    preview: r.metadata && r.metadata.preview || null, itemsLoaded: r.items !== undefined
   };
+}
+
+// The small picture a detail is listed with: the same picture the library draws, saved as a JPEG data URL.
+function previewUrlOf(d) {
+  return SK.whenImages(visible(d.items || [])).then(function () {
+    var a = acFor(d);
+    return cardPicture(d.items || [], cardBounds(d.items || [], a), a, libColors()).toDataURL('image/jpeg', 0.8);
+  });
+}
+
+// Older uploads have no preview yet. Once, when the list is read, each one gets its preview from its drawing.
+function backfillPreviews(rows) {
+  var missing = rows.filter(function (r) { return !(r.metadata && r.metadata.preview); });
+  if (!missing.length) return Promise.resolve(false);
+  return missing.reduce(function (p, r) {
+    return p.then(function () {
+      return SK.Cloud.itemsOf(r.id).then(function (items) {
+        return previewUrlOf({ items: items, scale: r.scale }).then(function (url) { return SK.Cloud.setPreview(r.id, url); });
+      });
+    });
+  }, Promise.resolve()).then(function () { return true; });
+}
+
+// Opens a cloud card: its drawing is read first, since the info and the actions need it.
+function openCard(d, fromCloud) {
+  if (!fromCloud || d.itemsLoaded) { showDetailInfo(d, fromCloud); return; }
+  SK.Cloud.itemsOf(d.cloud.id).then(function (items) {
+    d.items = items; d.itemsLoaded = true;
+    showDetailInfo(d, fromCloud);
+  }).catch(function (e) { fail(e, 'Could not open: '); });
 }
 
 // Moves a detail from the cloud library to the cloud recycle bin. Its files stay until it is deleted for good from the bin.
@@ -226,6 +313,7 @@ function buildUpload() {
   var an = analysis();
   var plan = SK.cloudPlan(detail, sessions, an);
   var media = {};
+  var previewP = previewUrlOf(detail);
   var jobs = [];
   plan.files.forEach(function (f) {
     if (f.kind === 'metadata') {
@@ -246,7 +334,10 @@ function buildUpload() {
       sheetCanvas(items, b, detail).toBlob(function (blob) { media[f.path] = blob; resolve(); }, 'image/jpeg', 0.9);
     }));
   });
-  return Promise.all(jobs).then(function () { return { plan: plan, media: media }; });
+  return Promise.all(jobs).then(function () { return previewP; }).then(function (url) {
+    plan.detail.metadata.preview = url;   // the list shows this picture, so it is read from the row, not the drawing
+    return { plan: plan, media: media };
+  });
 }
 
 // Uploads the open detail with its recordings, scene pictures and metadata. Asks to sign in first.
@@ -262,6 +353,9 @@ function uploadToCloud() {
     toast('Preparing the upload…');
     return buildUpload().then(function (u) {
       return SK.Cloud.upload(u.plan, u.media, toast).then(function (res) {
+        markUploaded(detail);   // the green dot on the card says it is in the cloud
+        cloudLink.failed = false;
+        renderCloudDot();
         toast('Uploaded "' + detail.name + '": ' + res.recordings + (res.recordings === 1 ? ' recording.' : ' recordings.'));
       });
     });

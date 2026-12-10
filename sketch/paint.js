@@ -66,6 +66,23 @@
     return f;
   };
 
+  // The arc through a run's two real end points, with the radius and side of the fitted circle. Its end points are exactly
+  // a and b, so the arc meets the next run where that run starts. Returns { cx, cy, r, a0, sweep } in world units.
+  function chordArc(f, a, b) {
+    var dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy);
+    if (d < 1e-9) return f;
+    var mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    var h2 = f.r * f.r - (d / 2) * (d / 2), h = h2 > 0 ? Math.sqrt(h2) : 0;
+    var nx = -dy / d, ny = dx / d;
+    var c1 = [mx + h * nx, my + h * ny], c2 = [mx - h * nx, my - h * ny];
+    var c = Math.hypot(c1[0] - f.cx, c1[1] - f.cy) <= Math.hypot(c2[0] - f.cx, c2[1] - f.cy) ? c1 : c2;
+    var a0 = Math.atan2(a[1] - c[1], a[0] - c[0]), ab = Math.atan2(b[1] - c[1], b[0] - c[0]);
+    var s = ab - a0;
+    if (s > Math.PI) s -= 2 * Math.PI; else if (s < -Math.PI) s += 2 * Math.PI;
+    if (f.sweep > 0 && s < 0) s += 2 * Math.PI; else if (f.sweep < 0 && s > 0) s -= 2 * Math.PI;
+    return { cx: c[0], cy: c[1], r: Math.hypot(a[0] - c[0], a[1] - c[1]), a0: a0, sweep: s };
+  }
+
   // A stroke as runs for the 'arcs' shape, in inches: { arc } for a circle through a run of points, or { a, b } for one
   // straight segment where no circle fits. Cached per stroke, so each redraw does not refit it.
   var runCache = typeof WeakMap === 'function' ? new WeakMap() : null;
@@ -75,13 +92,14 @@
     var q = SK.thinPoints(p, keep), runs = [], i = 0, n = q.length;
     while (i < n - 1) {
       var end = -1, fit = null;
-      for (var j = i + 2; j < n; j++) {
+      // At least four points, so a run is a real curve and not a circle through three points by chance.
+      for (var j = i + 3; j < n; j++) {
         var f = SK.fitCircle(q.slice(i, j + 1));
         if (!f || f.worst > 0.04 * f.r + 0.01) break;
         end = j; fit = f;
       }
       if (end < 0) { runs.push({ a: q[i], b: q[i + 1] }); i += 1; }
-      else { runs.push({ arc: fit, a: q[i], b: q[end] }); i = end; }
+      else { runs.push({ arc: chordArc(fit, q[i], q[end]), a: q[i], b: q[end] }); i = end; }
     }
     if (runCache) runCache.set(p, { keep: keep, runs: runs });
     return runs;
@@ -211,6 +229,9 @@
         else if (shape === 'polyline') { for (var k = 1; k < q.length; k++) { var pk = SK.toScreen(v, q[k]); c.lineTo(pk[0], pk[1]); } }
         else if (shape === 'arcs') {
           SK.arcRuns(p, keep).forEach(function (run) {
+            // Every run starts and ends on a real point, so neighbouring runs meet with no gap or jump.
+            var ra = SK.toScreen(v, run.a);
+            c.lineTo(ra[0], ra[1]);
             if (run.arc) { var cc = SK.toScreen(v, [run.arc.cx, run.arc.cy]); c.arc(cc[0], cc[1], run.arc.r * v.z, run.arc.a0, run.arc.a0 + run.arc.sweep, run.arc.sweep < 0); }
             else { var rb = SK.toScreen(v, run.b); c.lineTo(rb[0], rb[1]); }
           });

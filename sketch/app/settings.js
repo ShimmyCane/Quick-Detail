@@ -49,9 +49,9 @@ function appearanceSection() {
 
 // Settings → Drawing: how pen strokes are drawn, and how many of their points are kept. Applies to the sheet, thumbnails, exports and replays.
 var LINE_SHAPES = [
-  { v: 'curves', l: 'Curves (arcs where the stroke is round)' },
-  { v: 'arcs', l: 'Poly arcs (a chain of arcs)' },
-  { v: 'polyline', l: 'Polyline (straight segments)' }
+  { v: 'curves', l: 'Curves' },
+  { v: 'arcs', l: 'Poly arcs' },
+  { v: 'polyline', l: 'Polyline' }
 ];
 // Copies the settings into the paint module, which draws the strokes.
 function applyStrokeShape() {
@@ -118,8 +118,8 @@ function renderSettings(body) {
   // Pen profiles: D is the default and is never corrected. 1 and 2 are calibrated against the pencil, and a calibrated
   // profile corrects pen input from then on.
   var penText = el('p', { text: penStatusText(penActiveKind()) });
-  var penRecal = el('button', { type: 'button', text: 'Calibrate', on: { click: function () { penStartCalibration(penActiveKind()); } } });
-  var penClear = el('button', { type: 'button', text: 'Clear calibration', on: { click: function () {
+  var penRecal = el('button', { type: 'button', class: 'btn', text: 'Calibrate', on: { click: function () { penStartCalibration(penActiveKind()); } } });
+  var penClear = el('button', { type: 'button', class: 'btn', text: 'Clear calibration', on: { click: function () {
     var k = penActiveKind();
     if (settings.penProfiles) delete settings.penProfiles[k];
     settings.penProfile = 'D';

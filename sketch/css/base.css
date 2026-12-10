@@ -10,9 +10,11 @@
   --accent: #b3261e;
   --select: #2f6fdd;
   --chip: #f1efe9;
+  color-scheme: light;   /* native buttons, selects and checkboxes follow the theme */
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
+    color-scheme: dark;
     --paper: #1b1b1d;
     --ink: #ecebe6;
     --muted: #9a9aa0;
@@ -24,6 +26,7 @@
   }
 }
 :root[data-theme="dark"] {
+  color-scheme: dark;
   --paper: #1b1b1d;
   --ink: #ecebe6;
   --muted: #9a9aa0;

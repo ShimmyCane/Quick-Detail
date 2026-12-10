@@ -19,6 +19,7 @@ var VERSIONS = [
 
 // Changes, newest first: [date, what changed].
 var CHANGES = [
+  ['10 Dec', 'Settings: the side panel is wider and no longer keeps a gap on its right. In dark mode, the pen buttons and drop-down menus are dark too, so their text is readable'],
   ['10 Dec', 'Settings → Drawing: the line shape is Curves, Poly arcs or Polyline. A Points kept slider from 100% down to 50% thins each stroke, so polylines get choppier and curves stay smooth. The old "Smooth out the lines" checkbox is replaced by this choice'],
   ['10 Dec', 'The line-weight picker shows the pen stroke drawn in the Icons sketch, at each weight'],
   ['10 Dec', 'The line-weight symbol in the left bar is the same size as the other icons'],

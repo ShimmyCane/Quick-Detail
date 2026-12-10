@@ -43,11 +43,11 @@
   right: 0;
   top: 0;
   bottom: 0;
-  width: min(440px, 25vw);   /* never more than a quarter of the screen */
+  width: min(480px, 30vw);   /* never more than 30% of the screen */
   overflow-y: auto;
   background: var(--panel);
   border-left: 1px solid var(--line);
-  padding: 16px 76px 40px 20px;   /* the right gutter leaves room for the rail */
+  padding: 16px 24px 40px 24px;   /* the rail hides under an open panel, so no right gutter is kept */
   box-shadow: -8px 0 24px rgba(0, 0, 0, .08);
   z-index: 5;
 }

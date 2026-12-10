@@ -37,8 +37,8 @@
     }));
   };
 
-  // Reference grid over the sheet, in screen space. A minor square is one printed inch and every fifth line is major,
-  // so the major grid prints at 5" x 5" whatever the scale. Colours are shades of the background (SK.gridShades).
+  // Reference grid over the sheet, in screen space. A minor square is one printed inch and every twelfth line is major,
+  // so the major grid prints at 12" x 12" whatever the scale. Colours are shades of the background (SK.gridShades).
   // When the minor squares are too close together on screen, only the major lines are drawn (and spaced wider still
   // if even they are too close). Screen only; exports never include the grid.
   SK.paintGrid = function (c, v, factor, w, h, ratio, bg) {

@@ -15,6 +15,7 @@ var VERSIONS = [
 
 // Changes, newest first: [date, what changed].
 var CHANGES = [
+  ['9 Dec', 'The right panel takes at most a quarter of the screen (a phone keeps the full width). The Library button is the last one in the right rail. Files moved into Settings, under Keys and touch, and opens in a new tab from there'],
   ['9 Dec', 'The ⓘ panel is called File. Its first section holds Save, Save as… and New. Every export (JPEG with its metadata file, PNG, scenes, data, parallel) opens in a new tab; if the browser blocks the tab, the file downloads instead'],
   ['9 Dec', 'Library: a press on a card opens it, even a slower one; only a hold that really flips the card keeps it closed. The Cloud button has a dot: green when connected, orange for a problem, grey when signed out. A local card shows a green mark once it is in the cloud, and an orange one when it has changed since'],
   ['9 Dec', 'Settings → Drawing: smooth out the lines or not, and the shape: poly curves, lines (one straight line), or poly lines (straight segments). The show-every-colour option is removed; a tablet always shows every colour and weight'],

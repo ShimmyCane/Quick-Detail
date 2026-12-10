@@ -6,7 +6,8 @@
 'use strict';
 
 var VERSIONS = [
-  { label: 'v5.1 · current', href: null, text: 'Playback with its own button and a palette while it plays, one-column tablet palette, toolbars start minimized, arc smoothing, zoom-aware grid, sketch icons, calibration Calculate and Done' },
+  { label: 'v5.2 · current', href: null, text: 'Playback with its own button and a palette while it plays, one-column tablet palette, toolbars start minimized, arc smoothing, zoom-aware grid, sketch icons, calibration Calculate and Done, smaller colour circles' },
+  { label: 'v5.1 · archived', href: null, text: 'Playback with its own button and a palette while it plays, one-column tablet palette, toolbars start minimized, arc smoothing, zoom-aware grid, sketch icons, calibration Calculate and Done' },
   { label: 'v5 · archived', href: null, text: 'Playback in the right panel, compact Info, clean screen hides the title, box select, tablet layout' },
   { label: 'v4 · archived', href: 'history/v4/index.html', text: 'The app before v5, kept as it was' },
   { label: 'v3', href: null, text: 'Endless sheet, scenes, notes, dimensions, library' },
@@ -16,6 +17,8 @@ var VERSIONS = [
 
 // Changes, newest first: [date, what changed].
 var CHANGES = [
+  ['10 Dec', 'The line-weight symbol in the left bar is the same size as the other icons'],
+  ['10 Dec', 'The colour circles in the left bar are 25% smaller'],
   ['10 Dec', 'Playback has its own button in the lower right. It plays the latest recording from where it was last left, and a "Playback in progress" palette in the upper left has play, pause and Done'],
   ['10 Dec', 'While a replay plays, you can pan and zoom without ending it. Zoom extents frames the recording, and a tap on the sheet no longer closes the replay'],
   ['10 Dec', 'The toolbar icons for undo, redo, erase, zoom extents, select and image are drawn from the Icons sketch, as small vector shapes'],

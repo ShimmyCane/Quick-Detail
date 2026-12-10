@@ -90,7 +90,7 @@ function showDetailInfo(d, fromCloud) {
     el('p', { class: 'tags-line', text: detailTags(d).join(' · ') || 'no tags yet' }),
     ratingRow(d, fromCloud),
     el('ul', { class: 'info-facts' }, facts.map(function (f) { return el('li', { class: 'muted', text: f }); })),
-    el('div', { class: 'row info-actions' }, actions)
+    (function () { var row = el('div', { class: 'row info-actions' }, actions); helpEye(row, actions); return row; })()
   ]);
   back.appendChild(card);
   document.body.appendChild(back);

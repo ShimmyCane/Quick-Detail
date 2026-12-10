@@ -33,7 +33,7 @@ input.find { width: 100%; max-width: 420px; padding: 8px 12px; font: inherit; bo
 <main>
 <nav class="crumbs"><a href="../index.html">← Code map</a><a href="../review.html">Review notes</a></nav>
 <h1><code>sketch/app/library.js</code></h1>
-<p class="muted">App: library · 347 lines · App part 12 of 23 in the load order.</p>
+<p class="muted">App: library · 352 lines · App part 12 of 23 in the load order.</p>
 <h2>What it does</h2>
 <p>Library page.<br>
 Ratings, the header menus, the library list (sort, filter, search), catalogue cards, and hold-to-flip frames.</p>
@@ -65,20 +65,20 @@ Ratings, the header menus, the library list (sort, filter, search), catalogue ca
 <tr><td class="n">181</td><td class="name"><code>cardBounds(items, a)</code></td><td>The bounds a card frames: the printable items, or all of them when nothing prints.</td><td><a href="app-library-info.html">library-info</a>, <a href="app-tags.html">tags</a>, <a href="app-cloud-ui.html">cloud-ui</a></td></tr>
 <tr><td class="n">185</td><td class="name"><code>cardInfo(d)</code></td><td>The catalogue card: the picture, the title, and one line that follows the sort (date, rating, tags or scene count). Holding it previews the scenes. Tapping it opens the detail's card. The × deletes it (to the bin).</td><td><span class="muted">this file only</span></td></tr>
 <tr><td class="n">196</td><td class="name"><code>catalogueCard(d, fromCloud)</code></td><td>A library card: picture, title and one line that follows the sort. Hold to flip, tap for the popup, × to bin.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">226</td><td class="name"><code>previewCanvas(url)</code></td><td>A picture from a stored JPEG (a cloud list preview), drawn at the card size.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">235</td><td class="name"><code>libCard(d)</code></td><td>A card for a detail in this browser.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">237</td><td class="name"><code>cloudCard(d)</code></td><td>A card for a cloud detail.</td><td><a href="app-cloud-ui.html">cloud-ui</a></td></tr>
-<tr><td class="n">240</td><td class="name"><code>localCopyOf(d)</code></td><td>A cloud detail becomes a local copy the first time it is duplicated or inserted as a block, since both need it on this device.</td><td><a href="app-library-info.html">library-info</a></td></tr>
-<tr><td class="n">250</td><td class="name"><code>buildUpFrames(d, a, col)</code></td><td>Frames for flipping: one picture per scene, all at the same view so they line up. A detail with no recordings builds up instead: up to 12 steps, from the first items to the whole drawing.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">263</td><td class="name"><code>framesFor(d)</code></td><td>One picture per scene for flipping and GIFs, all framed alike. Cached per visit.</td><td><a href="app-library-info.html">library-info</a></td></tr>
-<tr><td class="n">292</td><td class="name"><code>bindFlip(card, pic, d)</code></td><td>Hold the loaded detail's card to flip through its scenes like a flip book. Release to see the detail as it is now.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">227</td><td class="name"><code>previewCanvas(url)</code></td><td>A picture from a stored JPEG (a cloud list preview), drawn at the card size.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">236</td><td class="name"><code>libCard(d)</code></td><td>A card for a detail in this browser.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">238</td><td class="name"><code>cloudCard(d)</code></td><td>A card for a cloud detail.</td><td><a href="app-cloud-ui.html">cloud-ui</a></td></tr>
+<tr><td class="n">241</td><td class="name"><code>localCopyOf(d)</code></td><td>A cloud detail becomes a local copy the first time it is duplicated or inserted as a block, since both need it on this device.</td><td><a href="app-library-info.html">library-info</a></td></tr>
+<tr><td class="n">251</td><td class="name"><code>buildUpFrames(d, a, col)</code></td><td>Frames for flipping: one picture per scene, all at the same view so they line up. A detail with no recordings builds up instead: up to 12 steps, from the first items to the whole drawing.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">264</td><td class="name"><code>framesFor(d)</code></td><td>One picture per scene for flipping and GIFs, all framed alike. Cached per visit.</td><td><a href="app-library-info.html">library-info</a></td></tr>
+<tr><td class="n">293</td><td class="name"><code>bindFlip(card, pic, d)</code></td><td>Hold the loaded detail's card to flip through its scenes like a flip book. Release to see the detail as it is now.</td><td><span class="muted">this file only</span></td></tr>
 </table></div>
 <h2>Values</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>
 <tr><td class="n">63</td><td class="name"><code>lib</code><span class="tag">state</span></td><td>filters: tags picked; a detail must have all of them</td><td><a href="app-library-info.html">library-info</a>, <a href="app-tags.html">tags</a>, <a href="app-cloud-ui.html">cloud-ui</a>, <a href="app-rail.html">rail</a></td></tr>
 </table></div>
 
-<p class="muted small">Generated by <code>node tools/codemap.js</code> from the code on 2026-12-09. Line numbers are current as of that run. Do not edit this page by hand: change the code's comments and run the script again.</p>
+<p class="muted small">Generated by <code>node tools/codemap.js</code> from the code on 2026-12-10. Line numbers are current as of that run. Do not edit this page by hand: change the code's comments and run the script again.</p>
 </main>
 </body>
 </html>

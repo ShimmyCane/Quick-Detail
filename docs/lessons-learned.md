@@ -296,3 +296,21 @@ Set by the user on 5 Nov 2026: *rules are made to be questioned. In drawing, gra
 - **The same bugs as Rand Hall came back:** titles on top of each other, and labels on the wrong end of a view. They are now part of the review: check each title against the views before it, and check each view's axis when placing marks.
 - **Fit note widths in the generator.** Hand widths left 36 of 57 notes out of range. A word-count estimate fixed 32. The rest took the widths `note-blocks.js` measured, because the page wraps by measured width.
 - **Text size goes with the building.** At 250 × 349 ft, the Rand Hall hierarchy was too small, so this sheet uses it at 1.5×.
+
+---
+
+## 15. Working lessons from the 9 Dec session
+
+What the long UI session taught us. Each entry is the decision and why, so the next run starts from it.
+
+- **Check which branch a feature is on before calling it done.** The selection work (mic state, undo and redo, group, the help eye, block size) lived on draft PR #80, not `main`, so the owner thought some of it was already live. Say which PR a feature is on, and whether `main` has it, in every status report.
+- **Every PR bumps every `?v=`, so stacked PRs conflict in `index.html`.** Merge them in order and expect to resolve the version line each time, or bump it once at merge.
+- **The cache value in `index.html` must be read, not remembered.** A summary had it as `20261209f`; the file held `20261209a`. Read the real value before bumping it.
+- **A failing `grep` in an `&&` chain silently skips the edit after it.** After any scripted multi-file edit, run `git status` and check each file changed. Edits guarded by an assertion stop the script partway, so files written before the failure are changed and the rest are not.
+- **Headless tests cannot check pop-up blocking or new tabs on an iPad.** Say so in the PR test plan and leave the device check unticked. Export to a new tab was built this way and still needs that check.
+- **Tests that pin old behaviour must be rewritten when the rule changes.** The scale bar moved from "closest to 110 px" to "a third to half of the screen". Check the rule against its reachable range: whole-inch steps can leave gaps, so a 1½" step was added (each step is at most 1.5 times the one before).
+- **Keep heavy data out of list queries.** The cloud list read every drawing (`items`) just to show a thumbnail. Now the list reads a small stored picture (`metadata.preview`), a drawing is read only when its card opens, and older uploads get a picture once, when the list is first read.
+- **A help or information button belongs on every bar, not one.** The eye was on the selection row only. It now sits outside each bar (so it takes no room from the buttons) and has one global switch in Settings → Help.
+- **The `Co-Authored-By` model line conflicts with the rule against model names in commits.** The rule wins, so commits carry the session link and the generated-with footer only. Commit 853b475 on `main` still carries the line; rewriting it needs the owner's go-ahead.
+
+Open after this session: see `docs/checklist.md` (the items for hardware checks, the Supabase sign-in setup and the decisions for the owner).

@@ -33,7 +33,7 @@ input.find { width: 100%; max-width: 420px; padding: 8px 12px; font: inherit; bo
 <main>
 <nav class="crumbs"><a href="../index.html">← Code map</a><a href="../review.html">Review notes</a></nav>
 <h1><code>sketch/app/cloud-ui.js</code></h1>
-<p class="muted">App: library · 270 lines · App part 16 of 23 in the load order.</p>
+<p class="muted">App: library · 364 lines · App part 16 of 24 in the load order.</p>
 <h2>What it does</h2>
 <p>Cloud library views.<br>
 Sign-in form, the cloud list, the cloud recycle bin, opening a cloud detail here, its recordings,<br>
@@ -41,26 +41,40 @@ and building and sending an upload. The Supabase calls themselves are in sketch/
 <h2>Sections</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Section</th></tr>
 <tr><td class="n">8</td><td>Cloud: sign in, review what was uploaded, see the table index</td></tr>
+<tr><td class="n">10</td><td>Connection and upload marks. The Cloud button shows a dot: green when signed in and reachable, orange when</td></tr>
 </table></div>
 <h2>Functions</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>
-<tr><td class="n">11</td><td class="name"><code>signInForm()</code></td><td>Email and password sign-in, password reset and the emailed sign-in link.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">49</td><td class="name"><code>renderCloud()</code></td><td>Cloud collections: each tag is a collection, the same as the library on this device.</td><td><a href="app-library.html">library</a></td></tr>
-<tr><td class="n">75</td><td class="name"><code>fromCloudRow(r)</code></td><td>A cloud row as a detail, keyed by the id it has on the device it came from.</td><td><a href="app-tags.html">tags</a></td></tr>
-<tr><td class="n">85</td><td class="name"><code>deleteFromCloud(d)</code></td><td>Moves a detail from the cloud library to the cloud recycle bin. Its files stay until it is deleted for good from the bin. The copy on this device stays. &quot;Don't ask for 5 minutes&quot; is shared with the local bin.</td><td><a href="app-library.html">library</a></td></tr>
-<tr><td class="n">97</td><td class="name"><code>purgeCloud(r)</code></td><td>Deletes a detail from the cloud for good. Used by the cloud recycle bin only.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">102</td><td class="name"><code>emptyCloudBin(rows)</code></td><td>Deletes every detail in the cloud bin for good, after a confirm.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">110</td><td class="name"><code>renderCloudBin(body)</code></td><td>The cloud recycle bin, listed under the local bin when this browser is signed in to the cloud.</td><td><a href="app-bin.html">bin</a></td></tr>
-<tr><td class="n">144</td><td class="name"><code>openCloudDetail(d)</code></td><td>Open a cloud detail on this device. A copy already here is kept unless the cloud one is newer and you agree.</td><td><a href="app-library-info.html">library-info</a></td></tr>
-<tr><td class="n">161</td><td class="name"><code>importCloudLink(localId)</code></td><td>Opens a cloud copy named by an id, as a link does: index.html#import=&lt;id&gt;. A copy made in the Detail Library keeps its picture as a background underlay (no-print), so the sheet opens with the picture under the drawing.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">181</td><td class="name"><code>importFromHash()</code></td><td>Reads index.html#import=&lt;id&gt; once at startup, then clears it from the address bar.</td><td><a href="app-start.html">start</a></td></tr>
-<tr><td class="n">190</td><td class="name"><code>renderCloudDetail(d)</code></td><td>The recordings uploaded for a cloud detail: audio and scene pictures.</td><td><a href="app-library-info.html">library-info</a></td></tr>
-<tr><td class="n">217</td><td class="name"><code>snapCard(s)</code></td><td>One uploaded scene picture with its time and words.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">225</td><td class="name"><code>buildUpload()</code></td><td>Everything one upload needs: the plan, and the media behind each path (audio, scene pictures, metadata).</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">253</td><td class="name"><code>uploadToCloud()</code></td><td>Uploads the open detail with its recordings, scene pictures and metadata. Asks to sign in first.</td><td><a href="app-panels.html">panels</a></td></tr>
+<tr><td class="n">13</td><td class="name"><code>cloudDotState()</code></td><td><span class="muted">—</span></td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">19</td><td class="name"><code>renderCloudDot()</code></td><td><span class="muted">—</span></td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">30</td><td class="name"><code>checkCloudLink()</code></td><td>Checks the sign-in once at start, so the dot is right before the library is opened.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">42</td><td class="name"><code>markUploaded(d)</code></td><td><span class="muted">—</span></td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">47</td><td class="name"><code>uploadDot(d)</code></td><td>A small dot on a local card: green when the cloud copy is current, orange when it has changed since the upload.</td><td><a href="app-library.html">library</a></td></tr>
+<tr><td class="n">56</td><td class="name"><code>signInForm()</code></td><td>Email and password sign-in, password reset and the emailed sign-in link.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">96</td><td class="name"><code>renderCloud()</code></td><td>Cloud collections: each tag is a collection, the same as the library on this device.</td><td><a href="app-library.html">library</a></td></tr>
+<tr><td class="n">131</td><td class="name"><code>fromCloudRow(r)</code></td><td>A cloud row as a detail, keyed by the id it has on the device it came from.</td><td><a href="app-tags.html">tags</a></td></tr>
+<tr><td class="n">141</td><td class="name"><code>previewUrlOf(d)</code></td><td>The small picture a detail is listed with: the same picture the library draws, saved as a JPEG data URL.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">149</td><td class="name"><code>backfillPreviews(rows)</code></td><td>Older uploads have no preview yet. Once, when the list is read, each one gets its preview from its drawing.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">162</td><td class="name"><code>openCard(d, fromCloud)</code></td><td>Opens a cloud card: its drawing is read first, since the info and the actions need it.</td><td><a href="app-library.html">library</a></td></tr>
+<tr><td class="n">172</td><td class="name"><code>deleteFromCloud(d)</code></td><td>Moves a detail from the cloud library to the cloud recycle bin. Its files stay until it is deleted for good from the bin. The copy on this device stays. &quot;Don't ask for 5 minutes&quot; is shared with the local bin.</td><td><a href="app-library.html">library</a></td></tr>
+<tr><td class="n">184</td><td class="name"><code>purgeCloud(r)</code></td><td>Deletes a detail from the cloud for good. Used by the cloud recycle bin only.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">189</td><td class="name"><code>emptyCloudBin(rows)</code></td><td>Deletes every detail in the cloud bin for good, after a confirm.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">197</td><td class="name"><code>renderCloudBin(body)</code></td><td>The cloud recycle bin, listed under the local bin when this browser is signed in to the cloud.</td><td><a href="app-bin.html">bin</a></td></tr>
+<tr><td class="n">231</td><td class="name"><code>openCloudDetail(d)</code></td><td>Open a cloud detail on this device. A copy already here is kept unless the cloud one is newer and you agree.</td><td><a href="app-library-info.html">library-info</a></td></tr>
+<tr><td class="n">248</td><td class="name"><code>importCloudLink(localId)</code></td><td>Opens a cloud copy named by an id, as a link does: index.html#import=&lt;id&gt;. A copy made in the Detail Library keeps its picture as a background underlay (no-print), so the sheet opens with the picture under the drawing.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">268</td><td class="name"><code>importFromHash()</code></td><td>Reads index.html#import=&lt;id&gt; once at startup, then clears it from the address bar.</td><td><a href="app-start.html">start</a></td></tr>
+<tr><td class="n">277</td><td class="name"><code>renderCloudDetail(d)</code></td><td>The recordings uploaded for a cloud detail: audio and scene pictures.</td><td><a href="app-library-info.html">library-info</a></td></tr>
+<tr><td class="n">304</td><td class="name"><code>snapCard(s)</code></td><td>One uploaded scene picture with its time and words.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">312</td><td class="name"><code>buildUpload()</code></td><td>Everything one upload needs: the plan, and the media behind each path (audio, scene pictures, metadata).</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">344</td><td class="name"><code>uploadToCloud()</code></td><td>Uploads the open detail with its recordings, scene pictures and metadata. Asks to sign in first.</td><td><a href="app-panels.html">panels</a></td></tr>
+</table></div>
+<h2>Values</h2>
+<div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>
+<tr><td class="n">12</td><td class="name"><code>cloudLink</code><span class="tag">state</span></td><td>signedIn: true, false, or null until checked</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">18</td><td class="name"><code>CLOUD_DOT_TEXT</code></td><td><span class="muted">—</span></td><td><span class="muted">this file only</span></td></tr>
 </table></div>
 
-<p class="muted small">Generated by <code>node tools/codemap.js</code> from the code on 2026-12-09. Line numbers are current as of that run. Do not edit this page by hand: change the code's comments and run the script again.</p>
+<p class="muted small">Generated by <code>node tools/codemap.js</code> from the code on 2026-12-10. Line numbers are current as of that run. Do not edit this page by hand: change the code's comments and run the script again.</p>
 </main>
 </body>
 </html>

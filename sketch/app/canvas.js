@@ -191,7 +191,8 @@ function drawMarquee(col) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.strokeStyle = col.accent;
   ctx.lineWidth = 1;
-  ctx.setLineDash([4, 3]);
+  // Dragged right to left (touching): dashed. Left to right (wholly inside): solid.
+  ctx.setLineDash(marquee.a[0] > marquee.b[0] ? [4, 3] : []);
   ctx.strokeRect(p[0], p[1], q[0] - p[0], q[1] - p[1]);
   ctx.setLineDash([]);
 }
@@ -215,8 +216,8 @@ function updateTitle() {
   if (!detail) return;
   $('titleName').textContent = detail.name || 'Untitled detail';
   $('scaleLabel').textContent = detail.scale === 'NTS' ? 'NOT TO SCALE' : 'SCALE: ' + SK.scaleOf(detail.scale).label;
-  // Graphic scale: a whole-increment length (1", 2", 3", 6", 12", 2'…) drawn at its true length for this zoom,
-  // so the right edge moves as you zoom. The step is the one closest to 110 px.
-  var bar = SK.scaleBarChoice(view.z, 110);
+  // Graphic scale: a whole-inch length drawn at its true length for this zoom, so the right edge moves as you zoom.
+  // It stays between a third and half of the screen width.
+  var bar = SK.scaleBarChoice(view.z, window.innerWidth);
   if (bar) { $('scaleBar').style.width = bar.px.toFixed(1) + 'px'; $('barLabel').textContent = bar.label; }
 }

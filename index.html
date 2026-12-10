@@ -6,14 +6,14 @@
   <title>Wall Sketch</title>
   <!-- The ?v= on every local file keeps this page and its scripts a matched set when a browser or host caches files.
        Change it whenever any file in sketch/ changes. -->
-  <link rel="stylesheet" href="sketch/css/base.css?v=20261209a">
-  <link rel="stylesheet" href="sketch/css/sheet.css?v=20261209a">
-  <link rel="stylesheet" href="sketch/css/panels.css?v=20261209a">
-  <link rel="stylesheet" href="sketch/css/library.css?v=20261209a">
-  <link rel="stylesheet" href="sketch/css/left-bar.css?v=20261209a">
-  <link rel="stylesheet" href="sketch/css/later.css?v=20261209a">
-  <link rel="stylesheet" href="sketch/css/library-late.css?v=20261209a">
-  <link rel="stylesheet" href="sketch/css/tablet.css?v=20261209a">
+  <link rel="stylesheet" href="sketch/css/base.css?v=20261209o">
+  <link rel="stylesheet" href="sketch/css/sheet.css?v=20261209o">
+  <link rel="stylesheet" href="sketch/css/panels.css?v=20261209o">
+  <link rel="stylesheet" href="sketch/css/library.css?v=20261209o">
+  <link rel="stylesheet" href="sketch/css/left-bar.css?v=20261209o">
+  <link rel="stylesheet" href="sketch/css/later.css?v=20261209o">
+  <link rel="stylesheet" href="sketch/css/library-late.css?v=20261209o">
+  <link rel="stylesheet" href="sketch/css/tablet.css?v=20261209o">
   <script>
     // If the app fails to start (a stale cached script, say), say so at the bottom instead of leaving a blank sheet.
     window.addEventListener('error', function (e) {
@@ -48,6 +48,8 @@
     </div>
   </div>
   <div class="scale-big" id="scaleBig" hidden></div>
+  <!-- While a line is drawn: its change across (X), up and down (Y) and its length, beside the title block. -->
+  <div class="line-readout" id="lineReadout" hidden aria-live="off"></div>
 
   <!-- Shown only while a recording runs. Not a control. -->
   <div id="recDot" class="rec-dot" hidden><span></span><time id="recTime">00:00</time></div>
@@ -70,11 +72,12 @@
       <button id="micBtn" class="mic" aria-pressed="false" title="Microphone muted: recordings have no sound. Tap to unmute." aria-label="Microphone muted">🔇</button>
       <button data-act="scene" id="sceneBtn" class="scene" title="New scene (N). Hold to stop recording." aria-label="Scenes: tap for a new scene"><b id="sceneCount">0</b></button>
     </div>
-    <!-- Undo: a tap undoes. Hold to open Redo on the right, then drag onto it and let go. -->
+    <!-- Undo: a tap undoes. Hold to open a two-column panel, Undo on the left and Redo on the right: drag onto one and let go. -->
     <div class="lgroup undo-group" aria-label="Undo">
-      <button id="undoCorner" class="undo" title="Undo (Ctrl+Z). Hold for Redo (Ctrl+Shift+Z)" aria-label="Undo. Hold for Redo">↶</button>
+      <button id="undoCorner" class="undo" title="Undo (Ctrl+Z). Hold for Undo and Redo (Ctrl+Shift+Z)" aria-label="Undo. Hold for Undo and Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 17.5 C21 8 10 3 5.5 11"/><path d="M9.8 10.2 L5.5 11 L7.4 14.8"/></svg></button>
       <div id="undoMenu" class="undo-menu" role="menu" hidden>
-        <button type="button" id="redoItem" class="undo-item" role="menuitem">Redo</button>
+        <button type="button" id="undoItem" class="undo-item" role="menuitem" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 17.5 C21 8 10 3 5.5 11"/><path d="M9.8 10.2 L5.5 11 L7.4 14.8"/></svg><span>Undo</span></button>
+        <button type="button" id="redoItem" class="undo-item" role="menuitem" aria-label="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17.5 C3 8 14 3 18.5 11"/><path d="M14.2 10.2 L18.5 11 L16.6 14.8"/></svg><span>Redo</span></button>
       </div>
     </div>
     <div class="lgroup tools" aria-label="View and select">
@@ -83,12 +86,12 @@
       <button data-act="select" class="tool" title="Select: pick, move, scale and rotate. Drag empty space to pan (V)" aria-label="Select and move">↖</button>
     </div>
     <div class="lgroup picker" id="weightPicker" aria-label="Line weight">
-      <button type="button" id="weightCur" class="pick-cur" data-w="w2" aria-expanded="false" title="Line weight. Tap or drag to choose" aria-label="Line weight"><i></i></button>
+      <button type="button" id="weightCur" class="pick-cur" data-w="w2" aria-expanded="false" title="Line weight. Tap or drag to choose" aria-label="Line weight"><i><svg viewBox="0 -2 24 18" aria-hidden="true"><path d="M2 12 C 5 -1, 9 -1, 11 7 S 17 17, 22 2"/></svg></i></button>
       <div class="pick-row" hidden>
-        <button data-weight="w1" title="Extra fine" aria-label="Extra fine line"><i></i></button>
-        <button data-weight="w2" title="Fine" aria-label="Fine line"><i></i></button>
-        <button data-weight="w3" title="Medium" aria-label="Medium line"><i></i></button>
-        <button data-weight="w4" title="Heavy" aria-label="Heavy line"><i></i></button>
+        <button data-weight="w1" title="Extra fine" aria-label="Extra fine line"><i><svg viewBox="0 -2 24 18" aria-hidden="true"><path d="M2 12 C 5 -1, 9 -1, 11 7 S 17 17, 22 2"/></svg></i></button>
+        <button data-weight="w2" title="Fine" aria-label="Fine line"><i><svg viewBox="0 -2 24 18" aria-hidden="true"><path d="M2 12 C 5 -1, 9 -1, 11 7 S 17 17, 22 2"/></svg></i></button>
+        <button data-weight="w3" title="Medium" aria-label="Medium line"><i><svg viewBox="0 -2 24 18" aria-hidden="true"><path d="M2 12 C 5 -1, 9 -1, 11 7 S 17 17, 22 2"/></svg></i></button>
+        <button data-weight="w4" title="Heavy" aria-label="Heavy line"><i><svg viewBox="0 -2 24 18" aria-hidden="true"><path d="M2 12 C 5 -1, 9 -1, 11 7 S 17 17, 22 2"/></svg></i></button>
       </div>
     </div>
     <!-- Colour: one row of black, red, blue and +. The + opens two more rows: yellow, green, magenta, 50% grey,
@@ -147,11 +150,10 @@
   <!-- Lower right: the panels. The collapse button hides both toolbars, for more room on a phone or tablet. -->
   <nav class="rail" id="rail" aria-label="Tools">
     <button id="collapseBtn" class="collapse" title="Hide the toolbars (more room). Tap again to show them." aria-label="Hide the toolbars" aria-pressed="false">⤢</button>
-    <button data-act="library" title="Library" aria-label="Library">▦</button>
     <button data-act="project" title="Info" aria-label="Info">ⓘ</button>
     <button data-act="settings" title="Settings" aria-label="Settings">⚙</button>
     <button data-act="log" title="Log" aria-label="Log">☰</button>
-    <button data-act="files" title="Files: links to the files that are not in the cloud" aria-label="Files">❐</button>
+    <button data-act="library" title="Library" aria-label="Library">▦</button>
   </nav>
 
   <aside id="panel" class="panel" hidden>
@@ -247,48 +249,50 @@
   <div id="flash" class="flash" hidden></div>
   <div id="toast" class="toast" hidden></div>
 
-  <script src="sketch/core.js?v=20261209a"></script>
-  <script src="sketch/lanes.js?v=20261209a"></script>
-  <script src="sketch/history.js?v=20261209a"></script>
-  <script src="sketch/tracks.js?v=20261209a"></script>
-  <script src="sketch/gifs.js?v=20261209a"></script>
-  <script src="sketch/units.js?v=20261209a"></script>
-  <script src="sketch/hatch.js?v=20261209a"></script>
-  <script src="sketch/annot.js?v=20261209a"></script>
-  <script src="sketch/blocks.js?v=20261209a"></script>
-  <script src="sketch/author.js?v=20261209a"></script>
-  <script src="sketch/parallel.js?v=20261209a"></script>
-  <script src="sketch/livefile.js?v=20261209a"></script>
-  <script src="sketch/paint.js?v=20261209a"></script>
-  <script src="sketch/store.js?v=20261209a"></script>
-  <script src="sketch/record.js?v=20261209a"></script>
-  <script src="sketch/gif.js?v=20261209a"></script>
+  <script src="sketch/core.js?v=20261209o"></script>
+  <script src="sketch/lanes.js?v=20261209o"></script>
+  <script src="sketch/history.js?v=20261209o"></script>
+  <script src="sketch/tracks.js?v=20261209o"></script>
+  <script src="sketch/gifs.js?v=20261209o"></script>
+  <script src="sketch/units.js?v=20261209o"></script>
+  <script src="sketch/hatch.js?v=20261209o"></script>
+  <script src="sketch/annot.js?v=20261209o"></script>
+  <script src="sketch/blocks.js?v=20261209o"></script>
+  <script src="sketch/author.js?v=20261209o"></script>
+  <script src="sketch/parallel.js?v=20261209o"></script>
+  <script src="sketch/livefile.js?v=20261209o"></script>
+  <script src="sketch/paint.js?v=20261209o"></script>
+  <script src="sketch/store.js?v=20261209o"></script>
+  <script src="sketch/record.js?v=20261209o"></script>
+  <script src="sketch/gif.js?v=20261209o"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-  <script src="sketch/analyze.js?v=20261209a"></script>
-  <script src="sketch/cloud.js?v=20261209a"></script>
+  <script src="sketch/analyze.js?v=20261209o"></script>
+  <script src="sketch/cloud.js?v=20261209o"></script>
+  <script src="sketch/pen-cal.js?v=20261209o"></script>
   <!-- The app, in parts that share one global scope. Keep this order: start.js runs last. -->
-  <script src="sketch/app/base.js?v=20261209a"></script>
-  <script src="sketch/app/details.js?v=20261209a"></script>
-  <script src="sketch/app/changes.js?v=20261209a"></script>
-  <script src="sketch/app/recording.js?v=20261209a"></script>
-  <script src="sketch/app/canvas.js?v=20261209a"></script>
-  <script src="sketch/app/input.js?v=20261209a"></script>
-  <script src="sketch/app/tools.js?v=20261209a"></script>
-  <script src="sketch/app/draft.js?v=20261209a"></script>
-  <script src="sketch/app/selection.js?v=20261209a"></script>
-  <script src="sketch/app/editor.js?v=20261209a"></script>
-  <script src="sketch/app/panels.js?v=20261209a"></script>
-  <script src="sketch/app/library.js?v=20261209a"></script>
-  <script src="sketch/app/tags.js?v=20261209a"></script>
-  <script src="sketch/app/library-info.js?v=20261209a"></script>
-  <script src="sketch/app/bin.js?v=20261209a"></script>
-  <script src="sketch/app/cloud-ui.js?v=20261209a"></script>
-  <script src="sketch/app/changelog.js?v=20261209a"></script>
-  <script src="sketch/app/settings.js?v=20261209a"></script>
-  <script src="sketch/app/branches.js?v=20261209a"></script>
-  <script src="sketch/app/log.js?v=20261209a"></script>
-  <script src="sketch/app/export.js?v=20261209a"></script>
-  <script src="sketch/app/rail.js?v=20261209a"></script>
-  <script src="sketch/app/start.js?v=20261209a"></script>
+  <script src="sketch/app/base.js?v=20261209o"></script>
+  <script src="sketch/app/details.js?v=20261209o"></script>
+  <script src="sketch/app/changes.js?v=20261209o"></script>
+  <script src="sketch/app/recording.js?v=20261209o"></script>
+  <script src="sketch/app/canvas.js?v=20261209o"></script>
+  <script src="sketch/app/input.js?v=20261209o"></script>
+  <script src="sketch/app/tools.js?v=20261209o"></script>
+  <script src="sketch/app/draft.js?v=20261209o"></script>
+  <script src="sketch/app/selection.js?v=20261209o"></script>
+  <script src="sketch/app/editor.js?v=20261209o"></script>
+  <script src="sketch/app/panels.js?v=20261209o"></script>
+  <script src="sketch/app/library.js?v=20261209o"></script>
+  <script src="sketch/app/tags.js?v=20261209o"></script>
+  <script src="sketch/app/library-info.js?v=20261209o"></script>
+  <script src="sketch/app/bin.js?v=20261209o"></script>
+  <script src="sketch/app/cloud-ui.js?v=20261209o"></script>
+  <script src="sketch/app/changelog.js?v=20261209o"></script>
+  <script src="sketch/app/settings.js?v=20261209o"></script>
+  <script src="sketch/app/pen-cal.js?v=20261209o"></script>
+  <script src="sketch/app/branches.js?v=20261209o"></script>
+  <script src="sketch/app/log.js?v=20261209o"></script>
+  <script src="sketch/app/export.js?v=20261209o"></script>
+  <script src="sketch/app/rail.js?v=20261209o"></script>
+  <script src="sketch/app/start.js?v=20261209o"></script>
 </body>
 </html>

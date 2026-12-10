@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sketch/app/selection-group.js · Quick Detail code map</title>
+<style>
+:root { --bg:#fbf6ea; --ink:#2d2a26; --muted:#6f685f; --mint:#d9f1ea; --peach:#fde3cf; --sky:#dbe7f6; --butter:#fff1b8; --sage:#dfeadf; --lilac:#ece3f6; --rose:#f8dfe4; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 "Avenir Next", "Segoe UI", system-ui, sans-serif; }
+main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 60px; }
+h1 { margin: 0 0 4px; } h1 code { font: inherit; background: none; padding: 0; } h3 { margin: 18px 0 6px; }
+h2 { margin: 32px 0 10px; padding: 6px 12px; border: 2.5px solid var(--ink); border-radius: 12px; background: var(--sage); box-shadow: 0 4px 0 var(--ink); display: inline-block; }
+a { color: inherit; } .muted { color: var(--muted); } .small { font-size: 13px; }
+nav.crumbs { font-size: 14px; margin-bottom: 12px; } nav.crumbs a { margin-right: 10px; }
+.flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; align-items: stretch; }
+.box { border: 2.5px solid var(--ink); border-radius: 14px; padding: 10px 12px; background: #fff; box-shadow: 0 4px 0 var(--ink); }
+.box h3 { margin: 0 0 4px; font-size: 15px; } .box p { margin: 0 0 6px; font-size: 13.5px; } .box ul { margin: 4px 0 0; padding-left: 18px; font-size: 13.5px; }
+.b1 { background: var(--butter); } .b2 { background: var(--peach); } .b3 { background: var(--mint); } .b4 { background: var(--sky); } .b5 { background: var(--lilac); } .b6 { background: var(--rose); }
+.arrow { text-align: center; font-size: 22px; font-weight: 800; margin: 6px 0; }
+table { width: 100%; border-collapse: collapse; background: #fff; border: 2.5px solid var(--ink); border-radius: 12px; overflow: hidden; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1.5px solid #e6dccb; vertical-align: top; font-size: 14px; }
+th { background: var(--mint); position: sticky; top: 0; }
+code { font: 13px ui-monospace, Menlo, Consolas, monospace; background: #f4efe3; padding: 1px 4px; border-radius: 5px; }
+td.n { white-space: nowrap; font: 13px ui-monospace, Menlo, Consolas, monospace; color: var(--muted); }
+td.name { white-space: nowrap; } .tag { display: inline-block; font-size: 11.5px; padding: 0 6px; border: 1.5px solid var(--ink); border-radius: 8px; margin-left: 4px; background: #fff; }
+.wrap { overflow-x: auto; } pre { background: #fff; border: 2.5px solid var(--ink); border-radius: 12px; padding: 12px; overflow-x: auto; font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; }
+input.find { width: 100%; max-width: 420px; padding: 8px 12px; font: inherit; border: 2.5px solid var(--ink); border-radius: 10px; margin: 6px 0 10px; }
+.warn { border: 2.5px solid var(--ink); border-radius: 12px; padding: 10px 14px; background: var(--rose); box-shadow: 0 4px 0 var(--ink); }
+</style>
+</head>
+<body>
+<main>
+<nav class="crumbs"><a href="../index.html">← Code map</a><a href="../review.html">Review notes</a></nav>
+<h1><code>sketch/app/selection-group.js</code></h1>
+<p class="muted">145 lines · App part 11 of 28 in the load order.</p>
+<h2>What it does</h2>
+<p>Box select and group move.<br>
+A drag on empty space picks what is inside it, and a group moves, copies and deletes as one</p>
+<h2>Sections</h2>
+<div class="wrap"><table><tr><th>Line</th><th>Section</th></tr>
+<tr><td class="n">7</td><td>Box select and groups</td></tr>
+<tr><td class="n">11</td><td>Box select and group move</td></tr>
+<tr><td class="n">92</td><td>Persistent groups. A group is items that share a group id (grp). Picking one picks them all (see select).</td></tr>
+<tr><td class="n">143</td><td>Calibrate: two points on a picture and their real length. The picture is scaled so the two points measure that</td></tr>
+</table></div>
+<h2>Functions</h2>
+<div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>
+<tr><td class="n">17</td><td class="name"><code>boundsOf(it)</code></td><td>The bounds of one item in world units (a block through its source).</td><td><a href="viewer.html">viewer</a></td></tr>
+<tr><td class="n">22</td><td class="name"><code>groupBox()</code></td><td>The box round the whole group, or null.</td><td><a href="app-canvas.html">canvas</a>, <a href="app-tools.html">tools</a></td></tr>
+<tr><td class="n">37</td><td class="name"><code>finishMarquee(a, b)</code></td><td>Ends the box. Dragged left to right (the upper left corner first), only the items wholly inside are picked. Dragged right to left, as in CAD, every item the box touches is picked, even partly. One picks as a single item; two or more form a group.</td><td><a href="app-tools.html">tools</a></td></tr>
+<tr><td class="n">58</td><td class="name"><code>startGroupDrag(w)</code></td><td>Moves the group: a copy of every item is offset as the pointer moves; the undo step is written when the drag ends.</td><td><a href="app-tools.html">tools</a></td></tr>
+<tr><td class="n">61</td><td class="name"><code>moveGroupDrag(w)</code></td><td><span class="muted">—</span></td><td><a href="app-tools.html">tools</a></td></tr>
+<tr><td class="n">66</td><td class="name"><code>endGroupDrag(d)</code></td><td><span class="muted">—</span></td><td><a href="app-tools.html">tools</a></td></tr>
+<tr><td class="n">75</td><td class="name"><code>duplicateGroup()</code></td><td>Copies the group a little down and to the right, and selects the copies as the new group.</td><td><a href="app-selection.html">selection</a></td></tr>
+<tr><td class="n">94</td><td class="name"><code>groupIdsOf(gid)</code></td><td>The members of a group id, in drawing order.</td><td><a href="app-selection.html">selection</a></td></tr>
+<tr><td class="n">98</td><td class="name"><code>groupIdOf(ids)</code></td><td>The group id shared by the ids given, or null when they are not all in one group.</td><td><a href="app-selection.html">selection</a></td></tr>
+<tr><td class="n">109</td><td class="name"><code>groupSelected()</code></td><td>Ties the box-selected items into one group, as one undo step.</td><td><a href="app-selection.html">selection</a></td></tr>
+<tr><td class="n">121</td><td class="name"><code>ungroupSelected()</code></td><td>Takes the selected group apart, as one undo step. Its items stay selected for the next step.</td><td><a href="app-selection.html">selection</a></td></tr>
+<tr><td class="n">137</td><td class="name"><code>deleteGroup()</code></td><td>Deletes every item in the group, as one undo step.</td><td><a href="app-selection.html">selection</a></td></tr>
+</table></div>
+
+<p class="muted small">Generated by <code>node tools/codemap.js</code> from the code on 2026-12-10. Line numbers are current as of that run. Do not edit this page by hand: change the code's comments and run the script again.</p>
+</main>
+</body>
+</html>

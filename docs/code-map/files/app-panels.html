@@ -33,7 +33,7 @@ input.find { width: 100%; max-width: 420px; padding: 8px 12px; font: inherit; bo
 <main>
 <nav class="crumbs"><a href="../index.html">← Code map</a><a href="../review.html">Review notes</a></nav>
 <h1><code>sketch/app/panels.js</code></h1>
-<p class="muted">App: right panel · 254 lines · App part 11 of 24 in the load order.</p>
+<p class="muted">App: right panel · 254 lines · App part 13 of 28 in the load order.</p>
 <h2>What it does</h2>
 <p>Right panel and Info.<br>
 Opening and closing the right panel, images, drawing a detail from a JSON spec, the live file box,<br>
@@ -47,7 +47,7 @@ and the Info (project) panel.</p>
 <tr><td class="n">13</td><td class="name"><code>closePanel()</code></td><td>Closes the right panel or the log, and ends a replay.</td><td><a href="app-input.html">input</a>, <a href="app-branches.html">branches</a>, <a href="app-log.html">log</a>, <a href="app-library.html">library</a>, <a href="app-rail.html">rail</a></td></tr>
 <tr><td class="n">25</td><td class="name"><code>parkPlayer()</code></td><td>The replay controls live in the right panel. Off the panel they wait on the body, hidden, so the panel can be redrawn.</td><td><a href="app-log.html">log</a></td></tr>
 <tr><td class="n">32</td><td class="name"><code>renderPlayback(body)</code></td><td>Playback in the right panel: the replay controls, while a replay is open. Entered from the Log's Replay chip.</td><td><a href="app-log.html">log</a></td></tr>
-<tr><td class="n">39</td><td class="name"><code>openPanel(kind)</code></td><td>Opens a right panel: project (Info), playback, settings or log. The same one again closes it.</td><td><a href="app-editor.html">editor</a>, <a href="app-log.html">log</a>, <a href="app-rail.html">rail</a></td></tr>
+<tr><td class="n">39</td><td class="name"><code>openPanel(kind)</code></td><td>Opens a right panel: project (Info), playback, settings or log. The same one again closes it.</td><td><a href="app-editor.html">editor</a>, <a href="app-log.html">log</a>, <a href="app-rail-undo.html">rail-undo</a></td></tr>
 <tr><td class="n">58</td><td class="name"><code>section(title, kids)</code></td><td>A panel section: a heading and its contents.</td><td><a href="app-settings.html">settings</a>, <a href="app-cloud-ui.html">cloud-ui</a></td></tr>
 <tr><td class="n">66</td><td class="name"><code>addImage(file)</code></td><td>Adds an image file as a no-print underlay, half the screen wide, in the middle of the view.</td><td><a href="app-rail.html">rail</a></td></tr>
 <tr><td class="n">95</td><td class="name"><code>acceptImage(it)</code></td><td>Keep an image as its own library detail: printable, named, at the top-left of a new sheet.</td><td><a href="app-selection.html">selection</a></td></tr>

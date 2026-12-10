@@ -6,7 +6,8 @@
 'use strict';
 
 var VERSIONS = [
-  { label: 'v5.3 · current', href: null, text: 'Pen stroke icon drawn from the Icons sketch in the line-weight picker, the same size as the other icons, smaller colour circles, playback with its own button and palette, one-column tablet palette, toolbars start minimized, arc smoothing, zoom-aware grid, sketch icons, calibration Calculate and Done' },
+  { label: 'v5.4 · current', href: null, text: 'Line shape choice (Curves, Poly arcs, Polyline), a Points kept slider from 50% to 100%, pen stroke icon from the Icons sketch, smaller colour circles, playback with its own button and palette, one-column tablet palette, toolbars start minimized, zoom-aware grid, sketch icons, calibration Calculate and Done' },
+  { label: 'v5.3 · archived', href: null, text: 'Pen stroke icon drawn from the Icons sketch in the line-weight picker, the same size as the other icons, smaller colour circles, playback with its own button and palette, one-column tablet palette, toolbars start minimized, arc smoothing, zoom-aware grid, sketch icons, calibration Calculate and Done' },
   { label: 'v5.2 · archived', href: null, text: 'Playback with its own button and a palette while it plays, one-column tablet palette, toolbars start minimized, arc smoothing, zoom-aware grid, sketch icons, calibration Calculate and Done, smaller colour circles' },
   { label: 'v5.1 · archived', href: null, text: 'Playback with its own button and a palette while it plays, one-column tablet palette, toolbars start minimized, arc smoothing, zoom-aware grid, sketch icons, calibration Calculate and Done' },
   { label: 'v5 · archived', href: null, text: 'Playback in the right panel, compact Info, clean screen hides the title, box select, tablet layout' },
@@ -18,6 +19,7 @@ var VERSIONS = [
 
 // Changes, newest first: [date, what changed].
 var CHANGES = [
+  ['10 Dec', 'Settings → Drawing: the line shape is Curves, Poly arcs or Polyline. A Points kept slider from 100% down to 50% thins each stroke, so polylines get choppier and curves stay smooth. The old "Smooth out the lines" checkbox is replaced by this choice'],
   ['10 Dec', 'The line-weight picker shows the pen stroke drawn in the Icons sketch, at each weight'],
   ['10 Dec', 'The line-weight symbol in the left bar is the same size as the other icons'],
   ['10 Dec', 'The colour circles in the left bar are 25% smaller'],

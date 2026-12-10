@@ -5,22 +5,35 @@
 
   var SK = root.SK || {};
   SK.FONT = '"Helvetica Neue", Helvetica, Arial, sans-serif';
-  // How a pen stroke is drawn, set from Settings → Drawing. smooth: curve the line through its points.
-  // shape (when smooth): 'curves' = an arc where the stroke runs round a circle, else smooth curves through the midpoints;
-  // 'lines' = one straight line, first to last point. With smooth off, a stroke is straight segments through its points.
-  SK.strokeShape = { smooth: true, shape: 'curves' };
+  // How a pen stroke is drawn, set from Settings → Drawing.
+  // shape: 'curves' = an arc where the stroke runs round a circle, else smooth curves through the midpoints;
+  //        'arcs' = a chain of circular arcs, one per run of points that lies on a circle, else straight segments;
+  //        'polyline' = straight segments through each kept point.
+  // keep: the share of a stroke's points that are drawn (0.5 to 1). Fewer points give coarser, choppier lines.
+  SK.strokeShape = { shape: 'curves', keep: 1 };
 
-  // The circle a stroke runs round, fitted in screen pixels (pts are [x, y] in screen space). Returns { cx, cy, r, a0, sweep }
-  // when the points lie on one circle within 3% of its radius and turn at least 35 degrees; otherwise null.
-  SK.strokeArc = function (pts) {
+  // The points a stroke is drawn through: all of them at keep 1, otherwise evenly spaced ones, with the first and last kept.
+  SK.thinPoints = function (p, keep) {
+    var n = p.length;
+    if (keep >= 1 || n < 3) return p;
+    var m = Math.max(3, Math.round(n * keep));
+    if (m >= n) return p;
+    var out = [];
+    for (var i = 0; i < m; i++) out.push(p[Math.round(i * (n - 1) / (m - 1))]);
+    return out;
+  };
+
+  // The circle through pts, by least squares (Kasa fit), in the units of pts. Returns { cx, cy, r, a0, sweep, worst }, where
+  // worst is the furthest a point lies from the circle, or null when the points do not make a circle.
+  SK.fitCircle = function (pts) {
     var n = pts.length;
-    if (n < 4) return null;
+    if (n < 3) return null;
     var sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0, sz = 0, sxz = 0, syz = 0;
     pts.forEach(function (q) {
       var x = q[0], y = q[1], z = x * x + y * y;
       sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y; sz += z; sxz += x * z; syz += y * z;
     });
-    // Least squares for x² + y² = a x + b y + c (Kasa fit), solved by Cramer's rule on the normal equations.
+    // Least squares for x² + y² = a x + b y + c, solved by Cramer's rule on the normal equations.
     var M = [[sxx, sxy, sx], [sxy, syy, sy], [sx, sy, n]], v = [sxz, syz, sz];
     function det3(m) {
       return m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
@@ -35,7 +48,6 @@
     if (r > 5000) return null;   // effectively a straight line
     var worst = 0;
     pts.forEach(function (q) { worst = Math.max(worst, Math.abs(Math.hypot(q[0] - cx, q[1] - cy) - r)); });
-    if (worst > 0.03 * r + 0.5) return null;
     // Total turn along the stroke, from the angle of each point seen from the centre.
     var sweep = 0, prev = Math.atan2(pts[0][1] - cy, pts[0][0] - cx);
     for (var i = 1; i < n; i++) {
@@ -43,8 +55,36 @@
       if (dlt > Math.PI) dlt -= 2 * Math.PI; else if (dlt < -Math.PI) dlt += 2 * Math.PI;
       sweep += dlt; prev = ang;
     }
-    if (Math.abs(sweep) < 35 * Math.PI / 180) return null;
-    return { cx: cx, cy: cy, r: r, a0: Math.atan2(pts[0][1] - cy, pts[0][0] - cx), sweep: sweep };
+    return { cx: cx, cy: cy, r: r, a0: Math.atan2(pts[0][1] - cy, pts[0][0] - cx), sweep: sweep, worst: worst };
+  };
+
+  // The circle a stroke runs round, in screen pixels: null unless its points lie on one circle within 3% of the radius
+  // and turn at least 35 degrees. Returns { cx, cy, r, a0, sweep }.
+  SK.strokeArc = function (pts) {
+    var f = pts.length >= 4 ? SK.fitCircle(pts) : null;
+    if (!f || f.worst > 0.03 * f.r + 0.5 || Math.abs(f.sweep) < 35 * Math.PI / 180) return null;
+    return f;
+  };
+
+  // A stroke as runs for the 'arcs' shape, in inches: { arc } for a circle through a run of points, or { a, b } for one
+  // straight segment where no circle fits. Cached per stroke, so each redraw does not refit it.
+  var runCache = typeof WeakMap === 'function' ? new WeakMap() : null;
+  SK.arcRuns = function (p, keep) {
+    var hit = runCache && runCache.get(p);
+    if (hit && hit.keep === keep) return hit.runs;
+    var q = SK.thinPoints(p, keep), runs = [], i = 0, n = q.length;
+    while (i < n - 1) {
+      var end = -1, fit = null;
+      for (var j = i + 2; j < n; j++) {
+        var f = SK.fitCircle(q.slice(i, j + 1));
+        if (!f || f.worst > 0.04 * f.r + 0.01) break;
+        end = j; fit = f;
+      }
+      if (end < 0) { runs.push({ a: q[i], b: q[i + 1] }); i += 1; }
+      else { runs.push({ arc: fit, a: q[i], b: q[end] }); i = end; }
+    }
+    if (runCache) runCache.set(p, { keep: keep, runs: runs });
+    return runs;
   };
 
   var meter = document.createElement('canvas').getContext('2d');
@@ -166,20 +206,27 @@
         c.beginPath();
         var s0 = SK.toScreen(v, p[0]);
         c.moveTo(s0[0], s0[1]);
-        var smooth = SK.strokeShape.smooth, shape = SK.strokeShape.shape;
-        var sp = smooth && shape === 'curves' && p.length > 3 ? p.map(function (q) { return SK.toScreen(v, q); }) : null;
-        var arc = sp ? SK.strokeArc(sp) : null;
+        var shape = SK.strokeShape.shape, keep = SK.strokeShape.keep, q = SK.thinPoints(p, keep);
         if (p.length === 1) c.lineTo(s0[0] + 0.1, s0[1]);
-        else if (!smooth) { for (var k = 1; k < p.length; k++) { var pk = SK.toScreen(v, p[k]); c.lineTo(pk[0], pk[1]); } }
-        else if (shape === 'lines') { var last = SK.toScreen(v, p[p.length - 1]); c.lineTo(last[0], last[1]); }
-        else if (arc) { c.arc(arc.cx, arc.cy, arc.r, arc.a0, arc.a0 + arc.sweep, arc.sweep < 0); }
+        else if (shape === 'polyline') { for (var k = 1; k < q.length; k++) { var pk = SK.toScreen(v, q[k]); c.lineTo(pk[0], pk[1]); } }
+        else if (shape === 'arcs') {
+          SK.arcRuns(p, keep).forEach(function (run) {
+            if (run.arc) { var cc = SK.toScreen(v, [run.arc.cx, run.arc.cy]); c.arc(cc[0], cc[1], run.arc.r * v.z, run.arc.a0, run.arc.a0 + run.arc.sweep, run.arc.sweep < 0); }
+            else { var rb = SK.toScreen(v, run.b); c.lineTo(rb[0], rb[1]); }
+          });
+        }
         else {
-          for (var i = 1; i < p.length - 1; i++) {
-            var a = SK.toScreen(v, p[i]);
-            var m = SK.toScreen(v, [(p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2]);
-            c.quadraticCurveTo(a[0], a[1], m[0], m[1]);
+          var sp = q.length > 3 ? q.map(function (x) { return SK.toScreen(v, x); }) : null;
+          var arc = sp ? SK.strokeArc(sp) : null;
+          if (arc) c.arc(arc.cx, arc.cy, arc.r, arc.a0, arc.a0 + arc.sweep, arc.sweep < 0);
+          else {
+            for (var i = 1; i < q.length - 1; i++) {
+              var a = SK.toScreen(v, q[i]);
+              var m = SK.toScreen(v, [(q[i][0] + q[i + 1][0]) / 2, (q[i][1] + q[i + 1][1]) / 2]);
+              c.quadraticCurveTo(a[0], a[1], m[0], m[1]);
+            }
+            var e = SK.toScreen(v, q[q.length - 1]); c.lineTo(e[0], e[1]);
           }
-          var e = SK.toScreen(v, p[p.length - 1]); c.lineTo(e[0], e[1]);
         }
         c.stroke();
         return;

@@ -47,30 +47,36 @@ function appearanceSection() {
   ]);
 }
 
-// Settings → Drawing: whether pen strokes are smoothed, and how. Applies to the sheet, thumbnails, exports and replays.
+// Settings → Drawing: how pen strokes are drawn, and how many of their points are kept. Applies to the sheet, thumbnails, exports and replays.
 var LINE_SHAPES = [
-  { v: 'curves', l: 'Curves (arcs where the stroke is round)' },
-  { v: 'lines', l: 'Straight (one line, first to last point)' }
+  { v: 'curves', l: 'Curves' },
+  { v: 'arcs', l: 'Poly arcs' },
+  { v: 'polyline', l: 'Polyline' }
 ];
 // Copies the settings into the paint module, which draws the strokes.
 function applyStrokeShape() {
-  SK.strokeShape.smooth = settings.smoothLines !== false;
-  SK.strokeShape.shape = settings.lineShape === 'lines' ? 'lines' : 'curves';   // older 'polylines' values become curves
+  // The old "smooth out the lines" switch: off meant straight segments, now the Polyline shape.
+  if (settings.smoothLines === false) { settings.lineShape = 'polyline'; delete settings.smoothLines; saveSettings(); }
+  var s = settings.lineShape;
+  SK.strokeShape.shape = s === 'arcs' || s === 'polyline' ? s : 'curves';   // the old 'lines' (one straight line) draws as curves
+  var pct = Math.min(100, Math.max(50, +(settings.pointsKept || 100)));
+  SK.strokeShape.keep = pct / 100;
 }
 function drawingSection() {
-  var shape = el('select', { class: 'field', 'aria-label': 'Line shape', disabled: settings.smoothLines === false, on: { change: function (e) {
+  var shape = el('select', { class: 'field', 'aria-label': 'Line shape', on: { change: function (e) {
     settings.lineShape = e.target.value;
     saveSettings(); applyStrokeShape(); redraw();
   } } });
   LINE_SHAPES.forEach(function (o) { shape.appendChild(el('option', { value: o.v, text: o.l, selected: (settings.lineShape || 'curves') === o.v })); });
-  var smooth = el('input', { type: 'checkbox', checked: settings.smoothLines !== false, on: { change: function (e) {
-    settings.smoothLines = e.target.checked;
-    saveSettings(); applyStrokeShape(); redraw();
-    shape.disabled = !e.target.checked;
-  } } });
+  var pct = el('output', { class: 'muted small', text: (settings.pointsKept || 100) + '%' });
+  var keep = el('input', { type: 'range', min: '50', max: '100', step: '1', value: String(settings.pointsKept || 100), 'aria-label': 'Points kept', on: {
+    input: function (e) { settings.pointsKept = +e.target.value; pct.textContent = e.target.value + '%'; applyStrokeShape(); redraw(); },
+    change: function () { saveSettings(); }
+  } });
   return section('Drawing', [
-    el('label', { class: 'check' }, [smooth, ' Smooth out the lines']),
-    el('label', { class: 'check' }, ['Shape ', shape])
+    el('label', { class: 'check' }, ['Shape ', shape]),
+    el('label', { class: 'check' }, ['Points kept ', keep, ' ', pct]),
+    el('p', { class: 'muted small', text: 'Fewer points make a stroke coarser: a polyline turns into a few clear segments, a curve gets choppier.' })
   ]);
 }
 
@@ -112,8 +118,8 @@ function renderSettings(body) {
   // Pen profiles: D is the default and is never corrected. 1 and 2 are calibrated against the pencil, and a calibrated
   // profile corrects pen input from then on.
   var penText = el('p', { text: penStatusText(penActiveKind()) });
-  var penRecal = el('button', { type: 'button', text: 'Calibrate', on: { click: function () { penStartCalibration(penActiveKind()); } } });
-  var penClear = el('button', { type: 'button', text: 'Clear calibration', on: { click: function () {
+  var penRecal = el('button', { type: 'button', class: 'btn', text: 'Calibrate', on: { click: function () { penStartCalibration(penActiveKind()); } } });
+  var penClear = el('button', { type: 'button', class: 'btn', text: 'Clear calibration', on: { click: function () {
     var k = penActiveKind();
     if (settings.penProfiles) delete settings.penProfiles[k];
     settings.penProfile = 'D';

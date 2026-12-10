@@ -33,7 +33,7 @@ input.find { width: 100%; max-width: 420px; padding: 8px 12px; font: inherit; bo
 <main>
 <nav class="crumbs"><a href="../index.html">← Code map</a><a href="../review.html">Review notes</a></nav>
 <h1><code>sketch/app/draft.js</code></h1>
-<p class="muted">App: the sheet · 178 lines · App part 8 of 24 in the load order.</p>
+<p class="muted">App: the sheet · 178 lines · App part 8 of 28 in the load order.</p>
 <h2>What it does</h2>
 <p>Tool steps: text, dimension, hatch.<br>
 setTool() and the multi-tap steps of the text, dimension, hatch and add-arrow tools, with their hints.</p>
@@ -43,7 +43,7 @@ setTool() and the multi-tap steps of the text, dimension, hatch and add-arrow to
 </table></div>
 <h2>Functions</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>
-<tr><td class="n">10</td><td class="name"><code>setTool(t)</code></td><td>Picks a tool: draw, select, text, dim, hatch or erase. Picking the same one again goes back to drawing.</td><td><a href="app-rail.html">rail</a></td></tr>
+<tr><td class="n">10</td><td class="name"><code>setTool(t)</code></td><td>Picks a tool: draw, select, text, dim, hatch or erase. Picking the same one again goes back to drawing.</td><td><a href="app-rail-colour.html">rail-colour</a>, <a href="app-rail.html">rail</a></td></tr>
 <tr><td class="n">34</td><td class="name"><code>endDraft()</code></td><td>Ends any tool step and goes back to drawing.</td><td><a href="app-details.html">details</a>, <a href="app-log.html">log</a>, <a href="app-rail.html">rail</a></td></tr>
 <tr><td class="n">44</td><td class="name"><code>showHint(text, extra)</code></td><td>Shows a step hint at the top, with optional extra controls.</td><td><a href="app-selection.html">selection</a></td></tr>
 <tr><td class="n">53</td><td class="name"><code>showHatchHint()</code></td><td>The hatch hint, with the pattern picker.</td><td><span class="muted">this file only</span></td></tr>

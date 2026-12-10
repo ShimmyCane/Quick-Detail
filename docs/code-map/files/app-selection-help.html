@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sketch/app/selection-help.js · Quick Detail code map</title>
+<style>
+:root { --bg:#fbf6ea; --ink:#2d2a26; --muted:#6f685f; --mint:#d9f1ea; --peach:#fde3cf; --sky:#dbe7f6; --butter:#fff1b8; --sage:#dfeadf; --lilac:#ece3f6; --rose:#f8dfe4; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 "Avenir Next", "Segoe UI", system-ui, sans-serif; }
+main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 60px; }
+h1 { margin: 0 0 4px; } h1 code { font: inherit; background: none; padding: 0; } h3 { margin: 18px 0 6px; }
+h2 { margin: 32px 0 10px; padding: 6px 12px; border: 2.5px solid var(--ink); border-radius: 12px; background: var(--sage); box-shadow: 0 4px 0 var(--ink); display: inline-block; }
+a { color: inherit; } .muted { color: var(--muted); } .small { font-size: 13px; }
+nav.crumbs { font-size: 14px; margin-bottom: 12px; } nav.crumbs a { margin-right: 10px; }
+.flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; align-items: stretch; }
+.box { border: 2.5px solid var(--ink); border-radius: 14px; padding: 10px 12px; background: #fff; box-shadow: 0 4px 0 var(--ink); }
+.box h3 { margin: 0 0 4px; font-size: 15px; } .box p { margin: 0 0 6px; font-size: 13.5px; } .box ul { margin: 4px 0 0; padding-left: 18px; font-size: 13.5px; }
+.b1 { background: var(--butter); } .b2 { background: var(--peach); } .b3 { background: var(--mint); } .b4 { background: var(--sky); } .b5 { background: var(--lilac); } .b6 { background: var(--rose); }
+.arrow { text-align: center; font-size: 22px; font-weight: 800; margin: 6px 0; }
+table { width: 100%; border-collapse: collapse; background: #fff; border: 2.5px solid var(--ink); border-radius: 12px; overflow: hidden; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1.5px solid #e6dccb; vertical-align: top; font-size: 14px; }
+th { background: var(--mint); position: sticky; top: 0; }
+code { font: 13px ui-monospace, Menlo, Consolas, monospace; background: #f4efe3; padding: 1px 4px; border-radius: 5px; }
+td.n { white-space: nowrap; font: 13px ui-monospace, Menlo, Consolas, monospace; color: var(--muted); }
+td.name { white-space: nowrap; } .tag { display: inline-block; font-size: 11.5px; padding: 0 6px; border: 1.5px solid var(--ink); border-radius: 8px; margin-left: 4px; background: #fff; }
+.wrap { overflow-x: auto; } pre { background: #fff; border: 2.5px solid var(--ink); border-radius: 12px; padding: 12px; overflow-x: auto; font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; }
+input.find { width: 100%; max-width: 420px; padding: 8px 12px; font: inherit; border: 2.5px solid var(--ink); border-radius: 10px; margin: 6px 0 10px; }
+.warn { border: 2.5px solid var(--ink); border-radius: 12px; padding: 10px 14px; background: var(--rose); box-shadow: 0 4px 0 var(--ink); }
+</style>
+</head>
+<body>
+<main>
+<nav class="crumbs"><a href="../index.html">← Code map</a><a href="../review.html">Review notes</a></nav>
+<h1><code>sketch/app/selection-help.js</code></h1>
+<p class="muted">App: the sheet · 146 lines · App part 10 of 28 in the load order.</p>
+<h2>What it does</h2>
+<p>Selection help: the eye on every bar and card.<br>
+The help text for each button, the pop-up it opens, and the switch in Settings that hides every eye.</p>
+<h2>Sections</h2>
+<div class="wrap"><table><tr><th>Line</th><th>Section</th></tr>
+<tr><td class="n">7</td><td>Help eye and pop-up</td></tr>
+<tr><td class="n">11</td><td>The help eye: one row of buttons, then an eye. Hover or tap the eye to read what each button does.</td></tr>
+</table></div>
+<h2>Functions</h2>
+<div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>
+<tr><td class="n">73</td><td class="name"><code>helpFor(b)</code></td><td>The help for a button: its data-help, then its entry (by label), then its own title.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">81</td><td class="name"><code>labelOf(b)</code></td><td>What a button is called in the help list: its label, else its text.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">86</td><td class="name"><code>showHelp(eye, buttons)</code></td><td>One shared pop-up beside the eye, so it fits a horizontal bar, a vertical rail or a card alike.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">105</td><td class="name"><code>hideHelp()</code></td><td><span class="muted">—</span></td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">114</td><td class="name"><code>helpEye(bar, buttons)</code></td><td>Adds an eye to a bar or card. <code>buttons</code> is an array, or a function that returns the buttons when the help is shown. A mouse hovering the eye, or a tap, shows what those buttons do; a tap again or a tap elsewhere closes it.</td><td><a href="app-selection.html">selection</a>, <a href="app-branches.html">branches</a>, <a href="app-library-info.html">library-info</a></td></tr>
+<tr><td class="n">130</td><td class="name"><code>applyHelpIcons()</code></td><td>Shows or hides every helper icon (the eyes) at once, from Settings → Help. A pop-up that is open closes with them.</td><td><a href="app-settings.html">settings</a>, <a href="app-start.html">start</a></td></tr>
+<tr><td class="n">136</td><td class="name"><code>barHelpButtons(ids)</code></td><td>The eyes on the fixed bars: the left bar and its + column, and the right rail. Each lists the buttons that are showing.</td><td><span class="muted">this file only</span></td></tr>
+</table></div>
+<h2>Values</h2>
+<div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>
+<tr><td class="n">12</td><td class="name"><code>HELP</code></td><td><span class="muted">—</span></td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">83</td><td class="name"><code>helpPinned</code><span class="tag">state</span></td><td>the eye was tapped: the descriptions stay open until it is tapped again</td><td><span class="muted">this file only</span></td></tr>
+</table></div>
+
+<p class="muted small">Generated by <code>node tools/codemap.js</code> from the code on 2026-12-10. Line numbers are current as of that run. Do not edit this page by hand: change the code's comments and run the script again.</p>
+</main>
+</body>
+</html>

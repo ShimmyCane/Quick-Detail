@@ -31,7 +31,7 @@
 
 /* ---------- collapse: hides both toolbars; the collapse button stays in the lower-right rail ---------- */
 body.collapsed #lrail { display: none; }
-body.collapsed #rail > button:not(#collapseBtn) { display: none; }
+body.collapsed #rail > button:not(#collapseBtn):not(.play-btn) { display: none; }   /* Playback stays, so a minimized screen can still play back */
 body.collapsed .title-block { display: none; }   /* the title card and its scale go too */
 #rail .collapse { font-size: 18px; }
 
@@ -41,6 +41,25 @@ body.collapsed .title-block { display: none; }   /* the title card and its scale
 .panel details { margin-top: 22px; }
 .panel summary { cursor: pointer; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 4px 0; }
 .panel details > *:not(summary) { margin-top: 8px; }
+
+/* ---------- playback palette: upper left, while a replay plays. Pan and zoom stay on; Done ends it ---------- */
+.playbar {
+  position: fixed;
+  left: max(12px, env(safe-area-inset-left));
+  top: max(12px, env(safe-area-inset-top));
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 10px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .08);
+}
+.playbar-title { font-weight: 600; white-space: nowrap; }
+.playbar .btn { min-height: 44px; min-width: 44px; }
+.playbar .link { min-height: 44px; }
 
 /* ---------- playback: lives in the right panel, under Info ---------- */
 .panel .player { position: static; background: none; border: 0; padding: 0; z-index: auto; }

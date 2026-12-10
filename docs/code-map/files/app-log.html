@@ -33,7 +33,7 @@ input.find { width: 100%; max-width: 420px; padding: 8px 12px; font: inherit; bo
 <main>
 <nav class="crumbs"><a href="../index.html">← Code map</a><a href="../review.html">Review notes</a></nav>
 <h1><code>sketch/app/log.js</code></h1>
-<p class="muted">App: right panel · 371 lines · App part 21 of 24 in the load order.</p>
+<p class="muted">App: right panel · 395 lines · App part 21 of 24 in the load order.</p>
 <h2>What it does</h2>
 <p>Log and replay.<br>
 The log as tracks of lanes, edits to scenes (delete, notes, undo), clip playback, and the replay player in the right panel.</p>
@@ -60,19 +60,23 @@ The log as tracks of lanes, edits to scenes (delete, notes, undo), clip playback
 <tr><td class="n">241</td><td class="name"><code>logUndo()</code></td><td>Undoes the last delete or note in this lane.</td><td><span class="muted">this file only</span></td></tr>
 <tr><td class="n">249</td><td class="name"><code>openHistory()</code></td><td>Opens the viewer for this detail's tree, in a new tab.</td><td><span class="muted">this file only</span></td></tr>
 <tr><td class="n">257</td><td class="name"><code>playClip(s, m)</code></td><td>Plays the sound of one scene.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">272</td><td class="name"><code>openReplay(s, T)</code></td><td>Opens the replay of a recording at time T, in the right panel.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">300</td><td class="name"><code>setT(T)</code></td><td>Shows the replay at time T: sheet, scrubber, clock and current scene.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">318</td><td class="name"><code>seekTo(T)</code></td><td>Jumps the replay, and its sound, to time T.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">326</td><td class="name"><code>startPlay()</code></td><td>Plays the replay from where it is.</td><td><a href="app-rail.html">rail</a></td></tr>
-<tr><td class="n">338</td><td class="name"><code>pausePlay()</code></td><td>Pauses the replay.</td><td><a href="app-rail.html">rail</a></td></tr>
-<tr><td class="n">347</td><td class="name"><code>frame()</code></td><td>One animation frame of the replay.</td><td><a href="viewer.html">viewer</a></td></tr>
-<tr><td class="n">356</td><td class="name"><code>exitReplay()</code></td><td>Ends the replay and puts the view back.</td><td><a href="app-details.html">details</a>, <a href="app-panels.html">panels</a>, <a href="app-library.html">library</a>, <a href="app-rail.html">rail</a></td></tr>
+<tr><td class="n">274</td><td class="name"><code>openReplay(s, T, quiet)</code></td><td>Opens the replay of a recording at time T. Quiet: no right panel, the upper-left palette only.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">303</td><td class="name"><code>fitReplay()</code></td><td>Frames the whole recording on the sheet. Zoom extents does this during a replay, without leaving it.</td><td><a href="app-rail.html">rail</a></td></tr>
+<tr><td class="n">309</td><td class="name"><code>startPlayback()</code></td><td>The lower-right Playback button: plays the latest recording of this detail, from where it was left.</td><td><a href="app-rail.html">rail</a></td></tr>
+<tr><td class="n">317</td><td class="name"><code>setT(T)</code></td><td>Shows the replay at time T: sheet, scrubber, clock and current scene.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">336</td><td class="name"><code>seekTo(T)</code></td><td>Jumps the replay, and its sound, to time T.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">344</td><td class="name"><code>startPlay()</code></td><td>Plays the replay from where it is.</td><td><a href="app-rail.html">rail</a></td></tr>
+<tr><td class="n">356</td><td class="name"><code>pausePlay()</code></td><td>Pauses the replay.</td><td><a href="app-rail.html">rail</a></td></tr>
+<tr><td class="n">365</td><td class="name"><code>frame()</code></td><td>One animation frame of the replay.</td><td><a href="viewer.html">viewer</a></td></tr>
+<tr><td class="n">374</td><td class="name"><code>exitReplay()</code></td><td>Ends the replay and puts the view back.</td><td><a href="app-details.html">details</a>, <a href="app-panels.html">panels</a>, <a href="app-library.html">library</a>, <a href="app-rail.html">rail</a></td></tr>
+<tr><td class="n">389</td><td class="name"><code>togglePlay()</code></td><td><span class="muted">—</span></td><td><span class="muted">this file only</span></td></tr>
 </table></div>
 <h2>Values</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>
 <tr><td class="n">29</td><td class="name"><code>logFamily</code><span class="tag">state</span></td><td>{ details, sessions }: the open detail's tree as last read</td><td><span class="muted">this file only</span></td></tr>
 <tr><td class="n">30</td><td class="name"><code>logCollapsed</code><span class="tag">state</span></td><td>lane id -&gt; true when its track is folded</td><td><span class="muted">this file only</span></td></tr>
 <tr><td class="n">31</td><td class="name"><code>logHistory</code><span class="tag">state</span></td><td>undo for scene deletes and notes, since this lane was opened</td><td><a href="app-details.html">details</a></td></tr>
+<tr><td class="n">271</td><td class="name"><code>replayPos</code><span class="tag">state</span></td><td>recording id -&gt; the time its replay was left at, so Playback resumes there</td><td><span class="muted">this file only</span></td></tr>
 </table></div>
 
 <p class="muted small">Generated by <code>node tools/codemap.js</code> from the code on 2026-12-10. Line numbers are current as of that run. Do not edit this page by hand: change the code's comments and run the script again.</p>

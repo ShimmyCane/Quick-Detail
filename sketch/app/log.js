@@ -268,20 +268,21 @@ function playClip(s, m) {
 
 // ---- replay ----
 
-// Opens the replay of a recording at time T, in the right panel.
-function openReplay(s, T) {
+var replayPos = {};   // recording id -> the time its replay was left at, so Playback resumes there
+
+// Opens the replay of a recording at time T. Quiet: no right panel, the upper-left palette only.
+function openReplay(s, T, quiet) {
   stopRecording();
   closePanel();
   endDraft();
   select(null);
   var saved = clone(view);
-  var b = sessionBounds(s);
   pb = {
     s: s, scenes: scenesOf(s), T: 0, items: [], playing: false, startT: 0, startedAt: 0, raf: 0, current: -1,
     savedView: saved, url: s.audio ? URL.createObjectURL(s.audio) : null, audio: null
   };
   if (pb.url) { pb.audio = new Audio(pb.url); pb.audio.preload = 'auto'; }
-  view = SK.fitView(b, W(), H() * 0.62, 40, defaultZ(detail) * 2) || view;
+  fitReplay();
   $('scrub').max = s.duration;
   var list = $('playerScenes');
   list.innerHTML = '';
@@ -292,8 +293,24 @@ function openReplay(s, T) {
     ]));
   });
   document.body.classList.add('replaying');
-  openPanel('playback');   // the controls sit in the right panel
+  $('playBar').hidden = false;
+  document.querySelectorAll('.play-btn').forEach(function (b) { b.classList.add('on'); });
+  if (!quiet) openPanel('playback');   // the full controls sit in the right panel
   seekTo(T || 0);
+}
+
+// Frames the whole recording on the sheet. Zoom extents does this during a replay, without leaving it.
+function fitReplay() {
+  view = SK.fitView(sessionBounds(pb.s), W(), H() * 0.62, 40, defaultZ(detail) * 2) || view;
+  redraw();
+}
+
+// The lower-right Playback button: plays the latest recording of this detail, from where it was left.
+function startPlayback() {
+  var s = sessions[sessions.length - 1];
+  if (!s || !(s.duration > 0)) { toast('Nothing recorded yet to play back.'); return; }
+  openReplay(s, replayPos[s.id] || 0, true);
+  startPlay();
 }
 
 // Shows the replay at time T: sheet, scrubber, clock and current scene.
@@ -304,6 +321,7 @@ function setT(T) {
   $('scrub').value = Math.round(pb.T);
   $('clock').textContent = SK.formatTime(pb.T) + ' / ' + SK.formatTime(pb.s.duration);
   $('playBtn').textContent = pb.playing ? '❚❚' : '▶';
+  $('playBarPlay').textContent = pb.playing ? '❚❚' : '▶';
   var cur = -1;
   pb.scenes.forEach(function (m, i) { if (m.start <= pb.T) cur = i; });
   if (cur !== pb.current) {
@@ -356,15 +374,21 @@ function frame() {
 function exitReplay() {
   if (!pb) return;
   pausePlay();
+  replayPos[pb.s.id] = pb.T;
   if (pb.url) URL.revokeObjectURL(pb.url);
   view = pb.savedView;
   pb = null;
   parkPlayer();
   document.body.classList.remove('replaying');
+  $('playBar').hidden = true;
+  document.querySelectorAll('.play-btn').forEach(function (b) { b.classList.remove('on'); });
   if (panelKind === 'playback') { var body = $('panelBody'); body.innerHTML = ''; renderPlayback(body); }
   redraw();
 }
 
-$('playBtn').addEventListener('click', function () { if (pb) { if (pb.playing) pausePlay(); else startPlay(); } });
+function togglePlay() { if (pb) { if (pb.playing) pausePlay(); else startPlay(); } }
+$('playBtn').addEventListener('click', togglePlay);
+$('playBarPlay').addEventListener('click', togglePlay);
 $('exitBtn').addEventListener('click', exitReplay);
+$('playBarDone').addEventListener('click', exitReplay);
 $('scrub').addEventListener('input', function (e) { pausePlay(); seekTo(+e.target.value); });

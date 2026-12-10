@@ -225,7 +225,7 @@ function onLeftBarTool(e) {
   var a = e.target.closest('[data-act]');
   if (a && a.getAttribute('data-act') === 'image') $('imageFile').click();
   else if (a && a.getAttribute('data-act') === 'underlay') toggleUnderlay();
-  else if (a && a.getAttribute('data-act') === 'extents') { if (pb) exitReplay(); fitAll(); }
+  else if (a && a.getAttribute('data-act') === 'extents') { if (pb) fitReplay(); else fitAll(); }
   else if (a) {
     if (pb) exitReplay();
     var act = a.getAttribute('data-act');
@@ -421,6 +421,7 @@ $('rail').addEventListener('click', function (e) {
   if (!b) return;
   var act = b.getAttribute('data-act');
   if (act === 'library') openLibrary();
+  else if (act === 'playback') { if (pb) exitReplay(); else startPlayback(); }   // a second tap ends it, as Done does
   else openPanel(act);
 });
 

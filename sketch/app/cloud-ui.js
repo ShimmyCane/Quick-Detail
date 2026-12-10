@@ -7,6 +7,51 @@
 
 // ---------------- Cloud: sign in, review what was uploaded, see the table index ----------------
 
+// ---- Connection and upload marks. The Cloud button shows a dot: green when signed in and reachable, orange when
+// something is wrong (offline, the library did not load, or the last request failed), grey when signed out.
+var cloudLink = { signedIn: null, failed: false };   // signedIn: true, false, or null until checked
+function cloudDotState() {
+  if (!SK.Cloud.ready() || !navigator.onLine || cloudLink.failed) return 'warn';
+  if (cloudLink.signedIn === true) return 'ok';
+  return 'off';
+}
+var CLOUD_DOT_TEXT = { ok: 'Connected to the cloud', warn: 'Cloud connection problem', off: 'Not signed in to the cloud' };
+function renderCloudDot() {
+  var btn = document.querySelector('#libViews [data-view="cloud"]');
+  if (!btn) return;
+  var state = cloudDotState();
+  var dot = btn.querySelector('.cloud-dot');
+  if (!dot) { dot = el('span', { class: 'cloud-dot' }); btn.appendChild(dot); }
+  dot.className = 'cloud-dot ' + state;
+  dot.title = CLOUD_DOT_TEXT[state];
+  btn.setAttribute('aria-label', 'Cloud. ' + CLOUD_DOT_TEXT[state]);
+}
+// Checks the sign-in once at start, so the dot is right before the library is opened.
+function checkCloudLink() {
+  if (!SK.Cloud.ready()) { renderCloudDot(); return; }
+  SK.Cloud.session().then(function (s) { cloudLink = { signedIn: !!s, failed: false }; renderCloudDot(); })
+    .catch(function () { cloudLink.failed = true; renderCloudDot(); });
+}
+window.addEventListener('online', renderCloudDot);
+window.addEventListener('offline', renderCloudDot);
+
+// The upload record: when each detail last went to the cloud, and the edit time it went up with. Kept on this device.
+var uploads = {};
+SK.DB.get('kv', 'uploads').then(function (v) { uploads = v || {}; }).catch(function () {});
+checkCloudLink();
+function markUploaded(d) {
+  uploads[d.id] = { at: Date.now(), modified: d.modified };
+  SK.DB.put('kv', uploads, 'uploads').catch(function () {});
+}
+// A small dot on a local card: green when the cloud copy is current, orange when it has changed since the upload.
+function uploadDot(d) {
+  var up = uploads[d.id];
+  if (!up) return null;
+  var changed = d.modified > up.modified;
+  return el('span', { class: 'up-dot ' + (changed ? 'changed' : 'ok'),
+    title: changed ? 'Changed since it was uploaded on ' + dateOf(up.at) : 'In the cloud, uploaded ' + dateOf(up.at) });
+}
+
 // Email and password sign-in, password reset and the emailed sign-in link.
 function signInForm() {
   var email = el('input', { type: 'email', placeholder: 'you@example.com', 'aria-label': 'Email', class: 'field', autocomplete: 'username' });
@@ -18,6 +63,8 @@ function signInForm() {
     SK.Cloud.signInWithPassword(v, password.value).then(function (r) {
       if (r.error) throw r.error;
       password.value = '';
+      cloudLink = { signedIn: true, failed: false };
+      renderCloudDot();
       toast('Signed in.');
       renderCloud();
     }).catch(function (e) { fail(e, 'Could not sign in: '); });
@@ -55,17 +102,21 @@ function renderCloud() {
     return;
   }
   SK.Cloud.session().then(function (s) {
+    cloudLink = { signedIn: !!s, failed: false };
+    renderCloudDot();
     if (!s) { body.appendChild(signInForm()); return; }
     var rows = lib.cloudRows ? Promise.resolve(lib.cloudRows) : SK.Cloud.details().then(function (l) { lib.cloudRows = l; return l; });
     return rows.then(function (list) {
       lib.sessions = {};
       var lead = el('div', { class: 'row' }, [
         el('span', { class: 'muted', text: 'Signed in. Tap a detail to open it on this device.' }),
-        el('button', { class: 'btn small', text: 'Sign out', on: { click: function () { lib.cloudRows = null; SK.Cloud.signOut().then(renderCloud); } } })
+        el('button', { class: 'btn small', text: 'Sign out', on: { click: function () { lib.cloudRows = null; SK.Cloud.signOut().then(function () { cloudLink = { signedIn: false, failed: false }; renderCloudDot(); renderCloud(); }); } } })
       ]);
       showDetails(list.map(fromCloudRow), cloudCard, lead, 'Nothing uploaded yet. Open a detail, then Project info → Upload to cloud.');
     });
   }).catch(function (e) {
+    cloudLink.failed = true;
+    renderCloudDot();
     fail(e, 'Could not reach the cloud: ');
     body.appendChild(el('p', { class: 'muted', text: 'Try again in a moment. Your drawings still save on this device.' }));
   });
@@ -262,6 +313,9 @@ function uploadToCloud() {
     toast('Preparing the upload…');
     return buildUpload().then(function (u) {
       return SK.Cloud.upload(u.plan, u.media, toast).then(function (res) {
+        markUploaded(detail);   // the green dot on the card says it is in the cloud
+        cloudLink.failed = false;
+        renderCloudDot();
         toast('Uploaded "' + detail.name + '": ' + res.recordings + (res.recordings === 1 ? ' recording.' : ' recordings.'));
       });
     });

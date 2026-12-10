@@ -18,7 +18,7 @@
 .rail button.on { border-radius: 12px; }
 .rail .scene { margin-top: 0; }
 
-/* ---- every colour and every line weight, shown at once (Settings → Toolbars, or on by default on a tablet) ---- */
+/* ---- every colour and every line weight, shown at once on a tablet ---- */
 body.all-pens #colorPicker .pick-cur, body.all-pens #weightPicker .pick-cur, body.all-pens #colorMore { display: none; }
 body.all-pens #colorPicker .pick-row, body.all-pens #weightPicker .pick-row {
   display: grid !important;

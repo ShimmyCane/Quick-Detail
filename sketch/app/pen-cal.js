@@ -48,25 +48,15 @@ function penStartCalibration(kind) {
   ov.appendChild(svg);
   var status = document.createElement('div');
   status.style.cssText = 'position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#fff;border:1px solid #888;border-radius:8px;padding:10px 14px;font:14px system-ui,sans-serif;color:#222;max-width:90vw;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.2);';
-  status.textContent = 'Hold the pen the way this profile is for, and keep that hold for the whole screen. Follow each grey line from end to end. Then press Done.';
+  status.textContent = 'Hold the pen the way this profile is for, and keep that hold for the whole screen. Follow each grey line from end to end. Then press Calculate.';
   ov.appendChild(status);
   var bar = document.createElement('div');
   bar.style.cssText = 'position:absolute;right:14px;bottom:14px;display:flex;gap:8px;';
-  function button(label, fn) {
-    var b = document.createElement('button');
-    b.type = 'button'; b.textContent = label;
-    b.style.cssText = 'font:15px system-ui,sans-serif;padding:8px 14px;border:1px solid #666;border-radius:6px;background:#fff;color:#111;';
-    b.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
-    b.addEventListener('click', fn);
-    return b;
-  }
-  bar.appendChild(button('Start over', function () { penRestartCalibration(); }));
-  bar.appendChild(button('Cancel', function () { penEndCalibration(); }));
-  bar.appendChild(button('Done', function () { penFinishCalibration(); }));
   ov.appendChild(bar);
+  penCal = { kind: kind, points: [], strokes: [], cur: null, ov: ov, svg: svg, status: status, bar: bar, busy: false, prof: null };
+  penSetButtons([{ label: 'Start over', fn: penRestartCalibration }, { label: 'Cancel', fn: penEndCalibration }, { label: 'Calculate', fn: penCalculate }]);
   document.body.appendChild(ov);
 
-  penCal = { kind: kind, points: [], strokes: [], cur: null, ov: ov, svg: svg, status: status };
   ov.addEventListener('pointerdown', function (e) {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     ov.setPointerCapture(e.pointerId);
@@ -113,14 +103,62 @@ function penEndCalibration() {
   penCal = null;
 }
 
-// Builds the profile from what was drawn and saves it under the kind. A profile that does not help is not saved.
-function penFinishCalibration() {
+// Shows the buttons in the bar. Each item is { label, fn }, and a click runs its fn.
+function penSetButtons(items) {
   if (!penCal) return;
-  var c = penCal, w = window.innerWidth, h = window.innerHeight, segs = SK.penTargets(w, h);
-  var pairs = SK.penPairs(c.points, segs, SK.PEN_FOLLOW_PX);
-  var prof = SK.penBuildProfile(pairs, { drawn: c.points, segs: segs });
-  if (!prof) { c.status.textContent = 'Not enough of the grey lines was followed. Trace each line from end to end, then press Done.'; return; }
-  if (!(prof.after < prof.before)) { c.status.textContent = 'No gain on these lines, so profile ' + c.kind + ' is unchanged. Try again more slowly.'; return; }
+  penCal.bar.innerHTML = '';
+  items.forEach(function (it) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.textContent = it.label; b.disabled = !!it.disabled;
+    b.style.cssText = 'font:15px system-ui,sans-serif;padding:8px 14px;border:1px solid #666;border-radius:6px;background:#fff;color:#111;';
+    b.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    b.addEventListener('click', it.fn);
+    penCal.bar.appendChild(b);
+  });
+}
+
+// Works out the profile from what was drawn. It takes a few seconds, so the screen says so first and the work runs after
+// the screen has been repainted. When it is done the bar offers Retry (draw again) or Done (save and go back).
+function penCalculate() {
+  if (!penCal || penCal.busy) return;
+  penCal.busy = true;
+  penSetButtons([]);
+  penCal.status.textContent = 'Calculating the correction… this takes a few seconds. Please wait.';
+  setTimeout(function () {
+    if (!penCal) return;
+    var c = penCal, w = window.innerWidth, h = window.innerHeight, segs = SK.penTargets(w, h);
+    var pairs = SK.penPairs(c.points, segs, SK.PEN_FOLLOW_PX);
+    var prof = SK.penBuildProfile(pairs, { drawn: c.points, segs: segs });
+    c.busy = false;
+    if (!prof) {
+      c.status.textContent = 'Not enough of the grey lines was followed. Retry, and trace each line from end to end.';
+      penSetButtons([{ label: 'Retry', fn: penRetry }, { label: 'Cancel', fn: penEndCalibration }]);
+      return;
+    }
+    if (!(prof.after < prof.before)) {
+      c.status.textContent = 'No gain on these lines (' + prof.before.toFixed(1) + ' px before, ' + prof.after.toFixed(1) + ' px after). Retry, and try a little more slowly.';
+      penSetButtons([{ label: 'Retry', fn: penRetry }, { label: 'Cancel', fn: penEndCalibration }]);
+      return;
+    }
+    c.prof = prof;
+    c.status.textContent = 'Calculated: ' + prof.before.toFixed(1) + ' px off before, ' + prof.after.toFixed(1) + ' px after. Retry to draw the lines again, or Done to save this profile and go back.';
+    penSetButtons([{ label: 'Retry', fn: penRetry }, { label: 'Done', fn: penFinishCalibration }]);
+  }, 40);
+}
+
+// Clears what was drawn and starts the lines again on the same screen.
+function penRetry() {
+  if (!penCal) return;
+  penCal.points = []; penCal.strokes = []; penCal.cur = null; penCal.prof = null;
+  penCal.svg.querySelectorAll('polyline').forEach(function (pl) { pl.remove(); });
+  penCal.status.textContent = 'Hold the pen the way this profile is for, and keep that hold for the whole screen. Follow each grey line from end to end. Then press Calculate.';
+  penSetButtons([{ label: 'Start over', fn: penRestartCalibration }, { label: 'Cancel', fn: penEndCalibration }, { label: 'Calculate', fn: penCalculate }]);
+}
+
+// Saves the calculated profile under its kind, makes it the active one, and goes back to Settings.
+function penFinishCalibration() {
+  if (!penCal || !penCal.prof) return;
+  var c = penCal, prof = c.prof;
   settings.penProfiles = settings.penProfiles || {};
   settings.penProfiles[c.kind] = { affine: prof.affine, field: prof.field, before: prof.before, after: prof.after, n: prof.n, at: Date.now() };
   settings.penProfile = c.kind;

@@ -27,6 +27,7 @@ function check(name, ok, info) {
   async function open() {
     await page.goto('file://' + page_);
     await page.waitForFunction(function () { return window.__started && window.__sketch && window.__sketch.state().detail; }, null, { timeout: 10000 });
+    await page.evaluate(function () { if (window.setCollapsed) setCollapsed(false); });   // the toolbars start minimized; these checks need them open
     await page.click('#rail [data-act="settings"]');
     await page.waitForTimeout(60);
   }
@@ -43,10 +44,10 @@ function check(name, ok, info) {
   check('the Toolbars section has no show-every-colour option', toolbarsText.length > 0 && !/every colour and line weight/i.test(toolbarsText), toolbarsText.slice(0, 60));
 
   var opts = await page.$$eval('#panelBody select[aria-label="Line shape"] option', function (os) { return os.map(function (o) { return o.textContent; }); });
-  check('the shape choice offers poly curves, lines and poly lines', opts.length === 3 && /Poly curves/.test(opts[0]) && /Lines \(/.test(opts[1]) && /Poly lines/.test(opts[2]), opts.join(' | '));
+  check('the shape choice offers curves and a straight line, with no poly lines', opts.length === 2 && /Curves/.test(opts[0]) && /Straight/.test(opts[1]), opts.join(' | '));
 
   var smoothOn = await page.evaluate(function () { return SK.strokeShape.smooth; });
-  check('smoothing is on by default, with poly curves', smoothOn === true && (await page.evaluate(function () { return SK.strokeShape.shape; })) === 'curves');
+  check('smoothing is on by default, with curves', smoothOn === true && (await page.evaluate(function () { return SK.strokeShape.shape; })) === 'curves');
 
   // Turn smoothing off: the shape choice is greyed out and strokes become straight segments.
   await page.click('#panelBody label.check:has-text("Smooth out the lines") input');

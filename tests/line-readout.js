@@ -25,6 +25,7 @@ function check(name, ok, info) {
   await page.route(/^https?:\/\//, function (r) { r.abort(); });
   await page.goto('file://' + page_);
   await page.waitForFunction(function () { return window.__started && window.__sketch && window.__sketch.state().detail; }, null, { timeout: 10000 });
+  await page.evaluate(function () { if (window.setCollapsed) setCollapsed(false); });   // the toolbars start minimized; these checks need them open
 
   // A pen stroke: down, move in steps, and hold before letting go so the readout is seen.
   await page.mouse.move(400, 300);

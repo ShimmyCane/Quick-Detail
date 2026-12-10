@@ -55,6 +55,9 @@ body.collapsed .title-block { display: none; }   /* the title card and its scale
   body.panel-open #lrail, body.panel-open #lrailMore { display: none; }
 }
 
+/* ---------- the right rail's five buttons wait until the panel closes: they never sit beside an open panel ---------- */
+body.panel-open #rail { display: none; }
+
 /* ---------- recycle bin ---------- */
 .bin-head { justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
 .bin-row { display: grid; gap: 6px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); margin-top: 10px; }

@@ -303,12 +303,8 @@ function isTablet() { return window.matchMedia('(pointer: coarse)').matches && M
 function setUiScale() {
   UI = PALETTE_SCALE;
   document.documentElement.style.setProperty('--ui', String(UI));
-  applyPenLayout();
 }
 // Every colour and line weight shown at once: on by default on a tablet, or as Settings says.
-function applyPenLayout() {
-  document.body.classList.toggle('all-pens', isTablet());
-}
 var railMoved = [];      // { unit, slot } for each tool moved out
 var railOpen = false;    // whether the second column is open
 // Puts every tool moved to the overflow column back on the left bar.

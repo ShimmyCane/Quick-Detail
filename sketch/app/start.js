@@ -17,6 +17,8 @@ Promise.all([SK.DB.get('kv', 'settings'), SK.DB.get('kv', 'customTags'), SK.DB.g
     if (!settings.gridOn2) { settings.grid = true; settings.gridOn2 = true; saveSettings(); }
     renderUnderlay();
     applyHelpIcons();
+    // The toolbars start minimized (more room on a tablet). The collapse button in the rail brings them back.
+    setCollapsed(settings.startMinimized !== false);
     if (r[1]) customTags = r[1];
     window.__started = true;   // the page's startup-failure message stays hidden once the app is running
     setDetails(r[3]);   // names are counted from this list, so a new sketch never reuses a number

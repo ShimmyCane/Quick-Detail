@@ -249,7 +249,8 @@
         c.beginPath();
         var s0 = SK.toScreen(v, p[0]);
         c.moveTo(s0[0], s0[1]);
-        var shape = SK.strokeShape.shape, keep = SK.strokeShape.keep, q = SK.thinPoints(p, keep);
+        // A stroke keeps its own share of points when one was applied to it (it.keep, a percentage); otherwise the default.
+        var shape = SK.strokeShape.shape, keep = it.keep != null ? it.keep / 100 : SK.strokeShape.keep, q = SK.thinPoints(p, keep);
         if (p.length === 1) c.lineTo(s0[0] + 0.1, s0[1]);
         else if (shape === 'polyline') { for (var k = 1; k < q.length; k++) { var pk = SK.toScreen(v, q[k]); c.lineTo(pk[0], pk[1]); } }
         else if (shape === 'sketch') {

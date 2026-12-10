@@ -235,9 +235,6 @@ function onLeftBarTool(e) {
 $('lrail').addEventListener('click', onLeftBarTool);
 $('lrailMore').addEventListener('click', onLeftBarTool);
 // Redo, as a button beside undo: lit only when there is a step to redo.
-function renderRedo() { $('redoBtn').disabled = !redos.length; }
-$('redoBtn').addEventListener('click', function () { redo(); });
-renderRedo();
 $('imageFile').addEventListener('change', function (e) {
   var file = e.target.files && e.target.files[0];
   e.target.value = '';
@@ -370,25 +367,38 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitLeftRai
 setUiScale();
 fitLeftRail();
 
-// Undo: a tap undoes. Holding it opens Redo to the right. Drag onto Redo and let go to redo; let go anywhere else to cancel.
+// Undo: a tap undoes. Holding it opens a two-column panel, Undo on the left and Redo on the right. Drag onto one
+// and let go to use it; let go anywhere else to cancel.
 (function () {
-  var btn = $('undoCorner'), menu = $('undoMenu'), item = $('redoItem');
+  var btn = $('undoCorner'), menu = $('undoMenu'), undoItem = $('undoItem'), redoItem = $('redoItem');
   var timer = null, held = false, shown = false;
-  function over(x, y) { var t = document.elementFromPoint(x, y); return !!(t && (t === item || item.contains(t))); }
-  function onMove(e) { if (shown) item.classList.toggle('hot', !item.disabled && over(e.clientX, e.clientY)); }
+  function itemAt(x, y) {
+    var t = document.elementFromPoint(x, y);
+    if (!t) return null;
+    if (undoItem.contains(t)) return undoItem;
+    if (redoItem.contains(t)) return redoItem;
+    return null;
+  }
+  function onMove(e) {
+    var h = shown ? itemAt(e.clientX, e.clientY) : null;
+    undoItem.classList.toggle('hot', h === undoItem && !undoItem.disabled);
+    redoItem.classList.toggle('hot', h === redoItem && !redoItem.disabled);
+  }
   function onUp(e) {
     window.removeEventListener('pointermove', onMove);
     window.removeEventListener('pointerup', onUp);
-    var hit = shown && !item.disabled && over(e.clientX, e.clientY);
+    var h = shown ? itemAt(e.clientX, e.clientY) : null;
     shown = false;
     menu.hidden = true;
-    item.classList.remove('hot');
-    if (hit) redo();
+    undoItem.classList.remove('hot');
+    redoItem.classList.remove('hot');
+    if (h === undoItem && !undoItem.disabled) undo();
+    else if (h === redoItem && !redoItem.disabled) redo();
   }
   function show() {
     held = true;
-    item.disabled = !redos.length;
-    item.textContent = redos.length ? 'Redo' : 'Nothing to redo';
+    undoItem.disabled = !ops.length;
+    redoItem.disabled = !redos.length;
     menu.hidden = false;
     shown = true;
     window.addEventListener('pointermove', onMove);
@@ -405,7 +415,7 @@ fitLeftRail();
   });
   btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   btn.addEventListener('click', function () {
-    if (held) { held = false; return; }   // the hold already did its work
+    if (held) { held = false; return; }   // the hold already opened the panel
     undo();
   });
 })();

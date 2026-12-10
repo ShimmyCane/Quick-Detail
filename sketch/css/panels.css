@@ -43,7 +43,7 @@
   right: 0;
   top: 0;
   bottom: 0;
-  width: min(440px, 100%);
+  width: min(440px, 25vw);   /* never more than a quarter of the screen */
   overflow-y: auto;
   background: var(--panel);
   border-left: 1px solid var(--line);
@@ -268,7 +268,7 @@
 }
 
 @media (max-width: 480px) {
-  .panel { width: 100%; }
+  .panel { width: 100%; }   /* a phone is too narrow for a quarter-width panel: it takes the whole screen */
   .card { flex-basis: 180px; }
   .card .thumb { width: 168px; height: 110px; }
   .card .thumb canvas { width: 168px; height: auto; }

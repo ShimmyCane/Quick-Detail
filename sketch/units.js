@@ -70,21 +70,27 @@
     return sign + (feet ? feet + '\'-' + inText + '"' : inText + '"');
   };
 
-  // Graphic scale: whole increments only (1", 2", 3", 6", then feet). The bar's on-screen length is the real length
-  // it stands for at this zoom (zoom = screen pixels per sheet inch), so its right edge moves as you zoom.
-  SK.SCALE_BAR_STEPS = [1, 2, 3, 6, 12, 24, 48, 96, 192, 384, 768, 1536];   // inches: 1", 2", 3", 6", 12", then 2', 4', 8' …
-  // The bar's end label, with unit marks: inches as 12", feet as 8' (up to 12 inches in inches, then feet).
+  // Graphic scale: whole inches (and 1½"). The bar's on-screen length is the real length it stands for at this zoom
+  // (zoom = screen pixels per sheet inch), so its right edge moves as you zoom. The bar is kept between a third and
+  // half of the screen width. Each step is at most 1.5 times the one before, so one always fits that band.
+  SK.SCALE_BAR_STEPS = [1, 1.5, 2, 3, 4, 6, 8, 12, 18, 24, 36, 48, 72, 96, 144, 192, 288, 384, 576, 768, 1152, 1536];
+  SK.SCALE_BAR_BAND = [0.33, 0.5];
+  // The bar's end label: inches as 12" (1½" for the one step in between), then feet and inches as 1'-6" or 8'.
   SK.formatScaleLabel = function (inches) {
-    if (inches <= 12) return inches + '"';
-    return (inches / 12) + "'";
+    if (inches <= 12) return (inches === 1.5 ? '1½' : inches) + '"';
+    var feet = Math.floor(inches / 12), rem = inches % 12;
+    return feet + "'" + (rem ? '-' + rem + '"' : '');
   };
-  SK.scaleBarChoice = function (zoom, targetPx) {
+  // The step whose bar sits inside the band; if none does (extreme zoom), the one nearest the band's middle.
+  SK.scaleBarChoice = function (zoom, screenW) {
     if (!(zoom > 0)) return null;
+    var lo = screenW * SK.SCALE_BAR_BAND[0], hi = screenW * SK.SCALE_BAR_BAND[1], mid = Math.sqrt(lo * hi);
     var best = null;
     SK.SCALE_BAR_STEPS.forEach(function (inches) {
       var px = inches * zoom;
-      var d = Math.abs(Math.log(px / targetPx));
-      if (!best || d < best.d) best = { inches: inches, px: px, d: d };
+      var rank = px >= lo && px <= hi ? 0 : 1;
+      var d = Math.abs(Math.log(px / mid));
+      if (!best || rank < best.rank || (rank === best.rank && d < best.d)) best = { inches: inches, px: px, d: d, rank: rank };
     });
     return { inches: best.inches, px: best.px, label: SK.formatScaleLabel(best.inches) };
   };
@@ -117,7 +123,7 @@
   // real inches, so a square is factor real inches (at 3" = 1'-0", factor 4). Every fifth line is a major line, so the
   // major grid prints at 5" x 5" at any scale. It is painted on screen only and is left out of every export.
   SK.gridStep = function (factor) { return factor; };
-  SK.GRID_MAJOR = 5;
+  SK.GRID_MAJOR = 12;   // a major line every 12 inches: 12" x 12" squares on the sheet
 
   // Grid colours are shades of the background, never a hue of their own. "Percent white" is the brightest channel.
   // Minor lines sit 10 points away from the background and major lines 25 points away: darker on a light

@@ -195,8 +195,9 @@ function cardInfo(d) {
 // A library card: picture, title and one line that follows the sort. Hold to flip, tap for the popup, × to bin.
 function catalogueCard(d, fromCloud) {
   var a = acFor(d), col = libColors();
-  var pic = cardPicture(d.items, cardBounds(d.items, a), a, col);
-  SK.whenImages(visible(d.items)).then(function () {   // an image may load after the card is drawn
+  var lean = fromCloud && !d.itemsLoaded;   // a cloud list row: its picture is the stored preview, the drawing is read on open
+  var pic = lean && d.preview ? previewCanvas(d.preview) : cardPicture(d.items, cardBounds(d.items, a), a, col);
+  if (!lean) SK.whenImages(visible(d.items)).then(function () {   // an image may load after the card is drawn
     var again = cardPicture(d.items, cardBounds(d.items, a), a, col);
     if (!pic.parentNode || pic.parentNode.classList.contains('flipping')) return;
     pic.getContext('2d').drawImage(again, 0, 0);
@@ -208,6 +209,7 @@ function catalogueCard(d, fromCloud) {
     } } });
   var card = el('article', { class: 'lib-card' + (d.id === detail.id ? ' on' : ''), role: 'button', tabindex: '0' }, [
     del,
+    fromCloud ? null : uploadDot(d),
     pic,
     el('span', { class: 'flip-label' }),
     el('b', { text: d.name }),
@@ -216,10 +218,19 @@ function catalogueCard(d, fromCloud) {
   bindFlip(card, pic, d);   // hold to preview, as before
   card.addEventListener('click', function () {
     if (Date.now() < card._quietUntil) return;   // the click that follows a hold must not open the card
-    showDetailInfo(d, fromCloud);
+    openCard(d, fromCloud);
   });
-  card.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); showDetailInfo(d, fromCloud); } });
+  card.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); openCard(d, fromCloud); } });
   return card;
+}
+// A picture from a stored JPEG (a cloud list preview), drawn at the card size.
+function previewCanvas(url) {
+  var cv = document.createElement('canvas');
+  cv.width = 220; cv.height = 140;
+  var img = new Image();
+  img.onload = function () { cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); };
+  img.src = url;
+  return cv;
 }
 // A card for a detail in this browser.
 function libCard(d) { return catalogueCard(d, false); }
@@ -292,12 +303,14 @@ function bindFlip(card, pic, d) {
     label.textContent = frames[i].label;
   }
 
+  var flipAt = 0;   // when the flip-book started showing
   function start() {
     framesFor(d).then(function (fr) {
       if (!flipping) return;
       if (!fr.length) { flipping = false; return; }
       frames = fr;
       idx = 0;
+      flipAt = Date.now();
       saved = document.createElement('canvas');
       saved.width = pic.width;
       saved.height = pic.height;
@@ -311,6 +324,7 @@ function bindFlip(card, pic, d) {
   function stop() {
     clearTimeout(timer);
     clearInterval(tickId);
+    var wasFlipping = flipping;
     if (flipping && saved) {
       pic.getContext('2d').clearRect(0, 0, pic.width, pic.height);
       pic.getContext('2d').drawImage(saved, 0, 0);
@@ -318,7 +332,8 @@ function bindFlip(card, pic, d) {
     flipping = false;
     card.classList.remove('flipping');
     label.textContent = '';
-    card._quietUntil = Date.now() + 400;   // the click that follows a hold must not open the detail
+    // A hold that showed at least one flip frame swallows the click that follows it. A slower tap, short of a frame change, still opens the card.
+    if (wasFlipping && Date.now() - flipAt >= FRAME_MS) card._quietUntil = Date.now() + 400;
   }
 
   card.addEventListener('pointerdown', function (e) {

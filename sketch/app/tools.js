@@ -37,6 +37,7 @@ function toolMove(e, sp) {
       var before = it.pts[it.pts.length - 1];
       if (addPoint(ev) && before) drawPiece(it, before, it.pts[it.pts.length - 1]);
     });
+    showLineReadout(drawing && drawing.item);
     return;
   }
   if (draft) draftMove(w);
@@ -50,6 +51,7 @@ function toolUp(e, sp, a) {
   if (drawing) {
     var it = drawing.item;
     drawing = null;
+    $('lineReadout').hidden = true;
     var i = indexOf(detail.items, it.id);
     if (i >= 0) detail.items.splice(i, 1);
     if (!a.moved && performance.now() - a.t0 < TAP_MS) {
@@ -73,6 +75,23 @@ function startStroke(e, w) {
   detail.items.push(it);
   addPoint(e);
   drawPiece(it, it.pts[0], it.pts[0]);
+  showLineReadout(it);
+}
+
+// The readout beside the title block: the change across (X), up and down (Y) and the length, from where the line
+// starts to where it is now. Measured the same way as a dimension, so it reads like one.
+function showLineReadout(it) {
+  var box = $('lineReadout');
+  if (!it || it.pts.length < 2) { box.hidden = true; return; }
+  var a = it.pts[0], b = it.pts[it.pts.length - 1];
+  var dx = b[0] - a[0], dy = b[1] - a[1], roundTo = ac().roundTo;
+  box.innerHTML = '';
+  [['X', SK.formatLength(Math.abs(dx), roundTo)], ['Y', SK.formatLength(Math.abs(dy), roundTo)], ['Length', SK.formatLength(Math.hypot(dx, dy), roundTo)]]
+    .forEach(function (r) { box.appendChild(el('span', { class: 'lr-cell' }, [el('b', { text: r[0] }), ' ' + r[1]])); });
+  var t = $('title').getBoundingClientRect();
+  box.style.left = (t.right + 12) + 'px';
+  box.style.bottom = Math.max(8, window.innerHeight - t.bottom) + 'px';
+  box.hidden = false;
 }
 
 // Adds a pointer position to the stroke, skipping points closer than 1.5 px.
@@ -93,6 +112,7 @@ function abortStroke() {
   var i = indexOf(detail.items, drawing.item.id);
   if (i >= 0) detail.items.splice(i, 1);
   drawing = null;
+  $('lineReadout').hidden = true;
   redraw();
 }
 
@@ -156,7 +176,8 @@ function selectDown(e, sp, w) {
   var it = pickAt(w);
   if (it) {
     select(it.id);
-    startHandleDrag({ key: 'move' }, w);
+    if (group) startGroupDrag(w);   // a grouped item picks its whole group, which moves together
+    else startHandleDrag({ key: 'move' }, w);
     return;
   }
   if (sel || group) select(null);

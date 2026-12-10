@@ -5,6 +5,10 @@
 
   var SK = root.SK || {};
   SK.FONT = '"Helvetica Neue", Helvetica, Arial, sans-serif';
+  // How a pen stroke is drawn, set from Settings → Drawing. smooth: curve the line through its points.
+  // shape (when smooth): 'curves' = poly curves through the midpoints; 'lines' = one straight line, first to last point;
+  // 'polylines' = straight segments through the points. With smooth off, a stroke is always straight segments.
+  SK.strokeShape = { smooth: true, shape: 'curves' };
 
   var meter = document.createElement('canvas').getContext('2d');
   meter.font = '100px ' + SK.FONT;
@@ -33,8 +37,8 @@
     }));
   };
 
-  // Reference grid over the sheet, in screen space. A minor square is one printed inch and every fifth line is major,
-  // so the major grid prints at 5" x 5" whatever the scale. Colours are shades of the background (SK.gridShades).
+  // Reference grid over the sheet, in screen space. A minor square is one printed inch and every twelfth line is major,
+  // so the major grid prints at 12" x 12" whatever the scale. Colours are shades of the background (SK.gridShades).
   // When the minor squares are too close together on screen, only the major lines are drawn (and spaced wider still
   // if even they are too close). Screen only; exports never include the grid.
   SK.paintGrid = function (c, v, factor, w, h, ratio, bg) {
@@ -124,13 +128,18 @@
         c.beginPath();
         var s0 = SK.toScreen(v, p[0]);
         c.moveTo(s0[0], s0[1]);
+        var shape = SK.strokeShape.smooth ? SK.strokeShape.shape : 'polylines';
         if (p.length === 1) c.lineTo(s0[0] + 0.1, s0[1]);
-        for (var i = 1; i < p.length - 1; i++) {
-          var a = SK.toScreen(v, p[i]);
-          var m = SK.toScreen(v, [(p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2]);
-          c.quadraticCurveTo(a[0], a[1], m[0], m[1]);
+        else if (shape === 'lines') { var last = SK.toScreen(v, p[p.length - 1]); c.lineTo(last[0], last[1]); }
+        else if (shape === 'polylines') { for (var k = 1; k < p.length; k++) { var pk = SK.toScreen(v, p[k]); c.lineTo(pk[0], pk[1]); } }
+        else {
+          for (var i = 1; i < p.length - 1; i++) {
+            var a = SK.toScreen(v, p[i]);
+            var m = SK.toScreen(v, [(p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2]);
+            c.quadraticCurveTo(a[0], a[1], m[0], m[1]);
+          }
+          var e = SK.toScreen(v, p[p.length - 1]); c.lineTo(e[0], e[1]);
         }
-        if (p.length > 1) { var e = SK.toScreen(v, p[p.length - 1]); c.lineTo(e[0], e[1]); }
         c.stroke();
         return;
       }

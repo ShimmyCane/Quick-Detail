@@ -18,14 +18,38 @@ The drawings and images are credited to their sources and are not licensed for r
 - **Elevation: 0.48 ft per rendering pixel.** The 185 ft arch span is matched to the canopy opening in the rendering, and the 115 ft roof is checked against the lobe top. Perspective is not corrected. About +/-10%.
 - **Working scale in the file:** `1/16"=1'-0"`, with coordinates in feet x 12 as in the other Quick Detail site specs. The sheet is drawn in real size; the app's scale does the reduction.
 
+## How each element was traced
+
+Measured from the pixels (scripts run on the source images; the data is in `trace-plan.json` and `trace-elevation.json`):
+
+- **Park strip, x 158 to 321, y 61 to 1146** (colour profile across the park edges).
+- **Vermont Ave (x 136 to 158), Bill Robertson Ln (x 321 to 341), Exposition Blvd (y 14 to 60), MLK Jr Blvd (y 1146 to 1199)**: road bands from the same profiles.
+- **Pond**: the blue-green mask, as a polygon.
+- **Soccer field**: the green mask, as a polygon. This is the green block around the pitch, not the pitch lines alone.
+- **Upper lobe**: the outline of the black ink, as a polygon (52 points).
+- **Lower lobe**: an ellipse fitted to the ink in its band, centred at (252, 534).
+- **Oculus**: the white disc in the neck, centred at (248, 477).
+- **Street elevation top edge, x 450 to 1280**: the building against the dark sky, column by column, with a running median to remove the palm and roof-tree spikes.
+- **Canopy arch, x 900 to 1266**: the dark opening under the body, column by column (the people and trees inside the arch were too noisy for x 910 to 1000, so those points are interpolated).
+
+Estimated by eye (flagged in the data files):
+
+- The right-hand top edge in shadow, past x 1280.
+- The underside of the body, left of the arch (the nose) and right of the arch.
+- The arch feet at grade.
+
+Not traced: the walks and paths, the tree rows, the dashed site block, the grey landform mound, the neck between the lobes and any garage. The earlier hand-placed walks, garage and amphitheatre have been removed, because they were not in the source.
+
+Checked by drawing the measured geometry over the source images (not by eye): the plan overlay and the elevation overlay both sit on the drawn features.
+
 ## What is drawn
 
 | Spec | Content |
 |---|---|
-| `increment-01-park-and-streets.json` | Park strip (about 380 x 2,550 ft), ten street bands |
-| `increment-02-buildings-plaza-and-field.json` | Two lobes and the neck, central plaza and oculus, pond, field, amphitheatre, dashed site block |
-| `increment-03-walks-garage-and-notes.json` | Walks (approximated), garage zone, open conflicts noted on the sheet |
-| `elevation-01-west-massing.json` | Street elevation: the form traced from rendering 1, canopy opening, grade |
+| `increment-01-park-and-streets.json` | Park strip and the four road bands |
+| `increment-02-buildings-plaza-and-field.json` | Pond, field, upper and lower lobes, oculus |
+| `increment-03-not-traced-and-conflicts.json` | As increment 2, with the list of what was not traced and the open conflicts |
+| `elevation-01-west-massing.json` | Street elevation: skyline, body underside, canopy opening, grade |
 | `elevation-02-west-roof-and-trees.json` | As elevation 1, with roof trees and height marks (grade, L1 to L4, roof at 115 ft) |
 
 Every spec is tagged `AI` and `draft` and has `ai_inferred: true`.
@@ -33,10 +57,10 @@ Every spec is tagged `AI` and `draft` and has `ai_inferred: true`.
 ## Assumptions (numbered, weakest first)
 
 1. The street elevation shows a side that is not confirmed. The rendering does not say whether it faces west or east, so the sheet calls it a street elevation.
-2. Storey lines at 23 ft are assumed. The rendering shows no floors.
-3. The walks are approximated polylines. The curves in the 2017 plan were not traced exactly.
-4. The soccer field is the relocated Soboroff field. This is inferred from its position and the 2018 relocation (item 6 of the sources in the research folder), not confirmed.
-5. The garage zone is drawn from the 2025 blog's description (three storeys under the south garden). Its capacity is unconfirmed.
+2. The right end of the roof is clamped at 120 ft, because the rendering shows it rising only because it is nearer the camera. The rendering also runs past its right edge, so the elevation is open there.
+3. Storey lines at 23 ft are assumed. The rendering shows no floors.
+4. The soccer field is the relocated Soboroff field. This is inferred from its position and the 2018 relocation, not confirmed.
+5. The scale on the plan comes from the soccer pitch markings. The elevation scale comes from the 185 ft arch span (measured at about 176 ft here) and the 115 ft roof.
 
 ## Open conflicts (kept on the sheet, not hidden)
 
@@ -47,6 +71,8 @@ Every spec is tagged `AI` and `draft` and has `ai_inferred: true`.
 - **Park area:** the 160 ac figure covers all of Exposition Park, so it is not a check on the strip.
 
 ## Not done
+
+- The walks, tree rows, the dashed site block and the neck are not traced (see above). They need a higher-resolution source or the planning case drawings.
 
 - The Quick Detail viewer export and the lane tree (the CAAM and Rand Hall pattern). These drawings are specs only.
 - A render review in the app. The specs were checked for geometry and finite values, and the geometry was checked on a plain drawing. Note placement has not been checked in the app, and some callouts may overlap.

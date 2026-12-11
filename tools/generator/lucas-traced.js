@@ -5,7 +5,7 @@
 // Writes (docs/examples/lucas-traced/):
 //   increment-01-park-and-streets.json          site: park strip and streets, traced from the 2017 site plan
 //   increment-02-buildings-plaza-and-field.json  site, cumulative: lobes, neck, plaza, oculus, pond, field, amphitheatre
-//   increment-03-walks-garage-and-notes.json     site, cumulative: walks, garage zone, open conflicts
+//   increment-03-not-traced-and-conflicts.json     site, cumulative: walks, garage zone, open conflicts
 //   elevation-01-west-massing.json              street elevation, from rendering 1: silhouette and canopy
 //   elevation-02-west-roof-and-trees.json       as elevation-01, with roof trees and height marks
 //
@@ -25,38 +25,17 @@ const SCALE = '1/16"=1\'-0"';
 const K_PLAN = 2.3;                     // feet per plan px
 const K_ELEV = 0.48;                    // feet per rendering px
 
-// ---- plan geometry, in plan pixels (481 x 1200, north up). From the V3 tracing. ----
-const PARK = [162, 62, 320, 1140];
-const SITE = [165, 285, 305, 685];      // dashed block, hand-drawn
-const UPPER_LOBE = [251, 407, 38, 53];  // cx, cy, rx, ry
-const LOWER_LOBE = [252, 532, 37, 30];
-const NECK = [232, 455, 272, 505];
-const OCULUS = [248, 479, 9];
-const POND = [220, 262, 30, 21];
-const PLAZA = [232, 458, 268, 500];
-const FIELD = [170, 960, 300, 1135];
-const AMPHI = [200, 580, 300, 680];
-const GARAGE = [200, 510, 292, 690];
-const ROADS = {
-  'EXPOSITION BLVD': [40, 22, 440, 60],
-  'VERMONT AVE': [137, 60, 162, 1150],
-  'BILL ROBERTSON LN': [320, 60, 340, 1150],
-  '38TH ST': [40, 245, 162, 260],
-  '39TH ST': [40, 448, 162, 462],
-  'EXPOSITION PARK DR': [340, 452, 440, 470],
-  '39TH PL': [40, 650, 162, 668],
-  'LEIGHTON AVE': [40, 790, 162, 808],
-  'BROWNING BLVD': [40, 955, 162, 975],
-  'MLK JR BLVD': [162, 1140, 340, 1165]
-};
-// Walks: approximated polylines in plan px (not the exact curves).
-const WALKS = [
-  [[180, 300], [190, 420], [182, 560], [186, 700], [186, 1100]],
-  [[206, 600], [250, 580], [296, 600]],
-  [[222, 632], [256, 656], [286, 628]],
-  [[214, 652], [252, 684], [290, 652]],
-  [[266, 800], [292, 884]]
-];
+// ---- plan geometry, in plan pixels (481 x 1200, north up), measured from the 2017 plan ----
+// See docs/lucas-traced/trace-plan.json: colour profiles for roads and park edges, OpenCV contours for the pond,
+// field and upper lobe, an ellipse fit for the lower lobe, and the oculus from the white disc.
+const TRACE = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'docs', 'lucas-traced', 'trace-plan.json'), 'utf8'));
+const PARK = TRACE.park;                // x0, y0, x1, y1
+const ROADS = TRACE.roads;              // name -> x0, y0, x1, y1
+const POND = TRACE.pond;                // polygon
+const FIELD = TRACE.field;              // polygon
+const UPPER_LOBE = TRACE.upper_lobe;    // polygon
+const LOWER_LOBE = TRACE.lower_lobe;    // polygon (ellipse fit)
+const OCULUS = TRACE.oculus;            // cx, cy, r
 
 // Column positions for callouts (plan px): left boxes end before the drawing, right boxes start after it.
 const LEFT_X = -215, RIGHT_X = 470;
@@ -101,58 +80,62 @@ const header = (name, tags, n, text) => ({
   draft_note: 'Draft: traced by eye from published drawings and a rendering. Not surveyed. Scale from the soccer pitch (plan) and from the 185 ft arch and 115 ft roof (elevation). Conflicts in docs/lucas-traced/README.md.'
 });
 
-// ---- increment 1: park and streets ----
+// Polygon helper (plan px, closed).
+const polyPx = (pts, weight, pen) => ({ kind: 'line', pts: pts.concat([pts[0]]).map(p => P(p[0], p[1])), weight, pen });
+
+// ---- increment 1: park and streets, measured edges ----
 const inc1 = () => {
   const items = [];
   items.push(rectPx(PARK, 'w2', 'green'));
   Object.keys(ROADS).forEach(k => items.push(rectPx(ROADS[k], 'w1', 'grey')));
   items.push(L(['EXPOSITION BLVD', 'north edge of the park'], 0, [[240, 40]]));
-  items.push(L(['VERMONT AVE', 'west edge of the park', 'Vermont and the park walk'], 300, [[150, 400]]));
-  items.push(R(['BILL ROBERTSON LN', 'east edge of the park'], 300, [[330, 400]]));
-  items.push(L(['PARK STRIP', 'about 380 ft by 2,550 ft', '(scale B)', 'The 160 ac park figure covers all of Exposition Park, so it is not checked here'], 720, [[200, 800]], 'green'));
+  items.push(L(['VERMONT AVE', 'west edge of the park'], 300, [[148, 400]]));
+  items.push(R(['BILL ROBERTSON LN', 'east edge of the park'], 300, [[331, 400]]));
+  items.push(L(['PARK STRIP', 'measured edges:', 'x 158 to 321, y 61 to 1146', 'about 375 ft by 2,500 ft at scale B'], 720, [[200, 800]], 'green'));
+  items.push(L(['MLK JR BLVD', 'south edge'], 1080, [[240, 1172]]));
   return items;
 };
 
-// ---- increment 2: buildings, plaza, field, pond, amphitheatre (cumulative) ----
+// ---- increment 2: buildings, pond, field (cumulative) ----
 const inc2 = () => {
   const items = inc1();
-  items.push(rectPx(SITE, 'w1', 'grey'));
-  items.push(ellPx(UPPER_LOBE, 'w3', 'ink'));
-  items.push(ellPx(LOWER_LOBE, 'w3', 'ink'));
-  items.push(rectPx(NECK, 'w2', 'ink'));
-  items.push(rectPx(PLAZA, 'w1', 'blue'));
+  items.push(polyPx(POND, 'w1', 'blue'));
+  items.push(polyPx(FIELD, 'w2', 'green'));
+  items.push(polyPx(UPPER_LOBE, 'w3', 'ink'));
+  items.push(polyPx(LOWER_LOBE, 'w3', 'ink'));
   items.push(circPx(OCULUS, 'w2', 'ink'));
-  items.push(ellPx(POND, 'w1', 'blue'));
-  items.push(rectPx(FIELD, 'w2', 'green'));
-  items.push(rectPx(AMPHI, 'w1', 'grey'));
-  items.push(L(['POND', 'at the north hill'], 150, [[196, 262]], 'blue'));
-  items.push(R(['MUSEUM', 'two lobes and the neck', 'traced from the 2017 plan', 'about 60,000 sf per level at this scale'], 170, [[288, 400], [280, 528]]));
-  items.push(R(['CENTRAL PLAZA', 'and oculus', 'about 185 ft span (press)'], 430, [[262, 466]], 'blue'));
-  items.push(R(['DASHED SITE BLOCK', 'hand-drawn: about 7 ac at this scale', 'published: 11 ac'], 560, [[305, 520]], 'grey'));
-  items.push(R(['AMPHITHEATRE', 'seating (approx.)'], 730, [[300, 640]], 'grey'));
-  items.push(R(['SOCCER FIELD', '105 x 68 m markings', 'used for the scale'], 900, [[300, 1000]], 'green'));
+  items.push(L(['POND', 'north hill, outline from the plan'], 150, [[220, 262]], 'blue'));
+  items.push(R(['MUSEUM, UPPER LOBE', 'traced outline', 'about 195 ft wide at scale B'], 150, [[288, 400]]));
+  items.push(R(['MUSEUM, LOWER LOBE', 'round lobby, fitted ellipse'], 330, [[283, 534]]));
+  items.push(R(['OCULUS', 'central opening in the neck'], 480, [[256, 477]], 'blue'));
+  items.push(R(['SOCCER FIELD', 'pitch markings used for the scale', 'outline from the plan'], 640, [[300, 1000]], 'green'));
   return items;
 };
 
-// ---- increment 3: walks, garage zone, open conflicts (cumulative) ----
+// ---- increment 3: what is not traced, and the conflicts that stay open (cumulative) ----
 const inc3 = () => {
   const items = inc2();
-  WALKS.forEach(w => items.push(linePx(w, 'w1', 'ink')));
-  items.push(rectPx(GARAGE, 'w1', 'grey'));
-  items.push(L(['WALKS', 'approximate, not the exact curves'], 440, [[186, 740]]));
-  items.push(L(['GARAGE ZONE', 'under the south garden', 'three levels (2025 blog)', 'capacity unconfirmed'], 560, [[200, 600]], 'grey'));
-  items.push(R(['OPEN CONFLICTS', 'site area: 7 ac vs 11 ac', 'trees: 200 vs 300', 'garage: 2,425 spaces (2018, unconfirmed)', 'soccer field: identity inferred'], 1080, [[300, 1120]], 'red'));
+  items.push(L(['NOT TRACED', 'walks and paths (curves in the plan)', 'trees and tree rows', 'dashed site block (hand-drawn)', 'landform mound and grey mass', 'garage (not on this plan)'], 500, [[190, 600]], 'grey'));
+  items.push(R(['OPEN CONFLICTS', 'site block: 7 ac drawn vs 11 ac published', 'trees: 200 vs 300 (sources differ)', 'garage: 2,425 spaces (2018), unconfirmed', 'soccer field: identity inferred from position'], 1000, [[300, 1120]], 'red'));
   return items;
 };
 
-// ---- elevation: rendering 1, traced by eye (rendering px). Elevation frame in real inches, y down on screen. ----
-const E_X0 = 440, E_GROUND = 430, E_ROOF_Y = 178;
+// ---- elevation: rendering 1 (1580 x 620 px). Elevation frame in real inches, y down on screen. ----
+// docs/lucas-traced/trace-elevation.json: the top edge and the canopy arch are measured from the pixels; the nose
+// underside, the right-hand underside and the right-hand top edge are estimates (flagged in that file).
+const ELEV = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'docs', 'lucas-traced', 'trace-elevation.json'), 'utf8'));
+const E_X0 = 440, E_GROUND = 430, E_ROOF_Y = 180;      // roof clamped at 120 ft (the right end is nearer the camera)
 const E = (x, y) => { const fx = (x - E_X0) * K_ELEV, fy = (E_GROUND - y) * K_ELEV; return [FT(fx), -FT(fy)]; };
-const TOP = [[450, 330], [480, 305], [520, 290], [600, 268], [700, 255], [800, 245], [900, 235], [1000, 218], [1060, 200], [1110, 182],
-  [1200, E_ROOF_Y], [1300, E_ROOF_Y], [1400, E_ROOF_Y], [1500, E_ROOF_Y], [1580, E_ROOF_Y]];
-const UNDER = [[1580, 300], [1450, 330], [1330, 345], [1250, 388], [1180, 362], [1100, 338], [1020, 350], [950, 372], [880, 395],
-  [800, 385], [700, 380], [600, 386], [530, 370], [470, 352]];
-const ARCH = [[880, 430], [900, 395], [960, 360], [1065, 338], [1170, 360], [1230, 395], [1250, 430]];
+const clampRoof = (p) => [p[0], Math.max(p[1], E_ROOF_Y)];
+// A running median over the measured top edge removes the spikes where palms and roof trees break the skyline.
+const medianY = (pts, k) => pts.map((p, i) => {
+  const ys = []; for (let j = Math.max(0, i - k); j <= Math.min(pts.length - 1, i + k); j++) ys.push(pts[j][1]);
+  ys.sort((a, b) => a - b); return [p[0], ys[Math.floor(ys.length / 2)]];
+});
+const TOP = [[440, 293]].concat(medianY(ELEV.top_edge_measured, 2)).concat(ELEV.top_edge_estimated_right).map(clampRoof);
+const UNDER_LEFT = ELEV.underside_left_estimated;      // nose to the left arch foot
+const ARCH = ELEV.arch_measured_and_estimated;         // left foot to right foot, along the arch crown
+const UNDER_RIGHT = ELEV.underside_right_estimated;    // right foot to the right end
 const ROOF_TREES = [[1010, 185, 14], [1050, 175, 16], [1095, 178, 13], [1290, 172, 10], [1350, 168, 9]];
 const PALMS = [[500, 300], [552, 230], [575, 250], [1440, 300], [1500, 280]];
 
@@ -168,16 +151,18 @@ const ER = (lines, h, tips, pen) => callout(lines, [FT(600), -FT(h)], tips.map(t
 const elevBase = () => {
   const items = [];
   items.push({ kind: 'line', pts: [[FT(-260), 0], [FT(640), 0]], weight: 'w3', pen: 'ink' });   // grade
-  items.push(elevPoly(TOP.concat(UNDER), 'w3', 'ink'));
-  items.push(elevPoly(ARCH, 'w2', 'grey'));
+  // Open lines: the building runs past the right edge of the rendering, so the outline is not closed there.
+  items.push(elevPoly(TOP, 'w3', 'ink'));
+  items.push(elevPoly(UNDER_RIGHT.slice().reverse().concat(ARCH.slice().reverse()).concat(UNDER_LEFT.slice().reverse()), 'w3', 'ink'));
+  items.push(elevPoly(ARCH.concat([[ARCH[ARCH.length - 1][0], E_GROUND], [ARCH[0][0], E_GROUND]]), 'w1', 'grey'));   // canopy opening, closed to grade
   PALMS.forEach(([bx, ty]) => items.push({ kind: 'line', pts: [E(bx, E_GROUND), E(bx, ty)], weight: 'w1', pen: 'grey' }));
   return items;
 };
 const elevNotes = (items) => {
-  items.push(EL(['STREET ELEVATION', 'West side not confirmed.', 'Traced by eye from rendering 1.', 'Perspective not corrected. About +/-10%.'], -40, [[470, 330]]));
-  items.push(ER(['CANOPY OPENING', 'arch span about 185 ft (press)', 'matched to the rendering'], 62, [[1065, 320]], 'blue'));
+  items.push(EL(['STREET ELEVATION', 'West side not confirmed.', 'Top edge and arch measured from rendering 1.', 'Nose and right underside estimated.', 'Perspective not corrected. About +/-10%.'], -40, [[452, 322]]));
+  items.push(ER(['CANOPY OPENING', 'arch span about 185 ft (press)', 'measured from the rendering'], 62, [[1150, 347]], 'blue'));
   items.push(ER(['ROOF about 115 ft', 'right end clamped to roof height', '(nearer the camera in the rendering)'], 165, [[1200, 178]]));
-  items.push(ER(['STOREYS 23 ft', 'assumed: the rendering shows no floors'], 22, [[330, 350]], 'grey'));
+  items.push(ER(['STOREYS 23 ft', 'assumed: the rendering shows no floors'], 22, [[700, 300]], 'grey'));
   return items;
 };
 
@@ -197,7 +182,7 @@ const elevation2 = () => {
 const SPECS = [
   ['increment-01-park-and-streets.json', header('park and streets', ['site'], 1), inc1],
   ['increment-02-buildings-plaza-and-field.json', header('buildings, plaza and field', ['site'], 2), inc2],
-  ['increment-03-walks-garage-and-notes.json', header('walks, garage and open conflicts', ['site'], 3), inc3],
+  ['increment-03-not-traced-and-conflicts.json', header('walks, garage and open conflicts', ['site'], 3), inc3],
   ['elevation-01-west-massing.json', header('street elevation, first pass', ['elevation'], 1, ELEV_TEXT), elevation1],
   ['elevation-02-west-roof-and-trees.json', header('street elevation, roof and trees', ['elevation'], 2, ELEV_TEXT), elevation2]
 ];

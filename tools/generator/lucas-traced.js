@@ -6,6 +6,7 @@
 //   increment-01-park-and-streets.json          site: park strip and streets, traced from the 2017 site plan
 //   increment-02-buildings-plaza-and-field.json  site, cumulative: lobes, oculus, pond, field
 //   increment-03-not-traced-and-conflicts.json   site, cumulative: amphitheatre arcs, dashed site block, white walks, not-traced list, open conflicts
+//   increment-04-floors-beside-site.json         as increment 3, with the five floor outlines in a row to the east
 //   elevation-01-west-massing.json              street elevation, from rendering 1: silhouette and canopy
 //   elevation-02-west-roof-and-trees.json       as elevation-01, with roof trees and height marks
 //
@@ -186,11 +187,43 @@ const elevation2 = () => {
   return items;
 };
 
+// ---- floors: outlines from the 2017 floor plans, laid out in a row east of the site ----
+// docs/lucas-traced/trace-floors.json: polygons in each rotated plan's pixels, with the scale for each floor from
+// its printed dimensions. The 1st floor's scale is not verified (its dimensions are not legible).
+const FLOORS = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'docs', 'lucas-traced', 'trace-floors.json'), 'utf8')).floors;
+const FLOOR_ORDER = ['1', '2', '3', '4', '5'];
+const FLOOR_X_FT = { '1': 1500, '2': 1760, '3': 2020, '4': 2280, '5': 2640 };   // left edge of each column, feet
+const FLOOR_TOP_FT = 0;
+const GAP_FT = 90;                                                             // between stacked outlines in a column
+
+// Place each floor's polygons in a column, stacked. Returns line items and the callout anchors.
+const floorItems = () => {
+  const items = [];
+  FLOOR_ORDER.forEach(k => {
+    const f = FLOORS[k];
+    let yCursor = FLOOR_TOP_FT;
+    const xBase = FLOOR_X_FT[k];
+    const anchors = [];
+    f.polys.forEach((poly, idx) => {
+      const minx = Math.min(...poly.map(p => p[0])), miny = Math.min(...poly.map(p => p[1]));
+      const maxy = Math.max(...poly.map(p => p[1]));
+      const pts = poly.map(p => [FT(xBase + (p[0] - minx) * f.scale_ft_per_px), FT(yCursor + (p[1] - miny) * f.scale_ft_per_px)]);
+      items.push({ kind: 'line', pts: pts.concat([pts[0]]), weight: 'w2', pen: k === '1' ? 'grey' : 'ink' });
+      anchors.push({ x: FT(xBase + (poly[0][0] - minx) * f.scale_ft_per_px), y: FT(yCursor + (poly[0][1] - miny) * f.scale_ft_per_px) });
+      yCursor += (maxy - miny) * f.scale_ft_per_px + GAP_FT;
+    });
+    const scaleNote = f.scale_ft_per_px === 0.69 && k === '1' ? 'SCALE NOT VERIFIED' : 'scale from printed dims';
+    items.push(callout([f.name, f.level, scaleNote], [FT(xBase), FT(-150)], [[FT(xBase + 10), FT(-30)]], k === '1' ? 'grey' : 'blue', FT(190)));
+  });
+  return items;
+};
+
 // ---- write ----
 const SPECS = [
   ['increment-01-park-and-streets.json', header('park and streets', ['site'], 1), inc1],
   ['increment-02-buildings-plaza-and-field.json', header('buildings, plaza and field', ['site'], 2), inc2],
   ['increment-03-not-traced-and-conflicts.json', header('amphitheatre, dashed block, not traced and open conflicts', ['site'], 3), inc3],
+  ['increment-04-floors-beside-site.json', header('floors beside the site', ['site', 'floors'], 4), () => inc3().concat(floorItems())],
   ['elevation-01-west-massing.json', header('street elevation, first pass', ['elevation'], 1, ELEV_TEXT), elevation1],
   ['elevation-02-west-roof-and-trees.json', header('street elevation, roof and trees', ['elevation'], 2, ELEV_TEXT), elevation2]
 ];

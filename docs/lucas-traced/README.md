@@ -42,6 +42,28 @@ Not traced: the walks and paths, the tree rows, the dashed site block, the grey 
 
 Checked by drawing the measured geometry over the source images (not by eye): the plan overlay and the elevation overlay both sit on the drawn features.
 
+## Floor plans (added)
+
+The five 2017 floor plans are in the research folder (`images/plans/`). The blog post captions them as the 1st to 5th floor (`Lucas-plan-3d-2017.jpg` is the 3rd floor). Their printed dimensions are the scale: each floor is calibrated against its own dimension lines, and the traced outlines are checked against the printed dimensions below.
+
+| Floor | Level label | Scale (ft per px) | Traced outline vs printed dimension |
+|---|---|---|---|
+| 1st | ground (label not read) | 0.69, **not verified** | no legible dimensions |
+| 2nd | +15'-0" (Education) | 0.576 | pod 165.9 x 223.5 ft vs 165'-8" x 225'-1"; egg 123 ft tall vs 126'-6" |
+| 3rd | +30'-0" (Library) | 0.695 | pod 165.4 x 218.2 ft vs 165'-11" x 218'-5"; library 155.7 x 144.6 ft vs 156'-5" x 145'-4" |
+| 4th | +49'-0" (Gallery) | 0.689 | bean 225.3 x 659.4 ft vs 224'-10" x 664'-3" |
+| 5th | +71'-6" (Event Space) | 0.71 | restaurant 328 ft tall vs 323'; exhibition 120.7 ft vs 117'-5" |
+
+How they were traced: each plan was rotated 90 degrees (the blog says north is at the right on these plans), the printed dimension lines were removed, and the outer wall outline was taken as the largest remaining contour. Only the outer envelope is traced. Interior walls, rooms and stairs are not.
+
+Known gaps:
+- The 1st floor's dimensions are not legible at source resolution, so its scale is a placeholder and the sheet says so.
+- The 2nd floor's egg and pod disagree with each other by about 4 %, so one scale was chosen between them.
+- The 1st-floor archive block is traced from thinner lines and may be incomplete.
+- The floor levels come from labels on the plans (+15, +30, +49, +71.5 ft). The site ground level has not been established from the sources.
+
+Layout: the floors are placed in a row east of the site in increment 4 (`increment-04-floors-beside-site.json`). This is a layout for comparison, not their true position on the site.
+
 ## What is drawn
 
 | Spec | Content |
@@ -50,6 +72,7 @@ Checked by drawing the measured geometry over the source images (not by eye): th
 | `increment-02-buildings-plaza-and-field.json` | Pond, field, upper and lower lobes, oculus |
 | `increment-03-not-traced-and-conflicts.json` | As increment 2, with the list of what was not traced and the open conflicts |
 | `elevation-01-west-massing.json` | Street elevation: skyline, body underside, canopy opening, grade |
+| `increment-04-floors-beside-site.json` | As increment 3, with the five floor outlines in a row east of the site |
 | `elevation-02-west-roof-and-trees.json` | As elevation 1, with roof trees and height marks (grade, L1 to L4, roof at 115 ft) |
 
 Every spec is tagged `AI` and `draft` and has `ai_inferred: true`.

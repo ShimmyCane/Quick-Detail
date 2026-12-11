@@ -218,12 +218,39 @@ const floorItems = () => {
   return items;
 };
 
+// ---- floor linework: every traced line on the five plans, placed in the same columns ----
+// docs/lucas-traced/trace-floor-linework.json: polylines in each rotated plan's pixels, classed by length.
+// Line weights: envelope w3, wall w2, detail w1. Same scale and column origin as the floor outlines.
+const LINEWORK = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'docs', 'lucas-traced', 'trace-floor-linework.json'), 'utf8')).floors;
+const CLASS_WEIGHT = { envelope: 'w3', wall: 'w2', detail: 'w1' };
+const floorLinework = () => {
+  const items = [];
+  FLOOR_ORDER.forEach(k => {
+    const f = FLOORS[k];
+    const lines = LINEWORK[k].lines;
+    if (!lines.length) return;
+    const allPts = lines.flatMap(l => l.pts);
+    const minx = Math.min(...allPts.map(q => q[0])), miny = Math.min(...allPts.map(q => q[1]));
+    lines.forEach(l => {
+      const pts = l.pts.map(q => [FT(FLOOR_X_FT[k] + (q[0] - minx) * f.scale_ft_per_px), FT(FLOOR_TOP_FT + (q[1] - miny) * f.scale_ft_per_px)]);
+      items.push({ kind: 'line', pts, weight: CLASS_WEIGHT[l.cls], pen: k === '1' ? 'grey' : 'ink' });
+    });
+  });
+  return items;
+};
+const floorLabels = () => FLOOR_ORDER.map(k => {
+  const f = FLOORS[k];
+  const scaleNote = k === '1' ? 'SCALE NOT VERIFIED' : 'scale from printed dims';
+  return callout([f.name, f.level, scaleNote], [FT(FLOOR_X_FT[k]), FT(-150)], [[FT(FLOOR_X_FT[k] + 10), FT(-30)]], k === '1' ? 'grey' : 'blue', FT(190));
+});
+
 // ---- write ----
 const SPECS = [
   ['increment-01-park-and-streets.json', header('park and streets', ['site'], 1), inc1],
   ['increment-02-buildings-plaza-and-field.json', header('buildings, plaza and field', ['site'], 2), inc2],
   ['increment-03-not-traced-and-conflicts.json', header('amphitheatre, dashed block, not traced and open conflicts', ['site'], 3), inc3],
   ['increment-04-floors-beside-site.json', header('floors beside the site', ['site', 'floors'], 4), () => inc3().concat(floorItems())],
+  ['increment-05-floors-full-linework.json', header('floors, all linework', ['site', 'floors', 'linework'], 5), () => inc3().concat(floorLinework(), floorLabels())],
   ['elevation-01-west-massing.json', header('street elevation, first pass', ['elevation'], 1, ELEV_TEXT), elevation1],
   ['elevation-02-west-roof-and-trees.json', header('street elevation, roof and trees', ['elevation'], 2, ELEV_TEXT), elevation2]
 ];

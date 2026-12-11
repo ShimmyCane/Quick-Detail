@@ -1,0 +1,284 @@
+{
+ "name": "LA Lucas Museum, traced draft, park and streets (AI draft)",
+ "scale": "1/16\"=1'-0\"",
+ "ai_inferred": true,
+ "tags": [
+  "AI",
+  "draft",
+  "Lucas Museum",
+  "Exposition Park",
+  "traced",
+  "increment 1",
+  "site"
+ ],
+ "text_scale": {
+  "title": 14,
+  "note": 10,
+  "small": 8,
+  "dim": 8
+ },
+ "draft_note": "Draft: measured from pixels of published drawings and a rendering. Not surveyed. Scale from the soccer pitch (plan) and from the 185 ft arch and 115 ft roof (elevation). Conflicts in docs/lucas-traced/README.md.",
+ "items": [
+  {
+   "kind": "note",
+   "text": "LUCAS MUSEUM, EXPOSITION PARK\nTRACED DRAFT: VERIFY BEFORE USE",
+   "at": [
+    -5933.999999999999,
+    -2208
+   ],
+   "width": 2600,
+   "tip": [
+    -5933.999999999999,
+    -1104
+   ],
+   "tips": [
+    [
+     -5933.999999999999,
+     -1104
+    ]
+   ],
+   "arrow": "filled",
+   "pen": "ink"
+  },
+  {
+   "kind": "line",
+   "pts": [
+    [
+     4360.799999999999,
+     1683.6
+    ],
+    [
+     8859.599999999999,
+     1683.6
+    ],
+    [
+     8859.599999999999,
+     31629.6
+    ],
+    [
+     4360.799999999999,
+     31629.6
+    ],
+    [
+     4360.799999999999,
+     1683.6
+    ]
+   ],
+   "weight": "w2",
+   "pen": "green"
+  },
+  {
+   "kind": "line",
+   "pts": [
+    [
+     0,
+     386.4
+    ],
+    [
+     13275.599999999999,
+     386.4
+    ],
+    [
+     13275.599999999999,
+     1656
+    ],
+    [
+     0,
+     1656
+    ],
+    [
+     0,
+     386.4
+    ]
+   ],
+   "weight": "w1",
+   "pen": "grey"
+  },
+  {
+   "kind": "line",
+   "pts": [
+    [
+     3753.5999999999995,
+     386.4
+    ],
+    [
+     4360.799999999999,
+     386.4
+    ],
+    [
+     4360.799999999999,
+     33092.399999999994
+    ],
+    [
+     3753.5999999999995,
+     33092.399999999994
+    ],
+    [
+     3753.5999999999995,
+     386.4
+    ]
+   ],
+   "weight": "w1",
+   "pen": "grey"
+  },
+  {
+   "kind": "line",
+   "pts": [
+    [
+     8859.599999999999,
+     386.4
+    ],
+    [
+     9411.599999999999,
+     386.4
+    ],
+    [
+     9411.599999999999,
+     33092.399999999994
+    ],
+    [
+     8859.599999999999,
+     33092.399999999994
+    ],
+    [
+     8859.599999999999,
+     386.4
+    ]
+   ],
+   "weight": "w1",
+   "pen": "grey"
+  },
+  {
+   "kind": "line",
+   "pts": [
+    [
+     3753.5999999999995,
+     31629.6
+    ],
+    [
+     9411.599999999999,
+     31629.6
+    ],
+    [
+     9411.599999999999,
+     33092.399999999994
+    ],
+    [
+     3753.5999999999995,
+     33092.399999999994
+    ],
+    [
+     3753.5999999999995,
+     31629.6
+    ]
+   ],
+   "weight": "w1",
+   "pen": "grey"
+  },
+  {
+   "kind": "note",
+   "text": "EXPOSITION BLVD\nnorth edge of the park",
+   "at": [
+    -5933.999999999999,
+    0
+   ],
+   "width": 2600,
+   "tips": [
+    [
+     6624,
+     1104
+    ]
+   ],
+   "tip": [
+    6624,
+    1104
+   ],
+   "arrow": "filled",
+   "pen": "ink"
+  },
+  {
+   "kind": "note",
+   "text": "VERMONT AVE\nwest edge of the park",
+   "at": [
+    -5933.999999999999,
+    8280
+   ],
+   "width": 2600,
+   "tips": [
+    [
+     4084.7999999999997,
+     11039.999999999998
+    ]
+   ],
+   "tip": [
+    4084.7999999999997,
+    11039.999999999998
+   ],
+   "arrow": "filled",
+   "pen": "ink"
+  },
+  {
+   "kind": "note",
+   "text": "BILL ROBERTSON LN\neast edge of the park",
+   "at": [
+    12972,
+    8280
+   ],
+   "width": 2600,
+   "tips": [
+    [
+     9135.599999999999,
+     11039.999999999998
+    ]
+   ],
+   "tip": [
+    9135.599999999999,
+    11039.999999999998
+   ],
+   "arrow": "filled",
+   "pen": "ink"
+  },
+  {
+   "kind": "note",
+   "text": "PARK STRIP\nmeasured edges:\nx 158 to 321, y 61 to 1146\nabout 375 ft by 2,500 ft at scale B",
+   "at": [
+    -5933.999999999999,
+    19871.999999999996
+   ],
+   "width": 2600,
+   "tips": [
+    [
+     5519.999999999999,
+     22079.999999999996
+    ]
+   ],
+   "tip": [
+    5519.999999999999,
+    22079.999999999996
+   ],
+   "arrow": "filled",
+   "pen": "green"
+  },
+  {
+   "kind": "note",
+   "text": "MLK JR BLVD\nsouth edge",
+   "at": [
+    -5933.999999999999,
+    29808
+   ],
+   "width": 2600,
+   "tips": [
+    [
+     6624,
+     32347.199999999997
+    ]
+   ],
+   "tip": [
+    6624,
+    32347.199999999997
+   ],
+   "arrow": "filled",
+   "pen": "ink"
+  }
+ ]
+}

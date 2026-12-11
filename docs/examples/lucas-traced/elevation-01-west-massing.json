@@ -17,7 +17,7 @@
   "small": 4,
   "dim": 4
  },
- "draft_note": "Draft: traced by eye from published drawings and a rendering. Not surveyed. Scale from the soccer pitch (plan) and from the 185 ft arch and 115 ft roof (elevation). Conflicts in docs/lucas-traced/README.md.",
+ "draft_note": "Draft: measured from pixels of published drawings and a rendering. Not surveyed. Scale from the soccer pitch (plan) and from the 185 ft arch and 115 ft roof (elevation). Conflicts in docs/lucas-traced/README.md.",
  "items": [
   {
    "kind": "note",
@@ -318,16 +318,60 @@
      -299.52
     ],
     [
-     921.5999999999999,
+     1209.6,
+     -311.03999999999996
+    ],
+    [
+     1123.1999999999998,
      -288
     ],
     [
-     460.79999999999995,
-     -368.64
+     1036.8,
+     -264.96
+    ],
+    [
+     950.4000000000001,
+     -253.43999999999997
+    ],
+    [
+     864,
+     -259.2
+    ],
+    [
+     777.5999999999999,
+     -264.96
+    ],
+    [
+     691.1999999999999,
+     -264.96
+    ],
+    [
+     604.8,
+     -264.96
+    ],
+    [
+     518.4,
+     -299.52
+    ],
+    [
+     432,
+     -305.28
+    ],
+    [
+     345.59999999999997,
+     -322.56
+    ],
+    [
+     259.2,
+     -345.59999999999997
     ],
     [
      172.79999999999998,
-     -460.79999999999995
+     -420.48
+    ],
+    [
+     86.39999999999999,
+     -426.23999999999995
     ],
     [
      69.12,

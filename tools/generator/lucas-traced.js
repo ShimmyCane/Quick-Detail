@@ -4,8 +4,8 @@
 //
 // Writes (docs/examples/lucas-traced/):
 //   increment-01-park-and-streets.json          site: park strip and streets, traced from the 2017 site plan
-//   increment-02-buildings-plaza-and-field.json  site, cumulative: lobes, neck, plaza, oculus, pond, field, amphitheatre
-//   increment-03-not-traced-and-conflicts.json     site, cumulative: walks, garage zone, open conflicts
+//   increment-02-buildings-plaza-and-field.json  site, cumulative: lobes, oculus, pond, field
+//   increment-03-not-traced-and-conflicts.json   site, cumulative: amphitheatre arcs, dashed site block, white walks, not-traced list, open conflicts
 //   elevation-01-west-massing.json              street elevation, from rendering 1: silhouette and canopy
 //   elevation-02-west-roof-and-trees.json       as elevation-01, with roof trees and height marks
 //
@@ -36,6 +36,9 @@ const FIELD = TRACE.field;              // polygon
 const UPPER_LOBE = TRACE.upper_lobe;    // polygon
 const LOWER_LOBE = TRACE.lower_lobe;    // polygon (ellipse fit)
 const OCULUS = TRACE.oculus;            // cx, cy, r
+const DASHED_BLOCK = TRACE.dashed_site_block;     // polygon, from the dashed lines (4x read)
+const AMPHI_ARCS = TRACE.amphitheatre_arcs;       // polylines, the dark tier arcs (4x read)
+const WHITE_WALKS = TRACE.white_walks;           // polygons, white strokes in the park (partial)
 
 // Column positions for callouts (plan px): left boxes end before the drawing, right boxes start after it.
 const LEFT_X = -215, RIGHT_X = 470;
@@ -77,7 +80,7 @@ const header = (name, tags, n, text) => ({
   ai_inferred: true,
   tags: ['AI', 'draft', 'Lucas Museum', 'Exposition Park', 'traced', `increment ${n}`].concat(tags),
   text_scale: text || PLAN_TEXT,
-  draft_note: 'Draft: traced by eye from published drawings and a rendering. Not surveyed. Scale from the soccer pitch (plan) and from the 185 ft arch and 115 ft roof (elevation). Conflicts in docs/lucas-traced/README.md.'
+  draft_note: 'Draft: measured from pixels of published drawings and a rendering. Not surveyed. Scale from the soccer pitch (plan) and from the 185 ft arch and 115 ft roof (elevation). Conflicts in docs/lucas-traced/README.md.'
 });
 
 // Polygon helper (plan px, closed).
@@ -115,8 +118,13 @@ const inc2 = () => {
 // ---- increment 3: what is not traced, and the conflicts that stay open (cumulative) ----
 const inc3 = () => {
   const items = inc2();
-  items.push(L(['NOT TRACED', 'walks and paths (curves in the plan)', 'trees and tree rows', 'dashed site block (hand-drawn)', 'landform mound and grey mass', 'garage (not on this plan)'], 500, [[190, 600]], 'grey'));
-  items.push(R(['OPEN CONFLICTS', 'site block: 7 ac drawn vs 11 ac published', 'trees: 200 vs 300 (sources differ)', 'garage: 2,425 spaces (2018), unconfirmed', 'soccer field: identity inferred from position'], 1000, [[300, 1120]], 'red'));
+  DASHED_BLOCK.length && items.push(polyPx(DASHED_BLOCK, 'w1', 'grey'));
+  AMPHI_ARCS.forEach(a => items.push(linePx(a, 'w2', 'ink')));
+  WHITE_WALKS.forEach(w => items.push(polyPx(w, 'w1', 'grey')));
+  items.push(L(['AMPHITHEATRE', 'dark tier arcs (4x read)'], 480, [[235, 610]], 'ink'));
+  items.push(L(['DASHED BLOCK, LOWER', 'traced from the dashed lines', 'about 1.7 ac at scale B', 'the upper dashed area is not traced', 'published site: 11 ac'], 640, [[205, 600]], 'grey'));
+  items.push(L(['NOT TRACED', 'the grey landform mound and the neck', 'tree rows and most trees', 'garage (not on this plan)'], 820, [[220, 500]], 'grey'));
+  items.push(R(['OPEN CONFLICTS', 'site: lower dashed block 1.7 ac traced vs 11 ac published', 'trees: 200 vs 300 (sources differ)', 'garage: 2,425 spaces (2018), unconfirmed', 'soccer field: identity inferred from position'], 1000, [[300, 1120]], 'red'));
   return items;
 };
 
@@ -182,7 +190,7 @@ const elevation2 = () => {
 const SPECS = [
   ['increment-01-park-and-streets.json', header('park and streets', ['site'], 1), inc1],
   ['increment-02-buildings-plaza-and-field.json', header('buildings, plaza and field', ['site'], 2), inc2],
-  ['increment-03-not-traced-and-conflicts.json', header('walks, garage and open conflicts', ['site'], 3), inc3],
+  ['increment-03-not-traced-and-conflicts.json', header('amphitheatre, dashed block, not traced and open conflicts', ['site'], 3), inc3],
   ['elevation-01-west-massing.json', header('street elevation, first pass', ['elevation'], 1, ELEV_TEXT), elevation1],
   ['elevation-02-west-roof-and-trees.json', header('street elevation, roof and trees', ['elevation'], 2, ELEV_TEXT), elevation2]
 ];

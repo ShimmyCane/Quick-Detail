@@ -1,5 +1,5 @@
 {
- "name": "LA Lucas Museum, traced draft, walks, garage and open conflicts (AI draft)",
+ "name": "LA Lucas Museum, traced draft, amphitheatre, dashed block, not traced and open conflicts (AI draft)",
  "scale": "1/16\"=1'-0\"",
  "ai_inferred": true,
  "tags": [
@@ -17,7 +17,7 @@
   "small": 8,
   "dim": 8
  },
- "draft_note": "Draft: traced by eye from published drawings and a rendering. Not surveyed. Scale from the soccer pitch (plan) and from the 185 ft arch and 115 ft roof (elevation). Conflicts in docs/lucas-traced/README.md.",
+ "draft_note": "Draft: measured from pixels of published drawings and a rendering. Not surveyed. Scale from the soccer pitch (plan) and from the 185 ft arch and 115 ft roof (elevation). Conflicts in docs/lucas-traced/README.md.",
  "items": [
   {
    "kind": "note",
@@ -1333,21 +1333,301 @@
    "pen": "green"
   },
   {
+   "kind": "line",
+   "pts": [
+    [
+     5657.999999999999,
+     14352
+    ],
+    [
+     5657.999999999999,
+     18823.199999999997
+    ],
+    [
+     8556,
+     18823.199999999997
+    ],
+    [
+     8418,
+     17388
+    ],
+    [
+     7948.799999999999,
+     17388
+    ],
+    [
+     7948.799999999999,
+     14766
+    ],
+    [
+     5851.2,
+     14352
+    ],
+    [
+     5657.999999999999,
+     14352
+    ]
+   ],
+   "weight": "w1",
+   "pen": "grey"
+  },
+  {
+   "kind": "line",
+   "pts": [
+    [
+     5795.999999999999,
+     16146
+    ],
+    [
+     6403.199999999999,
+     16532.399999999998
+    ],
+    [
+     6955.199999999999,
+     16615.199999999997
+    ],
+    [
+     7507.199999999999,
+     16560
+    ]
+   ],
+   "weight": "w2",
+   "pen": "ink"
+  },
+  {
+   "kind": "line",
+   "pts": [
+    [
+     6348,
+     17250
+    ],
+    [
+     7038,
+     17388
+    ],
+    [
+     7783.199999999999,
+     17167.199999999997
+    ]
+   ],
+   "weight": "w2",
+   "pen": "ink"
+  },
+  {
+   "kind": "line",
+   "pts": [
+    [
+     5989.2,
+     18215.999999999996
+    ],
+    [
+     6624,
+     18491.999999999996
+    ],
+    [
+     7314,
+     18409.199999999997
+    ],
+    [
+     7921.199999999999,
+     17664
+    ]
+   ],
+   "weight": "w2",
+   "pen": "ink"
+  },
+  {
+   "kind": "line",
+   "pts": [
+    [
+     6486,
+     15925.199999999999
+    ],
+    [
+     7038,
+     16008
+    ],
+    [
+     7507.199999999999,
+     15759.599999999999
+    ],
+    [
+     7921.199999999999,
+     15483.599999999999
+    ]
+   ],
+   "weight": "w2",
+   "pen": "ink"
+  },
+  {
+   "kind": "line",
+   "pts": [
+    [
+     6099.599999999999,
+     18326.399999999998
+    ],
+    [
+     6099.599999999999,
+     18381.6
+    ],
+    [
+     6154.799999999999,
+     18326.399999999998
+    ],
+    [
+     6182.4,
+     18409.199999999997
+    ],
+    [
+     6541.199999999999,
+     18519.6
+    ],
+    [
+     6927.599999999999,
+     18519.6
+    ],
+    [
+     7396.799999999999,
+     18353.999999999996
+    ],
+    [
+     6955.199999999999,
+     18464.399999999998
+    ],
+    [
+     6651.599999999999,
+     18464.399999999998
+    ],
+    [
+     6099.599999999999,
+     18326.399999999998
+    ]
+   ],
+   "weight": "w1",
+   "pen": "grey"
+  },
+  {
+   "kind": "line",
+   "pts": [
+    [
+     7728,
+     21997.199999999997
+    ],
+    [
+     7590,
+     22052.399999999998
+    ],
+    [
+     7645.199999999999,
+     22576.8
+    ],
+    [
+     7700.4,
+     22521.6
+    ],
+    [
+     7728,
+     21997.199999999997
+    ]
+   ],
+   "weight": "w1",
+   "pen": "grey"
+  },
+  {
+   "kind": "line",
+   "pts": [
+    [
+     7534.799999999999,
+     23597.999999999996
+    ],
+    [
+     7534.799999999999,
+     24149.999999999996
+    ],
+    [
+     7645.199999999999,
+     24149.999999999996
+    ],
+    [
+     7672.799999999999,
+     23984.399999999998
+    ],
+    [
+     7562.4,
+     23735.999999999996
+    ],
+    [
+     7590,
+     23597.999999999996
+    ],
+    [
+     7534.799999999999,
+     23597.999999999996
+    ]
+   ],
+   "weight": "w1",
+   "pen": "grey"
+  },
+  {
+   "kind": "line",
+   "pts": [
+    [
+     7921.199999999999,
+     23929.199999999997
+    ],
+    [
+     7976.4,
+     24370.8
+    ],
+    [
+     8114.4,
+     24398.399999999998
+    ],
+    [
+     7921.199999999999,
+     23929.199999999997
+    ]
+   ],
+   "weight": "w1",
+   "pen": "grey"
+  },
+  {
    "kind": "note",
-   "text": "NOT TRACED\nwalks and paths (curves in the plan)\ntrees and tree rows\ndashed site block (hand-drawn)\nlandform mound and grey mass\ngarage (not on this plan)",
+   "text": "AMPHITHEATRE\ndark tier arcs (4x read)",
    "at": [
     -5933.999999999999,
-    13800
+    13248
    ],
    "width": 2600,
    "tips": [
     [
-     5243.999999999999,
+     6486,
+     16836
+    ]
+   ],
+   "tip": [
+    6486,
+    16836
+   ],
+   "arrow": "filled",
+   "pen": "ink"
+  },
+  {
+   "kind": "note",
+   "text": "DASHED BLOCK, LOWER\ntraced from the dashed lines\nabout 1.7 ac at scale B\nthe upper dashed area is not traced\npublished site: 11 ac",
+   "at": [
+    -5933.999999999999,
+    17664
+   ],
+   "width": 2600,
+   "tips": [
+    [
+     5657.999999999999,
      16560
     ]
    ],
    "tip": [
-    5243.999999999999,
+    5657.999999999999,
     16560
    ],
    "arrow": "filled",
@@ -1355,7 +1635,28 @@
   },
   {
    "kind": "note",
-   "text": "OPEN CONFLICTS\nsite block: 7 ac drawn vs 11 ac published\ntrees: 200 vs 300 (sources differ)\ngarage: 2,425 spaces (2018), unconfirmed\nsoccer field: identity inferred from position",
+   "text": "NOT TRACED\nthe grey landform mound and the neck\ntree rows and most trees\ngarage (not on this plan)",
+   "at": [
+    -5933.999999999999,
+    22631.999999999996
+   ],
+   "width": 2600,
+   "tips": [
+    [
+     6071.999999999999,
+     13800
+    ]
+   ],
+   "tip": [
+    6071.999999999999,
+    13800
+   ],
+   "arrow": "filled",
+   "pen": "grey"
+  },
+  {
+   "kind": "note",
+   "text": "OPEN CONFLICTS\nsite: lower dashed block 1.7 ac traced vs 11 ac published\ntrees: 200 vs 300 (sources differ)\ngarage: 2,425 spaces (2018), unconfirmed\nsoccer field: identity inferred from position",
    "at": [
     12972,
     27600

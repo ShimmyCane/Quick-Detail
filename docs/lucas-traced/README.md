@@ -64,7 +64,7 @@ Every spec is tagged `AI` and `draft` and has `ai_inferred: true`.
 
 ## Open conflicts (kept on the sheet, not hidden)
 
-- **Site area:** the dashed block is about 7 ac at scale B against the published 11 ac. The block is hand-drawn, so its outline is about +/-20%.
+- **Site area:** the traced lower dashed block is about 1.7 ac at scale B, against the published 11 ac. The upper dashed area around the pond is not traced, so the gap is not explained by it alone. The dashed lines were read at 4x, so the outline is about +/-5 px.
 - **Trees:** more than 200 in one source, more than 300 in another.
 - **Garage:** 2,425 spaces (2018 report, unconfirmed) against two levels plus a three-storey garage (2025 blog).
 - **Scale A:** the older working scale (4.6 ft per px, from the 185 ft arch) is about twice the soccer-pitch scale. The plan drawings here use the soccer scale. The V2 and V3 review labels in the Increment Viewer still use the older scale and have not been regenerated.

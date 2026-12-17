@@ -115,7 +115,7 @@ A reference to another detail, drawn inside this one. Made in `sketch/app/branch
 
 - `uid(prefix)` in `sketch/app/base.js` makes an id from the prefix, the time in base 36, a counter, and three random characters.
 - Prefixes: `d` detail, `s` stroke, `n` note, `l` leader, `m` dimension, `h` hatch, `i` image, `b` block, `g` group, `r` recording, `j` for an item made from a spec in `sketch/author.js` (`j` plus the position in the spec).
-- An id must be unique within a detail. Leaders are unique within their note. The code does not check this when a detail is loaded or saved. Section 7 says so.
+- An id must be unique within a detail. Leaders are unique within their note. The code checks item ids when a detail opens (`uniqueItemIds` in `sketch/app/details.js`, DEC-005): each later item whose id is already used gets a new `i` id in the open copy, and the stored record changes only at the next save, after an edit. Section 7 says more.
 - Items copied in from a block ("Copy in") get new ids with the `i` prefix, whatever their kind (`SK.copyInBlock` in `sketch/blocks.js`, called from `copyInBlock` in `sketch/app/branches.js`).
 
 ## 6. The parallel file (kept separate)
@@ -123,24 +123,24 @@ A reference to another detail, drawn inside this one. Made in `sketch/app/branch
 The parallel is a separate record, not part of the detail record. It is built by `SK.parallelOf` in `sketch/parallel.js`, stored in the `parallels` store keyed by the detail's `id`, and written as a live JSON file while drawing.
 
 - Its schema is `quick-detail/parallel-1`.
-- It holds a drawing spec (`spec.items`), the exact `items` list, the `detail` block (`name`, `scale`, `tags`, `parentId`, `fork`, plus any other field the detail has that the parallel does not know), and `takes` (each recording's commands, speech and scenes).
+- It holds a drawing spec (`spec.items`), the exact `items` list, the `detail` block, and `takes` (each recording's commands, speech and scenes).
+- The `detail` block holds `name`, `scale`, `tags`, `parentId`, `fork`, `created`, `modified` and `rating`, so the JSON is a full copy of the record (DEC-005). A field the record does not have is written as `null` (`rating` is `null` when it is not rated). It also holds any other field the detail has that the parallel does not know, so unknown fields are kept. `schema` and `items` are not in the block: `items` is in the parallel's own `items` list.
 - In `spec.items`, a `note` or `dim` entry may carry `text_scale`: a number, the text size as a multiple of the paper text size (`SK.PAPER.text`). It is written only when the item's `size` is not the default, so `text_scale 2` is a note at twice the paper size. A note or dim with no `text_scale` opens at the paper size, as it always did. `sketch/author.js` reads it back. This is an optional field: a file without it is read as before, and the parallel schema value stays `quick-detail/parallel-1` (see `docs/format/versioning.md`, rule 8).
+- The added fields do not change the parallel schema, which stays `quick-detail/parallel-1`. A reader that does not know `created`, `modified` or `rating` ignores them, so this is backward compatible.
 - Changing the parallel never changes the detail record, and the other way round.
 
 ## 7. Where the code and this reading differ
 
 - The comment on `details` in `sketch/app/base.js` lists `id, name, scale, tags, items, parentId, created, modified` only. The code also writes `rating`, `fork`, `schema` and `deletedAt`.
 - The comment in `sketch/core.js` says an item is a `stroke`, `note` or `dim`. The code also makes `hatch`, `image` and `block` items.
-- `sketch/parallel.js` lists `rating` and `schema` as known fields, but its `detail` block does not copy them, so they do not appear in the parallel. `created` and `modified` are not copied either. `deletedAt` is not in the known list, so when it is set it is copied into the parallel's `detail` block as an extra field.
+- `sketch/parallel.js` lists `schema` as a known field and its `detail` block does not copy it, so `schema` does not appear in the parallel. `created`, `modified` and `rating` are copied into the `detail` block (DEC-005). `deletedAt` is not in the known list, so when it is set it is copied into the parallel's `detail` block as an extra field.
 - `newDetail` does not set `fork`. Code reads a missing `fork` as `null`.
 - `rating` can be `null` on a detail from the cloud (`fromCloudRow`). The library reads `null` as 1. The cloud save writes `1` for `null`.
 - `t0` on a stroke is `0` when no recording is running, not a time.
-- Ids are not checked for uniqueness. Two items with the same id would be treated as one by `byId` and `indexOf` in `sketch/app/base.js`, which return the first match.
+- Item ids are checked for uniqueness when a detail opens (DEC-005, `uniqueItemIds` in `sketch/app/details.js`). A later item whose id is already used gets a new `i` id in the open copy, and the app shows "Two parts had the same id; one was given a new id." The stored record is not changed until the person edits the sketch. Two items with one id would otherwise be treated as one by `byId` and `indexOf` in `sketch/app/base.js`, which return the first match. Leaders are not checked this way.
 - The `schema` field is added by the storage layer on every write to the `details` store, so code that builds a detail never sets it itself. Its only writer is `SK.DB` in `sketch/store.js`.
 
 ## 8. Owner decisions
 
 - WAIT: Should `rating: null` mean "not rated" (the library shows 1) or should the cloud row always store a number?
-- WAIT: Should the parallel carry `created`, `modified` and `rating`, so a JSON file is a full copy of the record?
-- WAIT: Should the code check item ids are unique when a detail loads, or is the current trust in `uid` enough?
 - WAIT: `tests/format-doc.js` is not listed in any sector in `tools/test-all.js`, so the full run fails with "in no sector" until it is added there.

@@ -99,7 +99,7 @@ function homeView(d) {
 // defaultsOnly is the open copy that was filled in and has not been edited or saved yet. Implicit saves (switching
 // away, or the tab being hidden) skip it, so an untouched damaged record is not rewritten. Any edit or explicit save clears it.
 var defaultsOnly = null;
-// Saves the open detail, except an untouched copy filled in from defaults (see withDefaults).
+// Saves the open detail, except an untouched copy filled in from defaults or given new item ids on open (see openDetail).
 function saveUnlessDefaults() { return detail === defaultsOnly ? Promise.resolve() : saveNow(); }
 function withDefaults(raw) {
   var d = Object.assign({}, raw), notes = [];
@@ -119,15 +119,38 @@ function withDefaults(raw) {
   return notes.length ? { d: d, notes: notes } : { d: raw, notes: notes };
 }
 
+// Item ids must be unique within a detail (docs/format/detail-format.md, section 5). Each item after the first with an
+// id already used in the detail gets a new id (uid, prefix i, as copy-in does). Returns { d, changed }: d is the same
+// object when every id is unique, otherwise a copy with the new ids. Nothing is saved here: the stored record changes
+// only at the next save of the open copy, which is when the person edits it (see openDetail).
+function uniqueItemIds(raw) {
+  var taken = Object.create(null), seen = Object.create(null), changed = false;
+  raw.items.forEach(function (it) { if (it && it.id != null) taken[it.id] = true; });
+  var items = raw.items.map(function (it) {
+    if (!it || it.id == null) return it;
+    if (!seen[it.id]) { seen[it.id] = true; return it; }
+    var id;
+    do { id = uid('i'); } while (taken[id]);
+    taken[id] = true;
+    changed = true;
+    return Object.assign({}, it, { id: id });
+  });
+  if (!changed) return { d: raw, changed: false };
+  return { d: Object.assign({}, raw, { items: items }), changed: true };
+}
+
 // from: the detail whose block was used to open this one (see openSource), or nothing.
 function openDetail(raw, from) {
-  var fixed = withDefaults(raw), d = fixed.d;
-  if (fixed.notes.length) toast('Opened with defaults for ' + fixed.notes.join('; ') + '. The saved record is unchanged until you edit it.');
+  var fixed = withDefaults(raw), ids = uniqueItemIds(fixed.d), d = ids.d;
+  var said = [];
+  if (fixed.notes.length) said.push('Opened with defaults for ' + fixed.notes.join('; ') + '.');
+  if (ids.changed) said.push('Two parts had the same id; one was given a new id.');
+  if (said.length) toast(said.join(' ') + ' The saved record is unchanged until you edit it.');
   if (take) stopRecording();
   if (pb) exitReplay();
   if (detail && detail.id !== d.id) saveUnlessDefaults().catch(function () {});
   detail = d;
-  defaultsOnly = fixed.notes.length ? d : null;
+  defaultsOnly = said.length ? d : null;
   originHost = from || null;
   ops = [];
   redos = [];

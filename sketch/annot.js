@@ -193,7 +193,7 @@
     var a2 = Math.atan2(d.p2[1] - V[1], d.p2[0] - V[0]);
     var aa = Math.atan2(d.at[1] - V[1], d.at[0] - V[0]);
     var s12 = mod(a2 - a1, 2 * Math.PI);
-    var inside = mod(aa - a1, 2 * Math.PI) <= s12;
+    var inside = s12 < 1e-9 || mod(aa - a1, 2 * Math.PI) <= s12;   // two points on one ray: the angle is 0, not a full turn
     return {
       r: len(sub(d.at, V)),
       start: inside ? a1 : a2,

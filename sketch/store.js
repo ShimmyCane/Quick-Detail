@@ -37,8 +37,14 @@
     });
   }
 
+  // The format of a saved detail record. Every detail written from now on carries it as its schema field.
+  // Records saved before this field existed have none, and open unchanged; they are not rewritten on open.
+  SK.DETAIL_SCHEMA = 'quick-detail/detail-1';
+
   SK.DB = {
     put: function (store, value, key) {
+      // Every write to the details store, from any module, is stamped here (a copy, so the caller's object is not changed).
+      if (store === 'details' && value && typeof value === 'object') value = Object.assign({}, value, { schema: SK.DETAIL_SCHEMA });
       return run(store, 'readwrite', function (s) { return key === undefined ? s.put(value) : s.put(value, key); });
     },
     get: function (store, key) { return run(store, 'readonly', function (s) { return s.get(key); }); },

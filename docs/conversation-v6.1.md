@@ -109,3 +109,12 @@ A skipped test counts as a failure. Ten browser tests print "skip" and exit 0 wh
 - v6.1 draft 1: decisions from the V6 questions, the test workflow, the roadmap link, open questions Q11 to Q15.
 - v6.1 draft 2: every merge bumps the minor number; the Version panel shows majors and the five latest small bumps; the test suite covers both. Open questions Q16 to Q18.
 - v6.1 draft 3: round 3 decisions. QD-TEST-002 (`tests/detail-reopen.js`) and QD-P0-001 (corrected untested-module list) done. Open questions Q19 (archived copies of v3 and v5) and Q20 (next ticket).
+
+## 9. Decisions, 17 Dec (round 4)
+
+- **Note width (item 2):** a local detector counts note width events for one month (`sketch/widthlog.js`, shown in Settings). Review on **16 January 2027** (ticket `docs/tickets/QD-FLAG-001.md`).
+- **Old formats (item 3):** not opened for editing, and not as history. A version in an older format is shown as its pictures only, with one sentence saying so (`docs/tickets/QD-VER-001.md`).
+- **Import (item 4):** a drawing that cannot be read in full is imported part by part. The person is told, in plain words, that some parts did not import correctly and to review and redraw (`docs/tickets/QD-IMP-001.md`).
+- **Finger (item 9):** with no pen used, a finger draws. Once a pen has been used, one finger pans and two fingers zoom. The app already behaved this way; the test now checks it.
+- **Export (item 10):** keep the new tab. The file can be downloaded from that tab afterwards.
+- **Old-format notes:** the file tool still skips files it does not know, and upgrades for cloud files will come later from the backend.

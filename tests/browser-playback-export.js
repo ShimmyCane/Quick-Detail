@@ -13,6 +13,7 @@
 // Needs Playwright. When it is not installed, the test says so and exits with a skip.
 // A WAIT line means a control or behaviour could not be reached, with the reason. It is not a failure.
 'use strict';
+console.log('retired W-10: export opens in a new tab, closed by owner decision; the new-tab check below tests it.');
 var path = require('path');
 var fs = require('fs');
 var playwright;

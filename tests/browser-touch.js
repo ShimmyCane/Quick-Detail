@@ -12,6 +12,7 @@
 // Run from the project folder:  node tests/browser-touch.js [path/to/index.html]
 // Needs Playwright. When it is not installed, the test says so and exits without failing.
 'use strict';
+console.log('retired W-09: finger rule closed by owner decision (draw before a pen, pan after); the checks below test that rule.');
 var path = require('path');
 var playwright;
 try { playwright = require('playwright'); } catch (e) {

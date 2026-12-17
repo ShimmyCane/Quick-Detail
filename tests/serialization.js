@@ -148,14 +148,18 @@ cases.forEach(function (cs) {
 check('an undamaged ZIP is still read', refusal(zip) === null);
 
 // ---- wrong schemas: no refusal in the app yet ----
-wait('a version file with another schema is refused', 'no reader refuses it: sketch/viewer.js (openVersion) reads state.json and manifest.json without checking "schema". Owner to decide: refuse every other value, or only newer ones.');
+// Decided (owner): an old or other format is not opened for editing; it is shown as its pictures only (QD-VER-001).
+var otherSchema = SK.makeZip([{ name: 'state.json', data: new TextEncoder().encode(JSON.stringify({ schema: 'quick-detail/version-0', lanes: [] })) }, { name: 'manifest.json', data: new TextEncoder().encode(JSON.stringify({ schema: 'quick-detail/version-0', saved: 0 })) }]);
+check('a version file with another schema opens as pictures only (not for editing)', SK.openVersionFiles(otherSchema).old === true);
 
 var future = JSON.parse(JSON.stringify(parsed || {}));
 future.schema = 'quick-detail/parallel-2';
 var futureErr = null;
 try { SK.authorDetail(future); } catch (e) { futureErr = e; }
 if (!futureErr) {
-  wait('a parallel with another schema is refused by SK.authorDetail', 'it is accepted; authorDetail reads any object that is not parallel-1 as a drawing spec. Owner to decide.');
+  // Decided (owner, item 4): it is read part by part, and any part that cannot be read is reported, not refused.
+  var fm = SK.authorDetail(future);
+  check('a parallel with another schema is read part by part; unreadable parts are reported', Array.isArray(fm.skipped) && Array.isArray(fm.items), 'skipped ' + fm.skipped.length);
 } else if (futureErr.constructor !== Error) {
   check('a parallel with another schema is refused by SK.authorDetail', false, 'a crash, not an error: ' + futureErr.constructor.name);
 } else if (/schema/i.test(futureErr.message)) {

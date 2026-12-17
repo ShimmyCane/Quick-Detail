@@ -120,7 +120,9 @@ check('an empty note has finite bounds, with no error', !!eb && [eb.minx, eb.min
 // ---------------- automatic size ----------------
 var noWidth = SK.noteLayout(note({ width: undefined }), ac);
 wait('a note with no width gets an automatic width', isFinite(noWidth.box.w) && noWidth.box.w > 0, 'box width ' + noWidth.box.w + ' (the app has no automatic width yet; the owner must decide what it is)');
-check('a spec note with no width is refused', throws(function () { SK.authorDetail({ items: [{ kind: 'note', text: 'x', at: [0, 0], tip: [1, 1] }] }); }, 'positive width'));
+// Decided (item 4): a part that cannot be read is reported, not refused. This note is left out and reported.
+var noWidthSpec = SK.authorDetail({ items: [{ kind: 'note', text: 'x', at: [0, 0], tip: [1, 1] }] });
+check('a spec note with no width is reported as a part that did not import', noWidthSpec.items.length === 0 && noWidthSpec.skipped.length === 1 && /positive width/.test(noWidthSpec.skipped[0].reason), noWidthSpec.skipped.length ? noWidthSpec.skipped[0].reason : 'nothing reported');
 
 // ---------------- a note made from a spec ----------------
 var made = SK.authorDetail({ items: [{ kind: 'note', text: 'aa bb', at: [1, 2], width: 3, tip: [0, 0], tips: [[5, 5], [7, 8]] }] });

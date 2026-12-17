@@ -149,8 +149,9 @@ function followsDrag(pts, a, b, tol) {
     await page.waitForSelector('#editor:not([hidden])', { timeout: 3000 });
     await page.keyboard.type('TEST NOTE');
     await page.keyboard.press('Control+Enter');
-    await page.waitForTimeout(30);
-    var afterNote = await items();
+    // Wait for the note to land (up to 2 s): it can be a moment later on a busy machine.
+    var afterNote = [];
+    for (var tries = 0; tries < 40; tries++) { afterNote = await items(); if (afterNote.length > beforeNote.length) break; await page.waitForTimeout(50); }
     var addedN = afterNote.slice(beforeNote.length);
     var note = addedN[0];
     check('note tool click adds a note', afterNote.length === beforeNote.length + 1 && note && note.kind === 'note' && note.text === 'TEST NOTE',
@@ -165,7 +166,7 @@ function followsDrag(pts, a, b, tol) {
       await page.waitForTimeout(30);
       var afterUndo = await items();
       var lastAfterUndo = afterUndo[afterUndo.length - 1];
-      check('undo button removes the last item', afterUndo.length === beforeNote.length && lastAfterUndo && lastAfterUndo.id === stroke1.id && !afterUndo.some(function (i) { return i.id === note.id; }),
+      check('undo button removes the last item', afterUndo.length === beforeNote.length && lastAfterUndo && lastAfterUndo.id === stroke1.id && !(note && afterUndo.some(function (i) { return i.id === note.id; })),
         'items now ' + afterUndo.length + ', last is ' + (lastAfterUndo ? lastAfterUndo.kind : 'none'));
       // Redo: hold the undo button, then drag onto Redo and let go.
       var box = await undoLoc.boundingBox();

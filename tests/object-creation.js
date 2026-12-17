@@ -122,12 +122,10 @@ var penItems = SK.authorDetail({ name: 'P', items: [
 check('pen default is ink, a name is kept, a hex colour is kept', penItems.join() === 'ink,red,#A1B2C3', penItems.join());
 
 // Refusals that keep a bad item out of the detail.
-check('an angular dim cannot be written in a spec (browser only, see section B)', throws(function () {
-  SK.authorDetail({ name: 'A', items: [{ kind: 'dim', mode: 'angular', p1: [0, 0], p2: [1, 0], at: [0, 1] }] });
-}, 'dim mode must be ortho or aligned'));
-check('a hatch with an unknown pattern is refused', throws(function () {
-  SK.authorDetail({ name: 'H', items: [{ kind: 'hatch', pattern: 'marble', pts: [[0, 0], [1, 0], [1, 1]] }] });
-}, 'unknown hatch pattern'));
+var angR = SK.authorDetail({ name: 'A', items: [{ kind: 'dim', mode: 'angular', p1: [0, 0], p2: [1, 0], at: [0, 1] }] });
+check('an angular dim is reported as a part that did not import (browser only, see section B)', angR.items.length === 0 && angR.skipped.length === 1 && /dim mode must be ortho or aligned/.test(angR.skipped[0].reason));
+var hatchR = SK.authorDetail({ name: 'H', items: [{ kind: 'hatch', pattern: 'marble', pts: [[0, 0], [1, 0], [1, 1]] }] });
+check('a hatch with an unknown pattern is reported as a part that did not import', hatchR.items.length === 0 && hatchR.skipped.length === 1 && /hatch pattern .* is unknown/.test(hatchR.skipped[0].reason));
 
 // ---- A2. The parallel: items become a spec again, and the spec builds the same items ----
 

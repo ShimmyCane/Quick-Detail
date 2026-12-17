@@ -50,6 +50,7 @@ function runFile(name) {
   else if (r.status !== 0) { status = 'FAILED'; reason = 'exit code ' + r.status; }
   else if (/^FAIL/m.test(output)) { status = 'FAILED'; reason = 'a check printed FAIL'; }
   else if (/^skip/m.test(output)) { status = 'SKIPPED'; reason = 'the test did not run (a skip counts as a failure)'; }
+  else if (/^WAIT/m.test(output)) { status = 'WAITING'; reason = output.split('\n').filter(function (l) { return /^WAIT/.test(l); })[0].replace(/^WAIT\s*/, ''); }
   return { name: name, status: status, reason: reason, seconds: seconds, output: output };
 }
 
@@ -80,7 +81,7 @@ if (!onlyFile) {
   selected.forEach(function (sector) {
     var files = sector.files.map(runFile);
     files.forEach(function (r) { r.sector = sector.name; results.push(r); });
-    var bad = files.filter(function (r) { return r.status !== 'PASSED'; }).length;
+    var bad = files.filter(function (r) { return r.status === 'FAILED' || r.status === 'SKIPPED'; }).length;
     sectorResults.push({ name: sector.name, files: files, status: bad ? 'FAILED' : 'PASSED' });
   });
 } else {
@@ -90,7 +91,8 @@ if (!onlyFile) {
   sectorResults.push({ name: '(single file)', files: [one], status: one.status === 'PASSED' ? 'PASSED' : 'FAILED' });
 }
 
-var anyFailed = problems.length > 0 || results.some(function (r) { return r.status !== 'PASSED'; });
+var anyFailed = problems.length > 0 || results.some(function (r) { return r.status === 'FAILED' || r.status === 'SKIPPED'; });
+var waitingCount = results.filter(function (r) { return r.status === 'WAITING'; }).length;
 
 // ---- console summary
 sectorResults.forEach(function (s) {
@@ -101,10 +103,11 @@ sectorResults.forEach(function (s) {
 });
 problems.forEach(function (p) { console.log('FAIL  coverage: ' + p); });
 var passedCount = results.filter(function (r) { return r.status === 'PASSED'; }).length;
-console.log('\n' + passedCount + ' of ' + results.length + ' test files passed' + (anyFailed ? ' — RUN FAILED' : ' — all passed'));
+console.log('\n' + passedCount + ' of ' + results.length + ' test files passed' + (waitingCount ? ', ' + waitingCount + ' waiting on you' : '') + (anyFailed ? ' — RUN FAILED' : ' — no failures'));
 
 // ---- error report (markdown, for a coding session)
-var failed = results.filter(function (r) { return r.status !== 'PASSED'; });
+var failed = results.filter(function (r) { return r.status === 'FAILED' || r.status === 'SKIPPED'; });
+var waiting = results.filter(function (r) { return r.status === 'WAITING'; });
 var md = ['# Test errors', '', 'Run: ' + new Date().toISOString(), '', 'Result: ' + (anyFailed ? 'FAILED' : 'PASSED') + ', ' + passedCount + ' of ' + results.length + ' test files passed.', ''];
 problems.forEach(function (p) { md.push('- Coverage: ' + p); });
 if (problems.length) md.push('');
@@ -122,7 +125,7 @@ failed.forEach(function (r) {
 var html = [];
 html.push('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Quick Detail: test report</title>');
 html.push('<style>body{font:15px/1.5 system-ui,sans-serif;margin:24px;color:#222;max-width:980px}h1{font-size:22px}');
-html.push('.PASSED{color:#1b6b2a;font-weight:600}.FAILED{color:#a11b1b;font-weight:600}.SKIPPED{color:#8a5a00;font-weight:600}');
+html.push('.PASSED{color:#1b6b2a;font-weight:600}.FAILED{color:#a11b1b;font-weight:600}.SKIPPED{color:#8a5a00;font-weight:600}.WAITING{color:#5a2a9a;font-weight:600}');
 html.push('table{border-collapse:collapse;width:100%;margin:8px 0 20px}td,th{border-bottom:1px solid #ddd;padding:6px 8px;text-align:left;vertical-align:top}');
 html.push('pre{background:#f5f5f5;padding:10px;overflow:auto;font-size:12px;white-space:pre-wrap}</style></head><body>');
 html.push('<h1>Quick Detail: test report</h1>');

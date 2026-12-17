@@ -195,8 +195,7 @@
       ]),
       first ? el('p', { class: 'track-desc', text: SK.firstWords(first.m.text, 14) }) : null,
       el('div', { class: 'v-lane-actions' }, [
-        el('button', { class: 'chip', type: 'button', text: 'GIF', title: 'A GIF of everything from the start to the end of this line', on: { click: function (e) { e.stopPropagation(); gifLane(d, labels[d.id] || '0'); } } }),
-        d.parentId ? el('button', { class: 'chip', type: 'button', text: 'Delete', title: 'Delete this branch', on: { click: function (e) { e.stopPropagation(); deleteLane(d.id); } } }) : null
+        el('button', { class: 'chip', type: 'button', text: 'GIF', title: 'A GIF of everything from the start to the end of this line', on: { click: function (e) { e.stopPropagation(); gifLane(d, labels[d.id] || '0'); } } })
       ])
     ]);
     var row = el('div', { class: 'track-row' }, [SK.leadFor(offsets[d.id])]);
@@ -325,27 +324,7 @@
     toast('Scene ' + n + ' deleted. Undo brings it back.');
   }
 
-  // Deletes a branch and its scenes. Its own branches move up to where it forked from its parent.
-  function deleteLane(id) {
-    var d = byDetail[id];
-    if (!d) return;
-    var below = data.details.filter(function (x) { return x.parentId === id; }).length;
-    if (!window.confirm('Delete the branch "' + d.name + '" and its scenes? '
-      + (below ? below + (below === 1 ? ' branch under it moves up to where it forked. ' : ' branches under it move up to where it forked. ') : '')
-      + 'Undo brings it back until you close this page.')) return;
-    var ups = SK.promoteUpdates(data.details, id);
-    var mine = data.sessions.filter(function (s) { return s.detailId === id; });
-    var writes = [{ store: 'details', id: id, value: null }];
-    ups.forEach(function (u) {
-      writes.push({ store: 'details', id: u.id, value: Object.assign({}, byDetail[u.id], { parentId: u.parentId, fork: u.fork }) });
-    });
-    mine.forEach(function (s) { writes.push({ store: 'sessions', id: s.id, value: null }); });
-    commit({
-      details: SK.befores(data.details, [id].concat(ups.map(function (u) { return u.id; }))),
-      sessions: SK.befores(data.sessions, mine.map(function (s) { return s.id; }))
-    }, writes);
-    toast('Branch deleted. Undo brings it back.');
-  }
+  // Branches are never deleted (owner decision, 17 Dec). There is no delete action for a branch.
 
   function undo() {
     var entry = hist.pop();

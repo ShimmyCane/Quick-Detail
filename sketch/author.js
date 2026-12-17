@@ -22,6 +22,8 @@
 // text_scale (optional): text size as a multiple of the paper text size. A number sets every note and dim. An object sets
 //   them by class: { "title": 6, "note": 4, "small": 3.5, "dim": 3.5 }. A note's class is its "text_class" (default "note").
 //   Without it, text is the paper size, as before.
+// A note or dim may also carry its own "text_scale" (a number), which wins over the spec-level one for that item. The
+//   parallel writes it only when the item's size is not the paper size (see sketch/parallel.js).
 //
 // Partial import: each item is built on its own. An item that cannot be read is left out and listed in the result's
 // "skipped" list, as { index, reason } (index is the item's 1-based position in the spec's list). The other items still
@@ -91,9 +93,10 @@
   }
 
   // Builds the sheet item for one spec entry. n is its position in the spec, so every id in the detail is unique.
-  function buildItem(src, n, f, ts) {
+  function buildItem(src, n, f, specTs) {
     var id = 'j' + n;
     var pen = penOf(src.pen);
+    var ts = src.text_scale !== undefined ? src.text_scale : specTs;
     if (src.kind === 'line') {
       return stroke(id, pointList(src.pts, 'line', 2), weightOf(src.weight), pen, f);
     }

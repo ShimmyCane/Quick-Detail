@@ -140,17 +140,23 @@ check('a stroke keeps its points and weight through the parallel', eq(again.item
 check('a note keeps its text, position and leader through the parallel', again.items[3].text === 'WOOD SILL' && eq(again.items[3].at, [2, 3]) && eq(again.items[3].leaders[0].tip, [4, 5]));
 check('a dim keeps its two points and mode through the parallel', again.items[5].mode === 'ortho' && eq(again.items[5].p1, [0, 0]) && eq(again.items[5].p2, [12, 0]) && again.items[6].mode === 'aligned');
 
-// A note or dim whose size the user changed: the parallel spec has no size field, so the size is lost when it is rebuilt.
-var sized = SK.authorDetail({ name: 'S', scale: '3"=1\'-0"', text_scale: 2, items: [
+// DEC-003: a note or dim the user resized keeps its size through the parallel. The parallel spec writes text_scale on
+// such an item, as a multiple of the paper text size. A default-size item writes no text_scale.
+var sized = SK.authorDetail({ name: 'S', scale: '3"=1\'-0"', text_scale: { note: 2, dim: 1.5 }, items: [
   { kind: 'note', text: 'BIG', at: [0, 0], width: 10, tip: [1, 1] },
   { kind: 'dim', mode: 'ortho', p1: [0, 0], p2: [10, 0], at: [5, -2] }
 ] });
+var sizedSpec = SK.parallelOf(sized, [], 0).spec.items;
+check('a note sized 2x writes text_scale 2 in the parallel spec', sizedSpec[0].text_scale === 2, show(sizedSpec[0]));
+check('a dim sized 1.5x writes text_scale 1.5 in the parallel spec', sizedSpec[1].text_scale === 1.5, show(sizedSpec[1]));
 var sizedAgain = SK.authorDetail(JSON.parse(JSON.stringify(SK.parallelOf(sized, [], 0).spec)));
-var sizeKept = near(sizedAgain.items[0].size, sized.items[0].size) && near(sizedAgain.items[1].size, sized.items[1].size);
-if (sizeKept) check('a note and a dim keep a size other than the paper size through the parallel', true);
-else wait('a note and a dim keep a size other than the paper size through the parallel',
-  'the parallel spec does not write text_scale, so a note sized 2x comes back at paper size (' +
-  sizedAgain.items[0].size.toFixed(4) + ' in, not ' + sized.items[0].size.toFixed(4) + '). The owner must decide whether the saved parallel spec carries size (a format change).');
+check('a note sized 2x comes back at 2x through the parallel', near(sizedAgain.items[0].size, SK.PAPER.text * 2) && near(sizedAgain.items[0].size, sized.items[0].size),
+  'size ' + sizedAgain.items[0].size.toFixed(6) + ' in');
+check('a dim sized 1.5x comes back at 1.5x through the parallel', near(sizedAgain.items[1].size, SK.PAPER.text * 1.5) && near(sizedAgain.items[1].size, sized.items[1].size),
+  'size ' + sizedAgain.items[1].size.toFixed(6) + ' in');
+check('a default-size note and dim write no text_scale field (the spec stays as it was)',
+  !('text_scale' in par.spec.items[3]) && !('text_scale' in par.spec.items[5]) && !('text_scale' in par.spec.items[6]));
+check('a default-size note comes back at the paper size', near(again.items[3].size, P) && near(again.items[5].size, P));
 
 // ---- B. Browser only: the creation code in sketch/app/*.js and sketch/app/tools.js (checked from the source text) ----
 // Each entry is a line of source that builds the item. The check passes when the exact text is still in the file,

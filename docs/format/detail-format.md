@@ -56,7 +56,7 @@ Text with one or more leader arrows. Made in `sketch/app/draft.js` and by `sketc
 - `at`: `[x, y]` of the top-left corner of the text box, in real inches.
 - `width`: the box width in real inches.
 - `height`: the box height in real inches, or `null` for automatic.
-- `size`: the text height in paper inches. Multiply by the scale factor for real inches.
+- `size`: the text height in paper inches. Multiply by the scale factor for real inches. `SK.PAPER.text` (3/32 in) is the default. A note the person resized keeps its size here.
 - `justify`: `auto` in every path the code makes.
 - `leaders`: a list of `{ id, tip, bends, arrow }`. `id` is an `l` id. `tip` is `[x, y]` in real inches, where the arrow points. `bends` is a list of `[x, y]` corners, normally empty. `arrow` is `filled` by default.
 
@@ -70,7 +70,7 @@ A dimension. Made in `buildDim` in `sketch/app/draft.js` and by `sketch/author.j
 - `at`: `[x, y]`, the point the dimension line runs through, in real inches.
 - `orient`: the orientation chosen for an `ortho` dimension. Set when `mode` is `ortho`.
 - `text`: `null` for the measured length. A string replaces it.
-- `size`: the text height in paper inches, as for `note`.
+- `size`: the text height in paper inches, as for `note`. The default is `SK.PAPER.text`. A dimension the person resized keeps its size here.
 - `end`: `tick` in every path the code makes.
 - `roundTo`: `null` in every path the code makes. The rounding used is the setting in `sketch/app/base.js`.
 
@@ -124,6 +124,7 @@ The parallel is a separate record, not part of the detail record. It is built by
 
 - Its schema is `quick-detail/parallel-1`.
 - It holds a drawing spec (`spec.items`), the exact `items` list, the `detail` block (`name`, `scale`, `tags`, `parentId`, `fork`, plus any other field the detail has that the parallel does not know), and `takes` (each recording's commands, speech and scenes).
+- In `spec.items`, a `note` or `dim` entry may carry `text_scale`: a number, the text size as a multiple of the paper text size (`SK.PAPER.text`). It is written only when the item's `size` is not the default, so `text_scale 2` is a note at twice the paper size. A note or dim with no `text_scale` opens at the paper size, as it always did. `sketch/author.js` reads it back. This is an optional field: a file without it is read as before, and the parallel schema value stays `quick-detail/parallel-1` (see `docs/format/versioning.md`, rule 8).
 - Changing the parallel never changes the detail record, and the other way round.
 
 ## 7. Where the code and this reading differ

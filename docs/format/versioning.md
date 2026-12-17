@@ -36,6 +36,8 @@ Two other schema values exist and are outside this page: `quick-detail/history-1
 
    Owner decision needed (WAIT-3): the owner has not said whether, when, or how the backend should upgrade old cloud files.
 
+8. **An optional field does not change the number.** A field added in a way that an older app can read, and that an older app can ignore without losing data, is added without a new schema value. The schema value goes up only when an older app could not read the file correctly (rule 1). Example: `text_scale` on a note or dim in the parallel spec (DEC-003) keeps `quick-detail/parallel-1`. An older app reads the spec as before and shows the items at the paper size. Old files are not changed, and no migration step is added for this.
+
 ## What a future migration must do
 
 A migration is a step in `STEPS` (rule 2). Every migration must follow these two rules.

@@ -98,20 +98,10 @@ var IPAD = 'touch cannot be simulated in this environment: the owner must test o
 
   if (!touchArrived) {
     wait('a finger drag with the pen tool adds one stroke', IPAD);
-    wait('a one-finger drag on empty sheet pans and does not draw when no pen is in use', IPAD);
+    wait('once a pen is used, a one-finger drag pans', IPAD);
   } else {
-    check('a finger drag with the pen tool adds one stroke (no pen used yet)', fingerDrew, s1.kinds);
-    if (fingerDrew) {
-      // The ticket expects a pan here. The app draws instead: until a pen has been seen, a finger starts a stroke
-      // (sketch/app/input.js, pointerdown, touch branch). That is a product rule, so the app is not changed and the
-      // owner decides which rule is wanted. The pan case is checked once a pen is in use, below.
-      wait('a one-finger drag on empty sheet pans and does not draw when no pen is in use',
-        'the app draws here, because no pen has been seen yet: a finger starts a stroke (sketch/app/input.js). Product rule, not changed; owner to decide.');
-    } else {
-      check('a one-finger drag on empty sheet pans and does not draw when no pen is in use', fingerPanned, 'items ' + s0.items + ' -> ' + s1.items);
-    }
+    check('decided rule: with no pen used yet, a one-finger drag on the sheet draws a stroke', fingerDrew, s1.kinds);
   }
-
   // Phase 2: a pen is used. The pen draws one stroke and is received as pen input.
   var s2 = await state();
   await penDrag(400, 420, 600, 440);

@@ -187,8 +187,8 @@ function slugOf(s) { return String(s || 'detail').toLowerCase().replace(/[^a-z0-
       var dlP = page.waitForEvent('download', { timeout: 2500 }).catch(function () { return null; });
       await btn.click();
       var pop = await popP, dlDefault = await dlP;
-      if (dlDefault) check('C: ' + label + ' starts a download', dlDefault.suggestedFilename() === (k === 0 ? expectPng : expectJson), '"' + dlDefault.suggestedFilename() + '"');
-      else wait('C: ' + label + ' starts a download', 'with a new tab allowed, the app opens the ' + label + ' file in a new tab (sketch/app/export.js exportTab and showExport) and downloads only when that tab is blocked; no download event fired. The download is checked below with tabs blocked.');
+      // Decided (owner): the file opens in a new tab, and the owner can download it from there afterwards.
+      check('C: ' + label + ' opens in a new tab', !!pop, pop ? '' : 'no new tab opened');
       // The new tab's file is a blob in its own origin, so it is not read here. The same bytes are checked from the download below.
       if (pop) await pop.close().catch(function () {});
     }

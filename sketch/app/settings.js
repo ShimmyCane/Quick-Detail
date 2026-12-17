@@ -120,7 +120,8 @@ function drawingSection() {
     el('label', { class: 'check' }, ['Points kept ', keep, ' ', readout]),
     el('div', {}, [applyLast, ' ', applyAll]),
     lastNote,
-    el('p', { class: 'muted small', text: 'Fewer points make a line coarser: a polyline turns into a few clear segments, a curve gets choppier. Lines keep their own value once applied.' })
+    el('p', { class: 'muted small', text: 'Fewer points make a line coarser: a polyline turns into a few clear segments, a curve gets choppier. Lines keep their own value once applied.' }),
+    el('p', { class: 'muted small', id: 'widthLogNote', text: SK.WidthLog ? SK.WidthLog.settingsText() : '' })
   ]);
 }
 

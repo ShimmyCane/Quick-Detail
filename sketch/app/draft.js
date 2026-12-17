@@ -127,6 +127,7 @@ function draftUp(w) {
     var dx = w[0] - start[0];
     var dragged = Math.abs(dx) * view.z > 12;
     var width = dragged ? Math.abs(dx) : 2 * f;
+    if (SK.WidthLog) SK.WidthLog.record(dragged ? 'created-drag' : 'created-tap');
     var note = {
       id: uid('n'), kind: 'note', text: '', c: pen.color,
       at: [dragged && dx < 0 ? start[0] - width : start[0], start[1]],

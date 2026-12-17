@@ -17,6 +17,12 @@ function check(name, ok, info) {
   if (!ok) failures++;
 }
 
+// Waits until a condition in the page holds, checking every 50 ms for up to 2 s. It never throws:
+// the check after it still decides ok or FAIL, so a condition that never holds still fails that check.
+async function until(page, fn, arg) {
+  await page.waitForFunction(fn, arg === undefined ? null : arg, { timeout: 2000, polling: 50 }).catch(function () {});
+}
+
 (async function () {
   var browser = await playwright.chromium.launch();
   var ctx = await browser.newContext({ viewport: { width: 1200, height: 800 } });
@@ -29,7 +35,7 @@ function check(name, ok, info) {
     await page.waitForFunction(function () { return window.__started && window.__sketch && window.__sketch.state().detail; }, null, { timeout: 10000 });
     await page.evaluate(function () { if (window.setCollapsed) setCollapsed(false); });   // the toolbars start minimized; these checks need them open
     await page.click('#rail [data-act="settings"]');
-    await page.waitForTimeout(60);
+    await until(page, function () { return !document.getElementById('panel').hidden && !!document.querySelector('#panelBody input[aria-label="Points kept"]'); });
   }
   await open();
 
@@ -98,7 +104,10 @@ function check(name, ok, info) {
   check('undo takes back the apply to all', (await page.evaluate(strokes)).join() === 'default,60', (await page.evaluate(strokes)).join());
 
   // The choice survives a reload.
-  await page.waitForTimeout(400);
+  // (wait until the settings have been saved to the store: the last values applied above, 30% and polyline)
+  await until(page, function () {
+    return SK.DB.get('kv', 'settings').then(function (v) { return !!v && v.pointsKept === 30 && v.lineShape === 'polyline'; });
+  });
   await open();
   check('the shape choice is kept across a reload', (await page.evaluate(function () { return SK.strokeShape.shape + ' ' + SK.strokeShape.keep; })) === 'polyline 0.3');
 

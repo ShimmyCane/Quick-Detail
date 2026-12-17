@@ -123,8 +123,9 @@
     var f = ac.factor;
     var h = (note.size || P.text) * f;
     var lineH = h * 1.5;
-    var text = ac.caps ? String(note.text).toUpperCase() : String(note.text);
-    var lines = wrap(text, note.width, h, ac.measure);
+    var raw = note.text == null ? '' : String(note.text);
+    var text = ac.caps ? raw.toUpperCase() : raw;
+    var lines = text === '' ? [] : wrap(text, note.width, h, ac.measure);
     var autoH = Math.max(1, lines.length) * lineH;
     var boxH = note.height != null ? Math.max(lineH, note.height) : autoH;
     var fits = Math.max(1, Math.floor(boxH / lineH + 1e-6));
@@ -140,8 +141,9 @@
       : (sides.length && sides.every(function (s) { return s === 'right'; }) ? 'right' : 'left');
 
     var prims = [];
+    var anchorX = align === 'right' ? x + w : align === 'center' ? x + w / 2 : x;
     lines.forEach(function (ln, i) {
-      prims.push({ k: 'text', at: [align === 'right' ? x + w : x, y + i * lineH + h], text: ln, size: h, rot: 0, align: align });
+      prims.push({ k: 'text', at: [anchorX, y + i * lineH + h], text: ln, size: h, rot: 0, align: align });
     });
 
     var gap = h * 0.5, land = P.landing * f, ay = y + h * 0.6;

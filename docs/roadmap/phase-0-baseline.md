@@ -50,10 +50,11 @@ Kinds of tests found: pure-logic Node tests (for example `lanes.js`, `versions.j
 
 ## 6. Features with no test that references them
 
-Found by searching test files for each module's name. This is approximate: a module may still be covered indirectly.
+Corrected in QD-P0-001 (`docs/tickets/QD-P0-001.md`). The first list here matched by file name and was too loose. The corrected count is by function name: for each module, how many of the functions it defines are called by name in any test. It is a text match, so it is an upper bound.
 
-- `sketch/gifs.js`, `sketch/livefile.js`, `sketch/tracks.js`, `sketch/viewer.js`
-- `sketch/app/canvas.js`, `changelog.js`, `cloud-ui.js`, `draft.js`, `editor.js`, `export.js`, `library-info.js`, `panels.js`, `selection.js`
+Modules with zero covered functions: `sketch/livefile.js` (0 of 1), `sketch/app/draft.js` (0 of 10), `sketch/app/settings.js` (0 of 12), `sketch/app/tools.js` (0 of 19), `sketch/app/input.js` (0 of 6).
+
+Lowest after those (one covered name each): `sketch/app/canvas.js`, `export.js`, `editor.js`, `sketch/tracks.js`, `sketch/gifs.js`, `sketch/app/bin.js`, `sketch/record.js`.
 
 Not covered by any automated test, from the roadmap's list: save and reopen of a whole detail through IndexedDB, interrupted-save recovery, cloud upload and download round trip, offline behaviour, import of a JSON file, unknown-field preservation, touch input, zoom and pan, visual regression, performance.
 

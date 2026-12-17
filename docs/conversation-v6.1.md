@@ -84,7 +84,28 @@ A skipped test counts as a failure. Ten browser tests print "skip" and exit 0 wh
 | Q17 | **How many small bumps?** Five, as asked. | Five. Change one number in `settings.js` if you want more. |
 | Q18 | **Multi-agent split.** Which two tickets come first? | QD-TEST-002 (save and reopen) and a Phase 0 cleanup ticket that lists the untested modules. |
 
-## 7. Changes log for this file
+## 7. Round 3 decisions
+
+| # | Question | Decision |
+|---|---|---|
+| Q11 | Sector grouping | **Keep the 8 sectors.** |
+| Q12 | Report in git | **Commit the report on each merge.** |
+| Q13 | Link failing tests to the feedback option | **No.** |
+| Q14 | Next ticket | **QD-TEST-002, done in one batch.** Done: `tests/detail-reopen.js`. |
+| Q15 | Schema value | **`quick-detail/detail-1`**, the first increment. The field itself is not added yet. |
+| Q16 | Version sequence | **6.1 is a major milestone. After it, 6.2, 6.3 and so on, one per merge.** The earlier small bumps (v5.1 to v5.5) stay archived under v5. The next number after 6.1 is 6.2. |
+| Q17 | Small bumps | **Every change is a small bump.** Large changes are archived in full, so they can be restored. |
+| Q18 | Multi-agent split | **In order.** QD-TEST-002, then QD-P0-001. |
+
+**Open after round 3:**
+
+| # | Question | Default if unanswered |
+|---|---|---|
+| Q19 | **Restorable majors.** `history/` holds copies of v1, v2 and v4 only. v3 and v5 are listed in the Version panel but have no archived copy. Can you provide the files for v3 and v5? | Nothing is changed. Without the files, v3 and v5 cannot be restored from the repository. |
+| Q20 | **Next ticket after P0-001.** The schema field (Q8, Q15) is the Phase 2 ticket. | Start it next, as the next single ticket. |
+
+## 8. Changes log for this file
 
 - v6.1 draft 1: decisions from the V6 questions, the test workflow, the roadmap link, open questions Q11 to Q15.
 - v6.1 draft 2: every merge bumps the minor number; the Version panel shows majors and the five latest small bumps; the test suite covers both. Open questions Q16 to Q18.
+- v6.1 draft 3: round 3 decisions. QD-TEST-002 (`tests/detail-reopen.js`) and QD-P0-001 (corrected untested-module list) done. Open questions Q19 (archived copies of v3 and v5) and Q20 (next ticket).

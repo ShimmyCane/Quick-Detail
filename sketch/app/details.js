@@ -56,12 +56,14 @@ function saveDetail(d, list, live) {
 // Saves the open detail 400 ms after the last change.
 function saveSoon() {
   clearTimeout(saveTimer);
+  defaultsOnly = null;   // an edit: the open copy is saved from now on
   var d = detail, list = sessions, live = take;
   saveTimer = setTimeout(function () { saveDetail(d, list, live).catch(function (e) { fail(e, 'Could not save: '); }); }, 400);
 }
 // Saves the open detail now.
 function saveNow() {
   clearTimeout(saveTimer);
+  defaultsOnly = null;
   return saveDetail(detail, sessions, take);
 }
 
@@ -89,12 +91,43 @@ function homeView(d) {
   return { x: cx - W() / (2 * z), y: cy - H() / (2 * z), z: z };
 }
 
+// A saved detail can be missing a field, or hold a scale the app does not know (an older or damaged record).
+// Opening fills these in for the open copy only, with the defaults below. The stored record is not rewritten here:
+// it changes when the person edits the sketch and the next save writes the open copy.
+// Returns { d: the detail to open, notes: a plain list of what was filled in (empty when nothing was) }.
+// When nothing is missing, d is the same object that was passed in.
+// defaultsOnly is the open copy that was filled in and has not been edited or saved yet. Implicit saves (switching
+// away, or the tab being hidden) skip it, so an untouched damaged record is not rewritten. Any edit or explicit save clears it.
+var defaultsOnly = null;
+// Saves the open detail, except an untouched copy filled in from defaults (see withDefaults).
+function saveUnlessDefaults() { return detail === defaultsOnly ? Promise.resolve() : saveNow(); }
+function withDefaults(raw) {
+  var d = Object.assign({}, raw), notes = [];
+  if (typeof d.name !== 'string' || !d.name) { d.name = untitledName(); notes.push('name (shown as ' + d.name + ')'); }
+  if (!Array.isArray(d.items)) { d.items = []; notes.push('items (none saved, so the sheet is empty)'); }
+  if (!Array.isArray(d.tags)) { d.tags = []; notes.push('tags (none saved)'); }
+  if (!SK.SCALES.some(function (s) { return s.key === d.scale; })) {
+    notes.push((d.scale == null ? 'scale (none saved)' : 'scale "' + d.scale + '" (not known)') + ', shown as ' + SK.DEFAULT_SCALE);
+    d.scale = SK.DEFAULT_SCALE;
+  }
+  var bare = 0;
+  d.items = d.items.map(function (it) {
+    if (it && it.kind === 'stroke' && !Array.isArray(it.pts)) { bare++; return Object.assign({}, it, { pts: [] }); }
+    return it;
+  });
+  if (bare) notes.push(bare + ' stroke' + (bare > 1 ? 's' : '') + ' with no points (left blank)');
+  return notes.length ? { d: d, notes: notes } : { d: raw, notes: notes };
+}
+
 // from: the detail whose block was used to open this one (see openSource), or nothing.
-function openDetail(d, from) {
+function openDetail(raw, from) {
+  var fixed = withDefaults(raw), d = fixed.d;
+  if (fixed.notes.length) toast('Opened with defaults for ' + fixed.notes.join('; ') + '. The saved record is unchanged until you edit it.');
   if (take) stopRecording();
   if (pb) exitReplay();
-  if (detail && detail.id !== d.id) saveNow().catch(function () {});
+  if (detail && detail.id !== d.id) saveUnlessDefaults().catch(function () {});
   detail = d;
+  defaultsOnly = fixed.notes.length ? d : null;
   originHost = from || null;
   ops = [];
   redos = [];

@@ -509,7 +509,7 @@ document.addEventListener('visibilitychange', function () {
   if (document.hidden) {
     stopRecording();
     SK.Mic.close();
-    if (detail) saveNow().catch(function () {});
+    if (detail) saveUnlessDefaults().catch(function () {});   // an untouched damaged record is not rewritten (details.js)
   }
 });
 // iPad: pinch zooms the sheet, never the page. Safari's own page zoom is blocked.

@@ -59,13 +59,19 @@ var IPAD = 'touch cannot be simulated in this environment: the owner must test o
   }
   async function pointerTypes() { return page.evaluate(function () { return window.__pointerTypes.slice(); }); }
   async function touchSend(type, points) { await cdp.send('Input.dispatchTouchEvent', { type: type, touchPoints: points }); }
+  // Waits until fn is true in the page. Polls every 50 ms for up to 2 s. A timeout does not throw: the check after it reports the result.
+  async function until(fn) {
+    try { await page.waitForFunction(fn, null, { polling: 50, timeout: 2000 }); } catch (e) { /* timed out: the check reports it */ }
+  }
+  // True when the app has finished with the pointer: no stroke, handle, pan or pinch is in progress.
+  function gestureIdle() { return !active && !drawing && !marquee && !drag && !gesture; }
 
   // One finger, dragged in ten steps.
   async function fingerDrag(x0, y0, x1, y1) {
     await touchSend('touchStart', [{ x: x0, y: y0, id: 1 }]);
     for (var i = 1; i <= 10; i++) await touchSend('touchMove', [{ x: x0 + (x1 - x0) * i / 10, y: y0 + (y1 - y0) * i / 10, id: 1 }]);
     await touchSend('touchEnd', []);
-    await page.waitForTimeout(30);
+    await until(gestureIdle);
   }
   // Two fingers, moved apart (or together) in ten steps along one line.
   async function pinch(ax0, bx0, ax1, bx1, y) {
@@ -77,7 +83,7 @@ var IPAD = 'touch cannot be simulated in this environment: the owner must test o
       ]);
     }
     await touchSend('touchEnd', []);
-    await page.waitForTimeout(30);
+    await until(gestureIdle);
   }
   // One pen, dragged in ten steps. The pen is sent as a mouse event with pointerType 'pen'.
   async function penDrag(x0, y0, x1, y1) {
@@ -86,7 +92,7 @@ var IPAD = 'touch cannot be simulated in this environment: the owner must test o
       await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x0 + (x1 - x0) * i / 10, y: y0 + (y1 - y0) * i / 10, button: 'left', buttons: 1, pointerType: 'pen' });
     }
     await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: x1, y: y1, button: 'left', buttons: 0, clickCount: 1, pointerType: 'pen' });
-    await page.waitForTimeout(30);
+    await until(gestureIdle);
   }
 
   // Phase 1: no pen used yet. The pen tool is the default tool.

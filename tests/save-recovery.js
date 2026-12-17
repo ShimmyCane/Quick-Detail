@@ -81,8 +81,7 @@ async function failingSave(page, id, store) {
   return page.evaluate(async function (args) {
     await loadDetails();
     var d = allDetails.filter(function (x) { return x.id === args.id; })[0];
-    openDetail(d);
-    await new Promise(function (r) { setTimeout(r, 200); });
+    await openDetail(d);   // resolves once the detail's sessions are loaded and its parallel is written
     var note = detail.items.filter(function (i) { return i.kind === 'note'; })[0];
     note.text = 'Version two note';
     detail.items.push({ id: 's2', kind: 'stroke', t0: 0, w: 0.02, c: 'ink', pts: [[0, 1, 0.5, 0], [2, 1, 0.5, 16]] });
@@ -107,8 +106,7 @@ async function reopen(page, id) {
     await loadDetails();
     var d = allDetails.filter(function (x) { return x.id === id; })[0];
     if (!d) return null;
-    openDetail(d);
-    await new Promise(function (r) { setTimeout(r, 200); });
+    await openDetail(d);   // resolves once the detail's sessions are loaded and its parallel is written
     return JSON.stringify(detail.items);
   }, id);
 }
@@ -140,7 +138,6 @@ function sameSave(stored) {
   check('baseline: version 1 is stored before any failure', !!base1.d && JSON.stringify(base1.d.items) === one.items && sameSave(base1));
 
   var err1 = await failingSave(page, one.id, 'details');
-  await page.waitForTimeout(300);   // let any write already started settle, as it would before the user reloads
   info('first write: the save reported', err1 || 'no error');
   var raw1 = await readStored(page, one.id);   // what the store holds before any reload
   info('first write, before reload: details items', raw1.d ? JSON.stringify(raw1.d.items.map(function (i) { return i.kind + (i.text ? ' "' + i.text + '"' : ''); })) : 'no record');
@@ -175,7 +172,6 @@ function sameSave(stored) {
   check('baseline: version 1 of the second detail is stored before any failure', !!base2.d && JSON.stringify(base2.d.items) === two.items && sameSave(base2));
 
   var err2 = await failingSave(page, two.id, 'parallels');
-  await page.waitForTimeout(300);
   info('second write: the save reported', err2 || 'no error');
   var raw2 = await readStored(page, two.id);   // what the store holds before any reload
   info('second write, before reload: details items', raw2.d ? JSON.stringify(raw2.d.items.map(function (i) { return i.kind + (i.text ? ' "' + i.text + '"' : ''); })) : 'no record');

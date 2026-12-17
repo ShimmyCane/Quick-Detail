@@ -73,12 +73,19 @@ function wait(name, reason) {
       return out;
     });
   }
+  // Waits until fn(arg) is true in the page. Polls every 50 ms for up to 2 s. A timeout does not throw:
+  // the check after the wait still runs, and reports what the app actually did.
+  async function until(fn, arg) {
+    try { await page.waitForFunction(fn, arg, { polling: 50, timeout: 2000 }); } catch (e) { /* timed out: the check reports it */ }
+  }
+  // True when the app has finished with the pointer: no stroke, box, handle, pan or pinch is in progress.
+  function gestureIdle() { return !active && !drawing && !marquee && !drag && !gesture; }
   async function drag(x0, y0, x1, y1) {
     await page.mouse.move(x0, y0);
     await page.mouse.down();
     for (var i = 1; i <= 12; i++) await page.mouse.move(x0 + (x1 - x0) * i / 12, y0 + (y1 - y0) * i / 12);
     await page.mouse.up();
-    await page.waitForTimeout(30);
+    await until(gestureIdle);
   }
   function sameJson(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
 
@@ -107,7 +114,7 @@ function wait(name, reason) {
     await page.keyboard.down('Control');
     await page.mouse.move(420, 380);
     await page.mouse.wheel(0, -50);
-    await page.waitForTimeout(30);
+    await until(function (z0) { return view.z > z0; }, a0.view.z);
     await page.keyboard.up('Control');
     var a1 = await snap();
     var w1 = await page.evaluate(function () { return SK.toWorld(view, [420, 380]); });
@@ -119,7 +126,7 @@ function wait(name, reason) {
     await page.keyboard.down('Control');
     await page.mouse.move(420, 380);
     await page.mouse.wheel(0, 50);
-    await page.waitForTimeout(30);
+    await until(function (z0) { return Math.abs(view.z - z0) < 1e-6 * z0; }, a0.view.z);
     await page.keyboard.up('Control');
     var a2 = await snap();
     check('Ctrl+wheel down zooms back out', Math.abs(a2.view.z - a0.view.z) < 1e-6 * a0.view.z, 'zoom now ' + a2.view.z.toFixed(2) + ', start ' + a0.view.z.toFixed(2));
@@ -129,11 +136,11 @@ function wait(name, reason) {
   // ---- B: the + and - keys (the zoom controls that have a key) ----
   var b0 = await snap();
   await page.keyboard.press('=');
-  await page.waitForTimeout(30);
+  await until(function (z0) { return view.z > z0; }, b0.view.z);
   var b1 = await snap();
   check('the + key zooms in', b1.view.z > b0.view.z, 'zoom ' + b0.view.z.toFixed(2) + ' to ' + b1.view.z.toFixed(2));
   await page.keyboard.press('-');
-  await page.waitForTimeout(30);
+  await until(function (z1) { return view.z < z1; }, b1.view.z);
   var b2 = await snap();
   check('the - key zooms out', b2.view.z < b1.view.z, 'zoom ' + b1.view.z.toFixed(2) + ' to ' + b2.view.z.toFixed(2));
   check('the + and - keys leave the stored item positions unchanged', sameJson(b2.items, b0.items));
@@ -144,7 +151,7 @@ function wait(name, reason) {
     wait('pan with Space+drag', 'the select button (.lrail [data-act="select"]) is not visible, so the select tool was not turned on');
   } else {
     await selectBtn.click({ timeout: 3000 });
-    await page.waitForTimeout(30);
+    await until(function () { return tool === 'select'; });
     var c0 = await snap();
     check('the select tool is active for the pan', c0.tool === 'select', 'active tool is "' + c0.tool + '"');
     var emptyOk = await page.evaluate(function () {
@@ -161,7 +168,7 @@ function wait(name, reason) {
     for (var i = 1; i <= steps; i++) await page.mouse.move(900 + dx * i / steps, 650 + dy * i / steps);
     await page.mouse.up();
     await page.keyboard.up('Space');
-    await page.waitForTimeout(30);
+    await until(gestureIdle);
     var c1 = await snap();
     var expX = c0.view.x - dx / c0.view.z, expY = c0.view.y - dy / c0.view.z;   // the view moves against the drag
     var tolW = 0.5 / c0.view.z;
@@ -179,7 +186,7 @@ function wait(name, reason) {
   } else {
     var d0 = await snap();
     await extents.click({ timeout: 3000 });
-    await page.waitForTimeout(30);
+    await until(gestureIdle);
     var d1 = await snap();
     var pts = await allScreenPts();
     var vw = await page.evaluate(function () { return { w: window.innerWidth, h: window.innerHeight }; });
@@ -203,7 +210,7 @@ function wait(name, reason) {
     wait('a click on a stroke selects it', 'the middle of the first stroke is off the screen after zoom extents');
   } else {
     await page.mouse.click(mid[0], mid[1]);
-    await page.waitForTimeout(30);
+    await until(gestureIdle);
     var e1 = await snap();
     check('a click on a stroke selects it', e1.sel === A, 'selected: ' + (e1.sel || 'nothing'));
     check('a click on a stroke does not move it', sameJson(e1.items, e0.items));
@@ -233,7 +240,7 @@ function wait(name, reason) {
     wait('Delete removes the box selection', 'the two strokes are not box-selected (see the check above), so there is no selection to delete');
   } else {
     await page.keyboard.press('Delete');
-    await page.waitForTimeout(30);
+    await until(function (n) { return detail.items.length !== n; }, g0.items.length);
     var g1 = await snap();
     check('the Delete key removes the selected strokes', g1.items.length === g0.items.length - 2 &&
       !g1.items.some(function (i) { return i.id === A || i.id === B; }), 'items now ' + g1.items.length);
@@ -242,7 +249,7 @@ function wait(name, reason) {
       wait('the undo button brings the strokes back', 'the undo button (#undoCorner) is not in the page');
     } else {
       await undoBtn.click({ timeout: 3000 });
-      await page.waitForTimeout(30);
+      await until(function (n) { return detail.items.length !== n; }, g1.items.length);
       var g2 = await snap();
       check('the undo button brings both strokes back exactly', sameJson(g2.items, g0.items), 'items now ' + g2.items.length);
     }
@@ -256,13 +263,13 @@ function wait(name, reason) {
     wait('Delete removes a single selected stroke', 'the first stroke is not in the page');
   } else {
     await page.mouse.click(mid2[0], mid2[1]);
-    await page.waitForTimeout(30);
+    await until(gestureIdle);
     var h1 = await snap();
     if (h1.sel !== A) {
       check('a click selects the stroke before Delete', false, 'selected: ' + (h1.sel || 'nothing'));
     } else {
       await page.keyboard.press('Delete');
-      await page.waitForTimeout(30);
+      await until(function (n) { return detail.items.length !== n; }, h1.items.length);
       var h2 = await snap();
       check('Delete removes a single selected stroke', h2.items.length === h0.items.length - 1 && !h2.items.some(function (i) { return i.id === A; }),
         'items now ' + h2.items.length);
@@ -271,7 +278,7 @@ function wait(name, reason) {
         wait('undo brings the single stroke back', 'the undo button (#undoCorner) is not in the page');
       } else {
         await undo2.click({ timeout: 3000 });
-        await page.waitForTimeout(30);
+        await until(function (n) { return detail.items.length !== n; }, h2.items.length);
         var h3 = await snap();
         check('undo brings the single stroke back exactly', sameJson(h3.items, h0.items));
       }

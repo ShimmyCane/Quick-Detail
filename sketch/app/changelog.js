@@ -15,9 +15,9 @@ var VERSIONS = [
   { label: 'v5.3 · archived', href: null, text: 'Pen stroke icon drawn from the Icons sketch in the line-weight picker, the same size as the other icons, smaller colour circles, playback with its own button and palette, one-column tablet palette, toolbars start minimized, arc smoothing, zoom-aware grid, sketch icons, calibration Calculate and Done' },
   { label: 'v5.2 · archived', href: null, text: 'Playback with its own button and a palette while it plays, one-column tablet palette, toolbars start minimized, arc smoothing, zoom-aware grid, sketch icons, calibration Calculate and Done, smaller colour circles' },
   { label: 'v5.1 · archived', href: null, text: 'Playback with its own button and a palette while it plays, one-column tablet palette, toolbars start minimized, arc smoothing, zoom-aware grid, sketch icons, calibration Calculate and Done' },
-  { label: 'v5 · archived', major: true, href: null, text: 'Playback in the right panel, compact Info, clean screen hides the title, box select, tablet layout' },
+  { label: 'v5 · archived', major: true, href: 'history/v5/index.html', text: 'Playback in the right panel, compact Info, clean screen hides the title, box select, tablet layout' },
   { label: 'v4 · archived', major: true, href: 'history/v4/index.html', text: 'The app before v5, kept as it was' },
-  { label: 'v3', major: true, href: null, text: 'Endless sheet, scenes, notes, dimensions, library' },
+  { label: 'v3', major: true, href: 'history/v3/index.html', text: 'Endless sheet, scenes, notes, dimensions, library' },
   { label: 'v2 · Wall sketch', major: true, href: 'history/v2/index.html', text: 'Blank sheet with recording and replay' },
   { label: 'v1 · Quick Detail', major: true, href: 'history/v1/index.html', text: 'Detail editor with tools, meaning and exports' }
 ];

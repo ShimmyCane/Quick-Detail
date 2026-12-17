@@ -9,6 +9,15 @@
 
   SK.PARALLEL_SCHEMA = 'quick-detail/parallel-1';
 
+  // Fields a detail record is known to carry. Any other top-level field of a detail is kept in the parallel too, so a
+  // field written by a later version (or by hand) is not lost when the JSON is written.
+  var KNOWN_DETAIL_FIELDS = ['id', 'name', 'scale', 'tags', 'parentId', 'fork', 'items', 'created', 'modified', 'rating', 'schema'];
+  function detailBlock(detail) {
+    var out = { name: detail.name, scale: detail.scale, tags: detail.tags || [], parentId: detail.parentId || null, fork: detail.fork || null };
+    Object.keys(detail).forEach(function (k) { if (KNOWN_DETAIL_FIELDS.indexOf(k) < 0 && out[k] === undefined) out[k] = detail[k]; });
+    return out;
+  }
+
   // The weight key whose paper width, times the scale factor, gives this stroke width.
   function weightKey(w, f) {
     for (var k in SK.WEIGHTS) if (Math.abs(SK.WEIGHTS[k] * f - w) < 1e-9) return k;
@@ -60,7 +69,7 @@
       schema: SK.PARALLEL_SCHEMA,
       saved: new Date(now || Date.now()).toISOString(),
       detailId: detail.id,
-      detail: { name: detail.name, scale: detail.scale, tags: detail.tags || [], parentId: detail.parentId || null, fork: detail.fork || null },
+      detail: detailBlock(detail),
       spec: { name: detail.name, scale: detail.scale, tags: detail.tags || [], items: spec },
       items: detail.items,
       takes: (takes || []).map(function (t) {

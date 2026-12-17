@@ -6,7 +6,7 @@
 //   E  a detail opened and saved again with no change keeps them,
 //   F  no page errors.
 // The JSON parallel's top level only copies the fields the app knows (sketch/parallel.js), so the top-level unknown
-// fields are reported as info lines, not counted as checks. Their outcome is a roadmap decision (see the ticket).
+// fields are counted checks: the roadmap says unknown information is not silently discarded.
 // The page is reloaded between steps, so nothing is read from memory.
 // Each run uses a new browser profile, so no real user document is touched.
 // Run from the project folder:  node tests/unknown-fields.js
@@ -125,10 +125,10 @@ var NEW_TEXT = 'Sill checked on site, 2 May';
   var parKeysOk = parItems.length === 2 && JSON.stringify(parItems[0].extra) === JSON.stringify([1, 2, 3]) &&
     JSON.stringify(parItems[1].extra) === JSON.stringify([1, 2, 3]);
   check('D: the parallel keeps the unknown item keys', parKeysOk);
-  info('D: the parallel top level holds: ' + (par ? Object.keys(par).join(', ') : 'nothing') +
-    '; its detail block holds: ' + (par && par.detail ? Object.keys(par.detail).join(', ') : 'nothing') +
-    '; futureField in parallel: ' + (par && (par.futureField !== undefined || (par.detail && par.detail.futureField !== undefined)) ? 'yes' : 'no') +
-    '; futureNumber in parallel: ' + (par && (par.futureNumber !== undefined || (par.detail && par.detail.futureNumber !== undefined)) ? 'yes' : 'no'));
+  var parDetail = par && par.detail || {};
+  check('D: the parallel keeps the unknown top-level fields (futureField, futureNumber)',
+    JSON.stringify(parDetail.futureField) === JSON.stringify({ note: 'kept' }) && parDetail.futureNumber === 7,
+    'parallel.detail: ' + Object.keys(parDetail).join(', '));
 
   // E: open the detail again and save it with no change at all; the unknowns must still be there after a reload.
   var afterEditUnknownsJSON = JSON.stringify(editedUnknowns);

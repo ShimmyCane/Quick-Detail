@@ -35,21 +35,23 @@ async function ready(page) {
   await page.waitForFunction(function () { return window.__started && window.__sketch && window.__sketch.state().detail; }, null, { timeout: 10000 });
 }
 
-// Wraps SK.DB.put once per page load. While window.__qd003.armed names a store, a put to that store is refused
-// without touching IndexedDB. Everything else goes through to the original.
+// Refuses writes at the IndexedDB layer, below any wrapper the app uses: while window.__qd003.armed names a store,
+// a put to that object store throws, as a refused write does. Everything else goes through to the browser.
+// (Moved from wrapping SK.DB.put: a save now writes both stores through SK.DB.putMany, so SK.DB.put is not on its path.)
 async function installWrapper(page) {
   await page.evaluate(function () {
-    window.__qd003 = { armed: null, original: SK.DB.put };
-    SK.DB.put = function (store, value, key) {
-      if (window.__qd003.armed === store) return Promise.reject(new Error('simulated write failure on ' + store));
-      return window.__qd003.original.apply(SK.DB, arguments);
+    var proto = IDBObjectStore.prototype;
+    window.__qd003 = { armed: null, original: proto.put };
+    proto.put = function () {
+      if (window.__qd003.armed === this.name) throw new Error('simulated write failure on ' + this.name);
+      return window.__qd003.original.apply(this, arguments);
     };
   });
 }
-// Puts the original SK.DB.put back.
+// Puts the original IndexedDB put back.
 async function restoreWrapper(page) {
   await page.evaluate(function () {
-    if (window.__qd003) { SK.DB.put = window.__qd003.original; delete window.__qd003; }
+    if (window.__qd003) { IDBObjectStore.prototype.put = window.__qd003.original; delete window.__qd003; }
   });
 }
 

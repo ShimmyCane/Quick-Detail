@@ -53,3 +53,10 @@ Other observations (not checks):
 - `docs/conversation-v6.1.md` and `docs/tickets/QD-TEST-002.md` are not in this worktree, so this ticket follows the
   general format and was not checked against QD-TEST-002.
 - `tools/test-all.js` is not in this worktree, so it was not run.
+
+## Follow-up: fixed in the same PR
+
+The checks above failed when the test was written. The app was then fixed, with the checks unchanged, except where noted:
+
+- `sketch/livefile.js`: writes for one detail now run in a queue, in the order requested (`chains`, `put`). A failed write is reported, and the next write still runs.
+- `choose()` returns a rejected promise when the File System Access API is missing, instead of throwing.

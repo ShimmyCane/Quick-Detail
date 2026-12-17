@@ -112,3 +112,12 @@ The root cause is that `saveDetail` writes two records in two transactions. A fi
 - **Results:** 9 ok lines and 3 FAIL lines (12 checks in all). The failures are real app behaviour (section 6).
 - **Known limitations:** simulated refusals only; Chromium only; the live JSON file is not covered.
 - **Recommended next ticket:** a single-transaction write for `saveDetail` (section "Proposed fix"), as its own ticket. It would turn the three FAIL lines into ok.
+
+## Follow-up: fixed in the same PR
+
+The checks above failed when the test was written. The app was then fixed, with the checks unchanged, except where noted:
+
+- `SK.DB.putMany` (sketch/store.js) writes several stores in one IndexedDB transaction. `saveDetail` (sketch/app/details.js) uses it for the details record and its parallel, so a failed save leaves the last saved pair as it was.
+- A write that throws midway aborts the whole transaction, so earlier writes in it do not commit.
+- The test's failure injection moved from wrapping `SK.DB.put` to refusing `IDBObjectStore.put`, because a save no longer calls `SK.DB.put`. The checks are unchanged. The old code still fails three checks with the new injection.
+- Known limit: the in-memory copy of the detail still holds the unsaved change after a failed save. The next save retries it.

@@ -91,3 +91,10 @@ all unknown fields checks passed
 - **Proposed fix (not applied, since this is test-only):** none required for the stored record. For the parallel, if the owner wants top-level unknowns kept there, `SK.parallelOf` in `sketch/parallel.js` (the `detail:` block, around line 63) would copy the unknown top-level keys, for example by adding a field `extra` that holds every key of the detail not in the known list. Then promote check D's top-level part from info to a counted check.
 - **Known limitations:** Chromium only; the fixture is hand-written; the stroke move path is not covered (see section 8).
 - **Recommended next ticket:** the owner's decision on the parallel top level, then QD-P0-001 or the Phase 2 schema ticket.
+
+## Follow-up: fixed in the same PR
+
+The checks above failed when the test was written. The app was then fixed, with the checks unchanged, except where noted:
+
+- `sketch/parallel.js`: the parallel's `detail` block now keeps any top-level field the app does not name itself (`detailBlock`). The JSON file therefore keeps `futureField` and `futureNumber`.
+- Check D moved from an info line to a counted check, as the roadmap's "never silently discard" rule requires.

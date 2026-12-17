@@ -45,11 +45,12 @@ function parallelOf(d, list, live) {
   return SK.parallelOf(d, takes);
 }
 // Saves a detail and its JSON parallel to IndexedDB.
+// Both records go in one transaction, so a failed save leaves the last saved pair as it was, never a mix.
 function saveDetail(d, list, live) {
   cacheDetail(d);
-  return Promise.all([
-    SK.DB.put('details', d),
-    SK.DB.put('parallels', parallelOf(d, list, live), d.id)
+  return SK.DB.putMany([
+    { store: 'details', value: d },
+    { store: 'parallels', value: parallelOf(d, list, live), key: d.id }
   ]);
 }
 // Saves the open detail 400 ms after the last change.

@@ -94,3 +94,9 @@ Check that the test can fail: a scratch copy of `sketch/` had `export.js` change
 - **Output that differs from what was expected:** the one `FAIL` above. Expected `Untitled detail at 3"=1'-0". Contains 1 line, 1 note. Tags: door, line, note, membrane, sill.`; actual ` at 3"=1'-0". Contains 1 line, 1 note. Tags: door, line, note, membrane, sill.` The app was not changed.
 - **Known limitations:** Node only; the sheet drawing is not checked; the stub encoder does not produce a real JPEG; the file is not in the sector list yet.
 - **Recommended next:** fix the unnamed-detail summary in `analyze.js` (so this check passes), add the test to the "Export and GIF" sector, then repeat the QD-P0-001 count so the `export.js` gap is measured again (`jpegWithMeta` is exercised but not named in the test, so a whole-word count will still list it).
+
+## Follow-up: fixed in the same PR
+
+The checks above failed when the test was written. The app was then fixed, with the checks unchanged, except where noted:
+
+- `sketch/analyze.js`: `SK.detailMetadata` uses "Untitled detail" in the summary when the name is empty, as the sheet and the export heading already do. The raw name in the metadata record is unchanged.

@@ -575,10 +575,8 @@
       if (r.error) throw r.error;
       return r.data.arrayBuffer();
     }).then(function (ab) {
-      var files = SK.readZip(new Uint8Array(ab));
-      var state = JSON.parse(new TextDecoder().decode(files['state.json']));
-      var manifest = JSON.parse(new TextDecoder().decode(files['manifest.json']));
-      renderVersion(v, state, manifest, files);
+      var opened = SK.openVersionFiles(new Uint8Array(ab));
+      renderVersion(v, opened.state, opened.manifest, opened.files);
     }).catch(function (e) { toast('Could not open the version: ' + (e && e.message ? e.message : e)); });
   }
 

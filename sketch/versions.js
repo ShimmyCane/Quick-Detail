@@ -105,10 +105,23 @@
       var name = dec.decode(bytes.subarray(at + 46, at + 46 + nlen));
       if (method !== 0) throw new Error('Not a version file: "' + name + '" is compressed.');
       var dataAt = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
-      out[name] = bytes.slice(dataAt, dataAt + csize);
+      var stored = dv.getUint32(at + 16, true);
+      var data = bytes.slice(dataAt, dataAt + csize);
+      if (SK.crc32(data) !== stored) throw new Error('Not a version file: "' + name + '" does not match its checksum (the file is damaged).');
+      out[name] = data;
       at += 46 + nlen + xlen + clen;
     }
     return out;
+  };
+
+  // Opens a stored version: the files, and the parsed state and manifest. Each refusal names the file at fault.
+  SK.openVersionFiles = function (bytes) {
+    var files = SK.readZip(bytes);
+    var parse = function (name) {
+      if (!files[name]) throw new Error('Not a version file: "' + name + '" is missing.');
+      try { return JSON.parse(new TextDecoder().decode(files[name])); } catch (e) { throw new Error('Not a version file: "' + name + '" is not readable JSON.'); }
+    };
+    return { files: files, state: parse('state.json'), manifest: parse('manifest.json') };
   };
 
   // ---- sources a drawing uses: a block or underlay is a copy of its source, kept in the version ----

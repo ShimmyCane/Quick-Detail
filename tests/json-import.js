@@ -77,12 +77,7 @@ var goodBack = SK.readZip(good);
 check('a good version ZIP reads back (baseline)', dec.decode(goodBack['state.json']) === dec.decode(made['state.json']));
 
 // The restore path in sketch/viewer.js (openVersion) does these two steps after readZip. Same steps here.
-function openLikeViewer(bytes) {
-  var files = SK.readZip(bytes);
-  var state = JSON.parse(dec.decode(files['state.json']));
-  var manifest = JSON.parse(dec.decode(files['manifest.json']));
-  return { state: state, manifest: manifest };
-}
+function openLikeViewer(bytes) { return SK.openVersionFiles(bytes); }
 function refused(fn, pattern) {
   try { fn(); return { ok: false, msg: 'accepted (no error)' }; }
   catch (e) { return { ok: pattern.test(e.message), msg: e.message }; }
@@ -127,7 +122,7 @@ check('a version whose stored file was changed (CRC mismatch) is refused with a 
 
 // A valid ZIP that is not a version: a file of another kind, with no state.json.
 var notVersion = SK.makeZip([{ name: 'notes.txt', data: enc.encode('just a text file in a zip') }]);
-r = refused(function () { SK.readZip(notVersion); }, /state\.json/);
+r = refused(function () { openLikeViewer(notVersion); }, /state\.json/);
 check('a ZIP that is not a version (no state.json) is refused, naming the missing file', r.ok, r.msg);
 
 // A version whose state.json is not JSON. The viewer then parses it.

@@ -33,7 +33,7 @@ input.find { width: 100%; max-width: 420px; padding: 8px 12px; font: inherit; bo
 <main>
 <nav class="crumbs"><a href="../index.html">← Code map</a><a href="../review.html">Review notes</a></nav>
 <h1><code>sketch/versions.js</code></h1>
-<p class="muted">213 lines · Not loaded by index.html. Used by the Node tests only.</p>
+<p class="muted">226 lines · Not loaded by index.html. Used by the Node tests only.</p>
 <p class="warn">This file is not in the page's &lt;script&gt; list, so the app does not use it yet.</p>
 <h2>What it does</h2>
 <p>saved versions: the files one cloud version holds, and the checks on them. A version is one ZIP:<br>
@@ -45,20 +45,21 @@ Pure: runs in the page and in Node tests. Drawing the PNGs is in the page, not h
 <div class="wrap"><table><tr><th>Line</th><th>Section</th></tr>
 <tr><td class="n">13</td><td>CRC-32, for the ZIP</td></tr>
 <tr><td class="n">30</td><td>ZIP, stored (no compression): the PNGs are already compressed and the JSON is small</td></tr>
-<tr><td class="n">114</td><td>sources a drawing uses: a block or underlay is a copy of its source, kept in the version</td></tr>
-<tr><td class="n">149</td><td>restore points: the state of each lane at each fork it has, and at its end</td></tr>
-<tr><td class="n">172</td><td>the two JSON files</td></tr>
+<tr><td class="n">127</td><td>sources a drawing uses: a block or underlay is a copy of its source, kept in the version</td></tr>
+<tr><td class="n">162</td><td>restore points: the state of each lane at each fork it has, and at its end</td></tr>
+<tr><td class="n">185</td><td>the two JSON files</td></tr>
 </table></div>
 <h2>Functions</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>
 <tr><td class="n">24</td><td class="name"><code>SK.crc32(bytes)</code></td><td><span class="muted">—</span></td><td><span class="tag">test: versions.js</span></td></tr>
-<tr><td class="n">33</td><td class="name"><code>SK.makeZip(files)</code></td><td>files: [{ name, data }] with data as Uint8Array. Returns the whole archive as a Uint8Array.</td><td><a href="viewer.html">viewer</a>, <span class="tag">test: versions.js</span></td></tr>
-<tr><td class="n">90</td><td class="name"><code>SK.readZip(bytes)</code></td><td>Reads a stored ZIP back into { name: Uint8Array }. Throws on anything it cannot read.</td><td><a href="viewer.html">viewer</a>, <span class="tag">test: versions.js</span></td></tr>
-<tr><td class="n">119</td><td class="name"><code>SK.embedsOf(items, sourceOf)</code></td><td>The sources the items use, directly or through other sources. Each is kept once, however many blocks use it:   { [sourceId]: { name, version, items } }, where version is the source's last change when it was copied. sourceOf(id) returns a detail record or null. A source that is missing is left out, and reported by missingSources.</td><td><a href="viewer.html">viewer</a>, <span class="tag">test: versions.js</span></td></tr>
-<tr><td class="n">136</td><td class="name"><code>SK.embedFlags(embeds, sourceOf)</code></td><td>The embedded sources whose copy is no longer the source's current version, or which have been deleted. Each flag is { sourceId, name, status: 'missing' | 'changed', embedded, current }. Nothing changes until someone acts on it.</td><td><span class="tag">test: versions.js</span></td></tr>
-<tr><td class="n">154</td><td class="name"><code>SK.pointPlan(steps, forks)</code></td><td>The points of one lane: one per child fork (the scene the child was made from), and its last scene. steps: SK.laneSteps(sessions) for the lane, in order. forks: the fork steps of the lane's children. Returns [{ step, kind: 'fork' | 'end', sessionId, T }] where T is the time in that session at the end of the step.</td><td><a href="viewer.html">viewer</a>, <span class="tag">test: versions.js</span></td></tr>
-<tr><td class="n">168</td><td class="name"><code>SK.pointName(label, step)</code></td><td>The file name of one point's picture, from its lane's address and its step: points/0-3-2.png for 0.3.2, step 2.</td><td><a href="viewer.html">viewer</a>, <span class="tag">test: versions.js</span></td></tr>
-<tr><td class="n">176</td><td class="name"><code>SK.versionFiles(opts)</code></td><td>state: { lanes: [{ id, label, parentId, fork, name, points: [{ step, kind, items }] }], embeds } manifest: the tree in words and numbers, with the notes and what was said at each step.</td><td><a href="viewer.html">viewer</a>, <span class="tag">test: versions.js</span></td></tr>
+<tr><td class="n">33</td><td class="name"><code>SK.makeZip(files)</code></td><td>files: [{ name, data }] with data as Uint8Array. Returns the whole archive as a Uint8Array.</td><td><a href="viewer.html">viewer</a>, <span class="tag">test: json-import.js</span>, <span class="tag">test: versions.js</span></td></tr>
+<tr><td class="n">90</td><td class="name"><code>SK.readZip(bytes)</code></td><td>Reads a stored ZIP back into { name: Uint8Array }. Throws on anything it cannot read.</td><td><span class="tag">test: json-import.js</span>, <span class="tag">test: versions.js</span></td></tr>
+<tr><td class="n">118</td><td class="name"><code>SK.openVersionFiles(bytes)</code></td><td>Opens a stored version: the files, and the parsed state and manifest. Each refusal names the file at fault.</td><td><a href="viewer.html">viewer</a>, <span class="tag">test: json-import.js</span></td></tr>
+<tr><td class="n">132</td><td class="name"><code>SK.embedsOf(items, sourceOf)</code></td><td>The sources the items use, directly or through other sources. Each is kept once, however many blocks use it:   { [sourceId]: { name, version, items } }, where version is the source's last change when it was copied. sourceOf(id) returns a detail record or null. A source that is missing is left out, and reported by missingSources.</td><td><a href="viewer.html">viewer</a>, <span class="tag">test: versions.js</span></td></tr>
+<tr><td class="n">149</td><td class="name"><code>SK.embedFlags(embeds, sourceOf)</code></td><td>The embedded sources whose copy is no longer the source's current version, or which have been deleted. Each flag is { sourceId, name, status: 'missing' | 'changed', embedded, current }. Nothing changes until someone acts on it.</td><td><span class="tag">test: versions.js</span></td></tr>
+<tr><td class="n">167</td><td class="name"><code>SK.pointPlan(steps, forks)</code></td><td>The points of one lane: one per child fork (the scene the child was made from), and its last scene. steps: SK.laneSteps(sessions) for the lane, in order. forks: the fork steps of the lane's children. Returns [{ step, kind: 'fork' | 'end', sessionId, T }] where T is the time in that session at the end of the step.</td><td><a href="viewer.html">viewer</a>, <span class="tag">test: versions.js</span></td></tr>
+<tr><td class="n">181</td><td class="name"><code>SK.pointName(label, step)</code></td><td>The file name of one point's picture, from its lane's address and its step: points/0-3-2.png for 0.3.2, step 2.</td><td><a href="viewer.html">viewer</a>, <span class="tag">test: versions.js</span></td></tr>
+<tr><td class="n">189</td><td class="name"><code>SK.versionFiles(opts)</code></td><td>state: { lanes: [{ id, label, parentId, fork, name, points: [{ step, kind, items }] }], embeds } manifest: the tree in words and numbers, with the notes and what was said at each step.</td><td><a href="viewer.html">viewer</a>, <span class="tag">test: json-import.js</span>, <span class="tag">test: versions.js</span></td></tr>
 </table></div>
 <h2>Values</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>
@@ -66,8 +67,8 @@ Pure: runs in the page and in Node tests. Drawing the PNGs is in the page, not h
 </table></div>
 <h2>Private helpers</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th></tr>
-<tr><td class="n">121</td><td class="name"><code>walk(list)</code></td><td><span class="muted">—</span></td></tr>
-<tr><td class="n">156</td><td class="name"><code>add(step, kind)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">134</td><td class="name"><code>walk(list)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">169</td><td class="name"><code>add(step, kind)</code></td><td><span class="muted">—</span></td></tr>
 </table></div>
 
 <p class="muted small">Generated by <code>node tools/codemap.js</code> from the code on 2026-12-17. Line numbers are current as of that run. Do not edit this page by hand: change the code's comments and run the script again.</p>

@@ -38,6 +38,8 @@ function migrateRecord(input) {
     from = step.to;
     changed = true;
   }
+  // A format this tool does not know is not touched: say so, instead of reporting it as current.
+  if (from !== CURRENT) return { record: input, changed: false, skipped: true, reason: 'unknown format: ' + from };
   return { record: rec, changed: changed, skipped: false, from: input.schema === undefined ? null : input.schema, to: from };
 }
 

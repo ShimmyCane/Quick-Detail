@@ -43,6 +43,8 @@ var parallel = { schema: 'quick-detail/parallel-1', detailId: 'd1', items: [] };
 var r4 = m.migrateRecord(parallel);
 check('a parallel file is skipped, not changed', r4.skipped && !r4.changed && same(r4.record, parallel));
 
+var unknown = oldRecord(); unknown.schema = 'quick-detail/other-9';
+check('a file with an unknown format is skipped, not reported as current', m.migrateRecord(unknown).skipped === true && /unknown format/.test(m.migrateRecord(unknown).reason));
 var notDetail = { hello: 'world' };
 check('a file that is not a detail is skipped', m.migrateRecord(notDetail).skipped === true);
 

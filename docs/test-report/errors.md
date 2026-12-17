@@ -1,8 +1,8 @@
 # Test errors
 
-Run: 2026-12-17T03:15:53.360Z
+Run: 2026-12-17T03:39:00.372Z
 
-Result: FAILED, 36 of 37 test files passed.
+Result: FAILED, 37 of 38 test files passed.
 
 ## snapshots-branches (Recording, scenes and history)
 

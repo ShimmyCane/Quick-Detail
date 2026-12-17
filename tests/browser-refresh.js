@@ -1,8 +1,9 @@
 // QD-TEST-034: a browser refresh in the middle of editing. On the real page (index.html) in headless Chromium:
 //   A  a stroke is drawn, the save lands, then the page is reloaded: the stroke is kept (the normal case)
 //   B  a stroke is drawn and the page is reloaded 0 ms, 200 ms and 600 ms after the change. For each one the answer is
-//      printed as "refresh N ms after the last change: kept" or "lost". A loss is a FAIL only when the save had already
-//      landed before the refresh. A loss inside the save delay (400 ms in sketch/app/details.js) is a WAIT, not a FAIL.
+//      printed as "refresh N ms after the last change: kept" or "lost". DEC-002 (owner decision Q7): the 0 ms and 200 ms
+//      refreshes must keep the stroke (a FAIL when lost). A loss of the 600 ms refresh is a FAIL only when the save had
+//      landed before the refresh; otherwise it is a WAIT.
 //   C  a page reloaded in the middle of a recording keeps the drawing made so far
 //   D  no page error on any reload
 //   E  after a refresh where the save had landed, the detail opens with the same items as before the refresh
@@ -196,11 +197,14 @@ async function run(context) {
     }
     if (bErrors) check('D  no page error on the refresh ' + ms + ' ms', false, bErrors + ' error(s)');
   }
-  var zero = results[0];
-  wait('refresh 0 ms after the last change: ' + (zero.kept ? 'kept' : 'lost') + '; 200 ms: ' + (results[1].kept ? 'kept' : 'lost') + '; 600 ms: ' + (results[2].kept ? 'kept' : 'lost') + '.',
-    'A loss inside the save delay (the save waits 400 ms after the last change, sketch/app/details.js) is a product decision, not a bug this ticket fixes. ' +
-    'Owner decides: flush the save on page hide (a small change: the save would run as the page goes away), or accept the delay and tell people that the last 400 ms can be lost on a refresh. ' +
-    'The 400 ms delay is not changed here. A loss is only a FAIL when the save had landed before the refresh, and that did not happen.');
+  // Owner decision Q7 (DEC-002): a change not yet saved is saved at once when the page is hidden or closed, so the 0 ms
+  // and 200 ms refreshes must keep the stroke. They are checks now, not waits. The 600 ms case is a check too, and a WAIT
+  // only if it is lost while the save had not landed (that cannot happen with a 400 ms save delay, so it is not expected).
+  check('B  a stroke refreshed 0 ms after the change is kept (DEC-002, owner decision Q7)', results[0].kept);
+  check('B  a stroke refreshed 200 ms after the change is kept (DEC-002, owner decision Q7)', results[1].kept);
+  if (results[2].kept) check('B  a stroke refreshed 600 ms after the change is kept', true);
+  else wait('refresh 600 ms after the last change: lost, and the save had not landed before the refresh.',
+    'Not expected with the 400 ms save delay. Looked at, not changed here.');
 
   // ---- C: a refresh in the middle of a recording ----
   var c1 = await drawStroke(C1_FROM, C1_TO);

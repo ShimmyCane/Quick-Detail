@@ -509,9 +509,11 @@ document.addEventListener('visibilitychange', function () {
   if (document.hidden) {
     stopRecording();
     SK.Mic.close();
-    if (detail) saveUnlessDefaults().catch(function () {});   // an untouched damaged record is not rewritten (details.js)
+    flushUnsaved();   // a change not yet saved goes now (details.js); an untouched damaged record is not rewritten
   }
 });
+// The page is closed or reloaded: a change not yet saved goes now, not after the 400 ms delay (Q7).
+window.addEventListener('pagehide', flushUnsaved);
 // iPad: pinch zooms the sheet, never the page. Safari's own page zoom is blocked.
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (ev) {
   document.addEventListener(ev, function (e) { e.preventDefault(); }, { passive: false });

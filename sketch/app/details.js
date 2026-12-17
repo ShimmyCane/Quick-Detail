@@ -44,19 +44,41 @@ function parallelOf(d, list, live) {
   }
   return SK.parallelOf(d, takes);
 }
+// Unsaved mark (owner decision Q9): "Not saved yet" under the title while a change is not in the database yet, and
+// "Not saved: <reason>" when a save fails. It stays until a save of the latest change lands.
+// editCount goes up on every change (saveSoon); landedCount is the last change a save has written.
+var editCount = 0, landedCount = 0;
+var saveMark = null;   // made on first use, in the title block (sketch/css/sheet.css: .tb-unsaved)
+function showSaveMark(text) {
+  if (!saveMark && text) { saveMark = el('span', { class: 'tb-unsaved', id: 'saveMark', hidden: true }); $('title').appendChild(saveMark); }
+  if (!saveMark) return;
+  saveMark.textContent = text || '';
+  saveMark.hidden = !text;
+}
+function unsavedNow() { return landedCount < editCount; }
+
 // Saves a detail and its JSON parallel to IndexedDB.
 // Both records go in one transaction, so a failed save leaves the last saved pair as it was, never a mix.
 function saveDetail(d, list, live) {
   cacheDetail(d);
+  var seen = editCount;   // the changes this save writes: every change made up to now
   return SK.DB.putMany([
     { store: 'details', value: d },
     { store: 'parallels', value: parallelOf(d, list, live), key: d.id }
-  ]);
+  ]).then(function () {
+    if (seen > landedCount) landedCount = seen;
+    if (!unsavedNow()) { showSaveMark(''); clearPendingCopy(); }
+  }, function (e) {
+    if (unsavedNow()) showSaveMark('Not saved: ' + (e && e.message ? e.message : e));
+    throw e;
+  });
 }
 // Saves the open detail 400 ms after the last change.
 function saveSoon() {
   clearTimeout(saveTimer);
   defaultsOnly = null;   // an edit: the open copy is saved from now on
+  editCount++;
+  showSaveMark('Not saved yet');
   var d = detail, list = sessions, live = take;
   saveTimer = setTimeout(function () { saveDetail(d, list, live).catch(function (e) { fail(e, 'Could not save: '); }); }, 400);
 }
@@ -65,6 +87,24 @@ function saveNow() {
   clearTimeout(saveTimer);
   defaultsOnly = null;
   return saveDetail(detail, sessions, take);
+}
+// Saves a change that has not been saved yet, at once (owner decision Q7: when the page is hidden or closed).
+// Nothing happens when every change is already saved. An IndexedDB write started as the page closes may never finish
+// (a reload happens straight after an edit in the browser test), so first a copy of the open detail goes to
+// localStorage, which is written at once. The next start takes that copy and saves it (sketch/app/start.js).
+// The copy is removed again when a save lands with nothing left unsaved.
+var PENDING_KEY = 'qd.pendingDetail';
+function flushUnsaved() {
+  if (!detail || !unsavedNow()) return;
+  try { localStorage.setItem(PENDING_KEY, JSON.stringify(detail)); } catch (e) { /* too large or blocked: the save below still runs */ }
+  saveUnlessDefaults().catch(function () {});
+}
+function clearPendingCopy() { try { localStorage.removeItem(PENDING_KEY); } catch (e) { /* nothing to clear */ } }
+// Takes the copy kept by flushUnsaved, once. Returns the detail, or null when there is none or it is not readable.
+function takePendingCopy() {
+  var raw = null;
+  try { raw = localStorage.getItem(PENDING_KEY); clearPendingCopy(); } catch (e) { return null; }
+  try { var d = raw ? JSON.parse(raw) : null; return d && typeof d.id === 'string' && Array.isArray(d.items) ? d : null; } catch (e) { return null; }
 }
 
 // The live JSON file: rewritten about four times a second while you draw, and after each change.

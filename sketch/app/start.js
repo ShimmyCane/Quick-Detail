@@ -23,10 +23,13 @@ Promise.all([SK.DB.get('kv', 'settings'), SK.DB.get('kv', 'customTags'), SK.DB.g
     window.__started = true;   // the page's startup-failure message stays hidden once the app is running
     setDetails(r[3]);   // names are counted from this list, so a new sketch never reuses a number
     var list = r[3].filter(function (x) { return !x.deletedAt; }).sort(function (a, b) { return b.modified - a.modified; });
-    var d = list.filter(function (x) { return x.id === r[2]; })[0] || list[0];
+    // A change not saved when the page last closed or was hidden (flushUnsaved in details.js) is saved now.
+    var pending = takePendingCopy();
+    if (pending && pending.id !== r[2]) pending = null;
+    var d = pending || list.filter(function (x) { return x.id === r[2]; })[0] || list[0];
     if (!d) { d = newDetail(); SK.DB.put('details', d); cacheDetail(d); }
     resize();
-    return openDetail(d);
+    return Promise.resolve(openDetail(d)).then(function () { if (pending) return saveNow().catch(function () {}); });
   })
   .then(function () { return importFromHash(); })
   .catch(function (e) {

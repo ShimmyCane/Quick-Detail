@@ -138,7 +138,7 @@ function renderSettings(body) {
   } } });
   ROUNDINGS.forEach(function (r) { round.appendChild(el('option', { value: r.v, text: r.l, selected: r.v === settings.roundTo })); });
 
-  var versions = el('ul', { class: 'versions' }, VERSIONS.map(function (v) {
+  var versions = el('ul', { class: 'versions' }, visibleVersions(VERSIONS, 5).map(function (v) {
     return el('li', {}, [v.href ? el('a', { href: v.href, text: v.label }) : el('b', { text: v.label }), el('span', { text: v.text })]);
   }));
 

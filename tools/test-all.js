@@ -28,7 +28,7 @@ var SECTORS = [
   { name: 'Saving, versions and cloud', files: ['versions', 'cloud', 'library-cloud'] },
   { name: 'Export and GIF', files: ['parallel', 'gif'] },
   { name: 'Notes, analysis and author', files: ['analyze', 'author'] },
-  { name: 'Interface and help', files: ['app-parts', 'help-toggle'] },
+  { name: 'Interface and help', files: ['app-parts', 'help-toggle', 'version-log'] },
   { name: 'Browser (real page)', files: ['browser-smoke'] }
 ];
 

@@ -1,25 +1,42 @@
 // Quick Detail app — Version list and change log.
-// Data only, shown in Settings → Version and Settings → Changes. Add a line to CHANGES with each change a user would notice,
-// and keep the top VERSIONS entry current. Archived versions link to their copy under history/.
+// Shown in Settings → Version and Settings → Changes. Add a line to CHANGES with each change a user would notice.
+// Each merge adds one entry at the top of VERSIONS (the next small number, for example v6.2 after v6.1), marks the
+// previous current entry as archived, and keeps its text. A major milestone (v6, v7…) has major: true.
+// The Version panel shows every major entry and only the most recent small bumps: see visibleVersions below.
+// Archived versions link to their copy under history/.
 // Part of the app split across sketch/app/*.js. The parts share the page's global scope, so load order matters:
 // see the <script> list in index.html and docs/code-map/index.html.
 'use strict';
 
 var VERSIONS = [
-  { label: 'v5.5 · current', href: null, text: 'Line shape choice (Curves, Poly arcs, Polyline, Sketchy), a Points kept slider from 10% to 100% that applies to the last line or to every line, pen stroke icon from the Icons sketch, smaller colour circles, playback with its own button and palette, one-column tablet palette, toolbars start minimized, zoom-aware grid, sketch icons, calibration Calculate and Done, wider Settings panel' },
+  { label: 'v6.1 · current', major: true, href: null, text: 'Version log: the major milestones and the five latest small bumps. Line shape choice (Curves, Poly arcs, Polyline, Sketchy), a Points kept slider from 10% to 100% that applies to the last line or to every line, pen stroke icon from the Icons sketch, smaller colour circles, playback with its own button and palette, one-column tablet palette, toolbars start minimized, zoom-aware grid, sketch icons, calibration Calculate and Done, wider Settings panel' },
+  { label: 'v5.5 · archived', href: null, text: 'Line shape choice (Curves, Poly arcs, Polyline, Sketchy), a Points kept slider from 10% to 100% that applies to the last line or to every line, pen stroke icon from the Icons sketch, smaller colour circles, playback with its own button and palette, one-column tablet palette, toolbars start minimized, zoom-aware grid, sketch icons, calibration Calculate and Done, wider Settings panel' },
   { label: 'v5.4 · archived', href: null, text: 'Line shape choice (Curves, Poly arcs, Polyline), a Points kept slider from 50% to 100%, pen stroke icon from the Icons sketch, smaller colour circles, playback with its own button and palette, one-column tablet palette, toolbars start minimized, zoom-aware grid, sketch icons, calibration Calculate and Done' },
   { label: 'v5.3 · archived', href: null, text: 'Pen stroke icon drawn from the Icons sketch in the line-weight picker, the same size as the other icons, smaller colour circles, playback with its own button and palette, one-column tablet palette, toolbars start minimized, arc smoothing, zoom-aware grid, sketch icons, calibration Calculate and Done' },
   { label: 'v5.2 · archived', href: null, text: 'Playback with its own button and a palette while it plays, one-column tablet palette, toolbars start minimized, arc smoothing, zoom-aware grid, sketch icons, calibration Calculate and Done, smaller colour circles' },
   { label: 'v5.1 · archived', href: null, text: 'Playback with its own button and a palette while it plays, one-column tablet palette, toolbars start minimized, arc smoothing, zoom-aware grid, sketch icons, calibration Calculate and Done' },
-  { label: 'v5 · archived', href: null, text: 'Playback in the right panel, compact Info, clean screen hides the title, box select, tablet layout' },
-  { label: 'v4 · archived', href: 'history/v4/index.html', text: 'The app before v5, kept as it was' },
-  { label: 'v3', href: null, text: 'Endless sheet, scenes, notes, dimensions, library' },
-  { label: 'v2 · Wall sketch', href: 'history/v2/index.html', text: 'Blank sheet with recording and replay' },
-  { label: 'v1 · Quick Detail', href: 'history/v1/index.html', text: 'Detail editor with tools, meaning and exports' }
+  { label: 'v5 · archived', major: true, href: null, text: 'Playback in the right panel, compact Info, clean screen hides the title, box select, tablet layout' },
+  { label: 'v4 · archived', major: true, href: 'history/v4/index.html', text: 'The app before v5, kept as it was' },
+  { label: 'v3', major: true, href: null, text: 'Endless sheet, scenes, notes, dimensions, library' },
+  { label: 'v2 · Wall sketch', major: true, href: 'history/v2/index.html', text: 'Blank sheet with recording and replay' },
+  { label: 'v1 · Quick Detail', major: true, href: 'history/v1/index.html', text: 'Detail editor with tools, meaning and exports' }
 ];
+
+// The entries the Version panel shows: every major milestone, and the most recent small bumps (the minor entries, newest
+// first, up to `recent` of them). The list itself keeps every entry; only the panel is short.
+function visibleVersions(list, recent) {
+  var limit = recent === undefined ? 5 : recent;
+  var minors = 0;
+  return list.filter(function (v) {
+    if (v.major) return true;
+    minors++;
+    return minors <= limit;
+  });
+}
 
 // Changes, newest first: [date, what changed].
 var CHANGES = [
+  ['17 Dec', 'Settings → Version shows the major milestones and the five latest small bumps, so the history stays short and still shows how the app has grown'],
   ['10 Dec', 'Settings: the side panel is wider and no longer keeps a gap on its right. In dark mode, the pen buttons and drop-down menus are dark too, so their text is readable'],
   ['10 Dec', 'Settings → Drawing: the line shape is Curves, Poly arcs or Polyline. A Points kept slider from 100% down to 50% thins each stroke, so polylines get choppier and curves stay smooth. The old "Smooth out the lines" checkbox is replaced by this choice'],
   ['10 Dec', 'The line-weight picker shows the pen stroke drawn in the Icons sketch, at each weight'],

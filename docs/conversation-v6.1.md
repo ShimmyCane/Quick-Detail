@@ -69,6 +69,22 @@ A skipped test counts as a failure. Ten browser tests print "skip" and exit 0 wh
 2. Once that is accepted, QD-TEST-002 starts Phase 1.3 (save and reopen).
 3. Phase 2 (schema, Q15) waits until the save and reopen test passes.
 
-## 5. Changes log for this file
+## 5. Round 2 decisions
+
+- **Stay in PR #102.** All of this work, including the next tickets, goes into that PR.
+- **Every merge is a version bump:** 6.1, 6.2, 6.3 … 6.50. A major milestone (v7) happens only when you say so.
+- **The Version panel** shows every major milestone and the five latest small bumps. The full list stays in the data, so older small bumps are not lost, only hidden from the panel. Implemented in `visibleVersions` in `sketch/app/changelog.js`, tested in `tests/version-log.js`.
+- **Multi-agent process:** the next couple of tickets are implemented by several agents working in parallel, each on one ticket, with the same report format as before. Not started yet.
+
+## 6. Open questions (round 2)
+
+| # | Question | Default if unanswered |
+|---|---|---|
+| Q16 | **Which entries are major?** Currently v1, v2, v3, v4, v5 and v6.1. Should v6.1 count as a milestone, or should the next major be the first one shown? | v6.1 is a major milestone, as you called this a major change. |
+| Q17 | **How many small bumps?** Five, as asked. | Five. Change one number in `settings.js` if you want more. |
+| Q18 | **Multi-agent split.** Which two tickets come first? | QD-TEST-002 (save and reopen) and a Phase 0 cleanup ticket that lists the untested modules. |
+
+## 7. Changes log for this file
 
 - v6.1 draft 1: decisions from the V6 questions, the test workflow, the roadmap link, open questions Q11 to Q15.
+- v6.1 draft 2: every merge bumps the minor number; the Version panel shows majors and the five latest small bumps; the test suite covers both. Open questions Q16 to Q18.

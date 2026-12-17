@@ -29,7 +29,7 @@ var SECTORS = [
   { name: 'Export and GIF', files: ['parallel', 'gif', 'export-files'] },
   { name: 'Notes, analysis and author', files: ['analyze', 'author', 'annotation'] },
   { name: 'Interface and help', files: ['app-parts', 'help-toggle', 'version-log'] },
-  { name: 'Browser (real page)', files: ['browser-smoke', 'browser-touch', 'browser-tools-mouse', 'browser-text-dims'] }
+  { name: 'Browser (real page)', files: ['browser-smoke', 'browser-touch', 'browser-tools-mouse', 'browser-text-dims', 'browser-view-select'] }
 ];
 
 var args = process.argv.slice(2);

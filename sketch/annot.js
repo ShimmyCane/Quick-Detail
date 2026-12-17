@@ -75,17 +75,34 @@
   // Notes
   // ---------------------------------------------------------------
 
+  // Breaks one word that is wider than the box into pieces, by letters. Each piece is as long as fits. Deterministic.
+  function breakWord(word, width, size, measure) {
+    var pieces = [], cur = '';
+    Array.from(word).forEach(function (ch) {
+      var cand = cur + ch;
+      if (cur !== '' && measure(cand, size) > width) { pieces.push(cur); cur = ch; }
+      else cur = cand;
+    });
+    pieces.push(cur);
+    return pieces;
+  }
+
+  // Greedy line fill. A word that fits on a line is kept whole; a word wider than the box is broken by letters.
   function wrap(text, width, size, measure) {
     var out = [];
     String(text).split('\n').forEach(function (para) {
       var words = para.split(/\s+/).filter(Boolean);
       if (!words.length) { out.push(''); return; }
-      var line = words[0];
-      for (var i = 1; i < words.length; i++) {
-        var next = line + ' ' + words[i];
-        if (measure(next, size) <= width) line = next;
-        else { out.push(line); line = words[i]; }
-      }
+      var line = '';
+      words.forEach(function (word) {
+        var next = line === '' ? word : line + ' ' + word;
+        if (measure(next, size) <= width) { line = next; return; }
+        if (line !== '') out.push(line);
+        if (measure(word, size) <= width) { line = word; return; }
+        var pieces = breakWord(word, width, size, measure);
+        for (var k = 0; k < pieces.length - 1; k++) out.push(pieces[k]);
+        line = pieces[pieces.length - 1];
+      });
       out.push(line);
     });
     return out;
@@ -123,9 +140,12 @@
     var f = ac.factor;
     var h = (note.size || P.text) * f;
     var lineH = h * 1.5;
+    // A note with no width (or no usable width) gets the width a single tap gives: 2 inches on paper, times the factor.
+    // The saved note is not changed; only this layout uses the default.
+    var width = note.width > 0 ? note.width : 2 * f;
     var raw = note.text == null ? '' : String(note.text);
     var text = ac.caps ? raw.toUpperCase() : raw;
-    var lines = text === '' ? [] : wrap(text, note.width, h, ac.measure);
+    var lines = text === '' ? [] : wrap(text, width, h, ac.measure);
     var autoH = Math.max(1, lines.length) * lineH;
     var boxH = note.height != null ? Math.max(lineH, note.height) : autoH;
     var fits = Math.max(1, Math.floor(boxH / lineH + 1e-6));
@@ -133,7 +153,7 @@
       lines = lines.slice(0, fits);
       lines[fits - 1] += '…';
     }
-    var x = note.at[0], y = note.at[1], w = note.width;
+    var x = note.at[0], y = note.at[1], w = width;
     var cx = x + w / 2;
     var leaders = note.leaders || [];
     var sides = leaders.map(function (ld) { return ld.tip[0] < cx ? 'left' : 'right'; });

@@ -52,9 +52,15 @@ var fits = SK.noteLayout(note({ text: 'aa bb cc', width: 4 }), ac);
 check('a line exactly as wide as the box is kept whole', JSON.stringify(textOf(fits)) === JSON.stringify(['aa bb cc']), JSON.stringify(textOf(fits)));
 var tight = SK.noteLayout(note({ text: 'aa bb cc', width: 3.5 }), ac);
 check('one word too wide for the box moves to the next line', JSON.stringify(textOf(tight)) === JSON.stringify(['aa bb', 'cc']), JSON.stringify(textOf(tight)));
+// Wrap by letters (owner decision Q3, DEC-001): a word wider than the box is broken at the box edge. Width 3 holds 6 characters.
 var longWord = SK.noteLayout(note({ text: 'supercalifragilistic x' }), ac);
-check('a single long word is kept whole, on a line of its own', textOf(longWord).length === 2 && textOf(longWord)[0] === 'supercalifragilistic', JSON.stringify(textOf(longWord)));
-check('no text is lost when a long word is wrapped', textOf(longWord).join(' ') === 'supercalifragilistic x');
+check('a word wider than the box is broken by letters at the box edge, and the next word follows on the last piece', JSON.stringify(textOf(longWord)) === JSON.stringify(['superc', 'alifra', 'gilist', 'ic x']), JSON.stringify(textOf(longWord)));
+check('every wrapped line fits inside the box width', textOf(longWord).every(function (ln) { return measure(ln, 1) <= 3; }));
+check('no text is lost when a long word is wrapped', textOf(longWord).join('').replace(/ /g, '') === 'supercalifragilisticx');
+var exactWord = SK.noteLayout(note({ text: 'aaaaaa' }), ac);
+check('a word exactly as wide as the box is not broken', JSON.stringify(textOf(exactWord)) === JSON.stringify(['aaaaaa']), JSON.stringify(textOf(exactWord)));
+var overWord = SK.noteLayout(note({ text: 'aaaaaaa' }), ac);
+check('a word one character wider than the box is broken after six characters', JSON.stringify(textOf(overWord)) === JSON.stringify(['aaaaaa', 'a']), JSON.stringify(textOf(overWord)));
 var capsLay = SK.noteLayout(note({ text: 'aa bb' }), Object.assign({}, ac, { caps: true }));
 check('caps setting turns the text into capitals', JSON.stringify(textOf(capsLay)) === JSON.stringify(['AA BB']), JSON.stringify(textOf(capsLay)));
 
@@ -118,8 +124,14 @@ var eb = SK.itemBounds(note({ text: '' }), ac);
 check('an empty note has finite bounds, with no error', !!eb && [eb.minx, eb.miny, eb.maxx, eb.maxy].every(isFinite));
 
 // ---------------- automatic size ----------------
-var noWidth = SK.noteLayout(note({ width: undefined }), ac);
-wait('a note with no width gets an automatic width', isFinite(noWidth.box.w) && noWidth.box.w > 0, 'box width ' + noWidth.box.w + ' (the app has no automatic width yet; the owner must decide what it is)');
+// A note with no width gets the width a single tap gives: 2 inches on paper, times the factor (owner decision Q2, DEC-001).
+var noWidthNote = note({ width: undefined });
+var noWidth = SK.noteLayout(noWidthNote, ac);
+check('a note with no width gets the tap width: 2 inches at factor 1', near(noWidth.box.w, 2) && near(noWidth.box.x, 0), 'box width ' + noWidth.box.w);
+check('a note with no width wraps its text at that width', JSON.stringify(textOf(noWidth)) === JSON.stringify(['aa', 'bb', 'cc', 'dd', 'ee']), JSON.stringify(textOf(noWidth)));
+var noWidthScaled = SK.noteLayout(noWidthNote, Object.assign({}, ac, { factor: 2 }));
+check('a note with no width gets the tap width times the factor: 4 inches at factor 2', near(noWidthScaled.box.w, 4), 'box width ' + noWidthScaled.box.w);
+check('laying out a note with no width does not change the saved note: it still has no width', noWidthNote.width === undefined, 'width ' + noWidthNote.width);
 // Decided (item 4): a part that cannot be read is reported, not refused. This note is left out and reported.
 var noWidthSpec = SK.authorDetail({ items: [{ kind: 'note', text: 'x', at: [0, 0], tip: [1, 1] }] });
 check('a spec note with no width is reported as a part that did not import', noWidthSpec.items.length === 0 && noWidthSpec.skipped.length === 1 && /positive width/.test(noWidthSpec.skipped[0].reason), noWidthSpec.skipped.length ? noWidthSpec.skipped[0].reason : 'nothing reported');

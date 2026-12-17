@@ -161,8 +161,9 @@ check('bounds box: a point 1.5 right of the turned picture is outside its bounds
 
 // ---- 9. The box-select rule (sketch/app/selection.js, finishMarquee) ----
 // Dragged left to right, only the items wholly inside the box are picked. Dragged right to left, every item the
-// box touches is picked, even partly. Edges count as inside and as touching. The bounds are the item's box, so a
-// diagonal line is picked by a box that only covers its bounding box.
+// box touches is picked, even partly. Edges count as inside and as touching. The bounds are the item's box. A stroke
+// counts with its thickness (owner decision Q4, DEC-001): its bounds grow by half its width on every side, so its
+// drawn outline is what must lie inside the box or touch it. A thin stroke (width 0) is the same as before.
 var selSrc = fs.readFileSync(path.join(sketchDir, 'app', 'selection.js'), 'utf8');
 // The source text of one top-level function, from its header to its closing brace.
 function functionSource(src, name) {
@@ -219,6 +220,19 @@ check('box, left to right, around two strokes: both are picked as a group', r8.o
 var diag = { id: 'd', kind: 'stroke', w: 0, pts: [[0, 0], [10, 10]] };
 var r9 = pick([diag], [6, 2], [5, 1]);
 check('box, right to left, on the bounding box of a diagonal but not on the line: the diagonal is picked', r9.one === 'd', JSON.stringify(r9));
+
+// Thick strokes (DEC-001, Q4). The stroke runs from (1, 1) to (2, 1) and is 1 wide, so its outline is x 0.5 to 2.5 and y 0.5 to 1.5.
+var thick = { id: 't', kind: 'stroke', w: 1, pts: [[1, 1], [2, 1]] };
+var r10 = pick([thick], [0.5, 0.8], [3, 1.2]);
+check('box, left to right, round the centre line of a thick stroke but not its outline: the stroke is NOT picked (Q4)', r10.one === null && r10.group === null, JSON.stringify(r10));
+var r11 = pick([thick], [0.4, 0.4], [3, 1.6]);
+check('box, left to right, round the whole outline of a thick stroke: the stroke is picked', r11.one === 't', JSON.stringify(r11));
+var r12 = pick([thick], [0.5, 0.5], [2.5, 1.5]);
+check('box, left to right, exactly on the outline of a thick stroke: the stroke is picked (edges inside)', r12.one === 't', JSON.stringify(r12));
+var r13 = pick([thick], [3, 1.4], [0.5, 2]);
+check('box, right to left, touching the outline of a thick stroke but not its centre line: the stroke is picked (Q4)', r13.one === 't', JSON.stringify(r13));
+var r14 = pick([thick], [3, 1.6], [0.5, 2]);
+check('box, right to left, short of the outline of a thick stroke: the stroke is not picked', r14.one === null && r14.group === null, JSON.stringify(r14));
 
 console.log(failures ? failures + ' failed, ' + passes + ' passed' : 'all ' + passes + ' geometry checks passed');
 process.exit(failures ? 1 : 0);

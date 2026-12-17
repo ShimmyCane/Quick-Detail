@@ -86,9 +86,14 @@
     return out;
   };
 
-  // Reads a stored ZIP back into { name: Uint8Array }. Throws on anything it cannot read.
+  // Reads a stored ZIP back into { name: Uint8Array }. Throws an Error starting "Not a version file" on anything it
+  // cannot read, including a file whose bytes do not match the checksum written for them (a damaged file).
   SK.readZip = function (bytes) {
     var dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    // Every read is checked against the length, so a damaged offset gives this error rather than a RangeError.
+    function need(at, n) {
+      if (at < 0 || at + n > bytes.length) throw new Error('Not a version file: the ZIP is damaged (it ends too early).');
+    }
     var eocd = -1;
     for (var i = bytes.length - 22; i >= 0; i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
     if (eocd < 0) throw new Error('Not a version file: no directory in the ZIP.');
@@ -97,17 +102,22 @@
     var dec = new TextDecoder();
     var out = {};
     for (var n = 0; n < count; n++) {
+      need(at, 46);
       if (dv.getUint32(at, true) !== 0x02014b50) throw new Error('Not a version file: bad directory entry.');
       var method = dv.getUint16(at + 10, true);
+      var crc = dv.getUint32(at + 16, true);
       var csize = dv.getUint32(at + 20, true);
       var nlen = dv.getUint16(at + 28, true), xlen = dv.getUint16(at + 30, true), clen = dv.getUint16(at + 32, true);
       var local = dv.getUint32(at + 42, true);
+      need(at + 46, nlen);
       var name = dec.decode(bytes.subarray(at + 46, at + 46 + nlen));
       if (method !== 0) throw new Error('Not a version file: "' + name + '" is compressed.');
+      need(local, 30);
+      if (dv.getUint32(local, true) !== 0x04034b50) throw new Error('Not a version file: "' + name + '" has a bad file header (the file is damaged).');
       var dataAt = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
-      var stored = dv.getUint32(at + 16, true);
+      need(dataAt, csize);
       var data = bytes.slice(dataAt, dataAt + csize);
-      if (SK.crc32(data) !== stored) throw new Error('Not a version file: "' + name + '" does not match its checksum (the file is damaged).');
+      if (SK.crc32(data) !== crc) throw new Error('Not a version file: "' + name + '" does not match its checksum (the file is damaged).');
       out[name] = data;
       at += 46 + nlen + xlen + clen;
     }

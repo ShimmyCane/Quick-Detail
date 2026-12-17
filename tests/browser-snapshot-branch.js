@@ -35,6 +35,11 @@ function wait(name, reason) {
   waits++;
 }
 function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+// Waits until a condition holds in the page, checking every 50 ms for up to 2 s. It never throws:
+// the check after it still decides ok or FAIL, so a condition that never holds still fails that check.
+async function until(page, fn, arg) {
+  await page.waitForFunction(fn, arg === undefined ? null : arg, { timeout: 2000, polling: 50 }).catch(function () {});
+}
 
 // Mouse drags with the pen (the default tool). Each drag makes one stroke.
 var S1_FROM = [420, 260], S1_TO = [640, 300];
@@ -99,33 +104,45 @@ var S4_FROM = [420, 660], S4_TO = [640, 700];
       });
     }, id);
   }
-  // Mouse drag with the pen: one stroke.
+  // Mouse drag with the pen: one stroke. Waits until the stroke is on the sheet.
   async function drag(from, to) {
+    var before = await page.evaluate(function () { return window.__sketch.state().detail.items.length; });
     await page.mouse.move(from[0], from[1]);
     await page.mouse.down();
     for (var i = 1; i <= 12; i++) await page.mouse.move(from[0] + (to[0] - from[0]) * i / 12, from[1] + (to[1] - from[1]) * i / 12);
     await page.mouse.up();
-    await page.waitForTimeout(30);
+    await until(page, function (n) { return window.__sketch.state().detail.items.length > n; }, before);
   }
-  // A tap on the scene button: a new scene, which is a snapshot. The flash lasts 400 ms.
+  // A tap on the scene button: a new scene, which is a snapshot. Waits until the 400 ms flash is over.
   async function tapScene() {
     await page.click('#sceneBtn', { timeout: 3000 });
-    await page.waitForTimeout(450);
+    await until(page, function () { return document.getElementById('flash').hidden; });
   }
-  // Holding the scene button (about 650 ms in the app) stops the recording and saves it.
+  // Holding the scene button stops the recording at the app's hold time, then waits until it is saved.
   async function holdSceneToStop() {
     var box = await page.locator('#sceneBtn').boundingBox();
+    var savedBefore = await page.evaluate(function () { return window.__sketch.state().sessions.length; });
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
-    await page.waitForTimeout(900);
+    await until(page, function () { return !window.__sketch.state().take; });   // the app stops the take on its hold time
     await page.mouse.up();
     await page.waitForFunction(function () { return !window.__sketch.state().take; }, null, { timeout: 5000 });
-    await page.waitForTimeout(150);
+    await until(page, function (n) { return window.__sketch.state().sessions.length > n; }, savedBefore);
   }
   async function openLog() {
     await page.click('[data-act="log"]', { timeout: 3000 });
     await page.waitForSelector('#log:not([hidden])', { timeout: 3000 });
-    await page.waitForTimeout(100);
+    await page.waitForSelector('#logStrip .track.current', { timeout: 3000 });
+  }
+  // Waits until the open detail's saved copy matches the sheet on screen (the app saves 400 ms after a change).
+  async function saveLanded() {
+    var id = (await sheetNow()).detailId;
+    await until(page, function (x) {
+      var d = window.__sketch.state().detail;
+      if (d.id !== x) return false;
+      var live = JSON.stringify(d.items);
+      return SK.DB.get('details', x).then(function (s) { return !!s && JSON.stringify(s.items) === live; }, function () { return false; });
+    }, id);
   }
   function laneHead(id) { return '#logStrip section.track[data-lane="' + id + '"] header.track-head'; }
   function sceneCard(n) { return page.locator('#logStrip .track.current .card[data-step="' + n + '"]'); }
@@ -169,7 +186,7 @@ var S4_FROM = [420, 660], S4_TO = [640, 700];
   } else {
     await sceneCard(1).click();
     await sceneCard(1).locator('button.chip', { hasText: 'Restore' }).click();
-    await page.waitForTimeout(80);
+    await until(page, function (json) { return JSON.stringify(window.__sketch.state().detail.items) === json; }, beforeRestore.scenes[0].json);
     var restored = await sheetNow();
     check('restoring snapshot 1 brings back its drawing', same(restored.ids, beforeRestore.scenes[0].ids) && restored.json === beforeRestore.scenes[0].json,
       'sheet now has ' + restored.ids.length + ' item(s)');
@@ -177,7 +194,7 @@ var S4_FROM = [420, 660], S4_TO = [640, 700];
     check('the other snapshots still read the same after a restore',
       same(afterRestore.scenes, beforeRestore.scenes) && afterRestore.recordings === beforeRestore.recordings && afterRestore.events === beforeRestore.events,
       'scenes ' + afterRestore.scenes.length + ', recordings ' + afterRestore.recordings);
-    await page.waitForTimeout(700);
+    await saveLanded();
     check('the saved recording is unchanged after a restore', (await storedRecordings(mainId)) === storedRecsBefore);
     check('the Log still shows a card for every snapshot', (await page.locator('#logStrip .track.current .card').count()) === 3);
   }
@@ -198,7 +215,7 @@ var S4_FROM = [420, 660], S4_TO = [640, 700];
   check('a branch made from step 2 starts with that step drawing',
     same(branch.ids, beforeRestore.scenes[1].ids) && branch.json === beforeRestore.scenes[1].json,
     'branch items: ' + branch.ids.length);
-  await page.waitForTimeout(700);
+  await saveLanded();
   var storedBranch = await storedDetail(branchId);
   check('the saved branch holds the same starting drawing', !!storedBranch && same(storedBranch.ids, beforeRestore.scenes[1].ids));
 
@@ -212,7 +229,7 @@ var S4_FROM = [420, 660], S4_TO = [640, 700];
   check('drawing on the branch adds a stroke to the branch', onBranch.detailId === branchId && onBranch.ids.length === 3 && same(onBranch.ids.slice(0, 2), beforeRestore.scenes[1].ids),
     'branch items: ' + onBranch.ids.length);
   await holdSceneToStop();
-  await page.waitForTimeout(700);
+  await saveLanded();
   var mainAfterD = await storedDetail(mainId);
   check('drawing on the branch does not change the main line drawing', mainAfterD.json === mainBeforeD.json && mainAfterD.ids.indexOf(s4) < 0,
     'main items: ' + mainAfterD.ids.length);

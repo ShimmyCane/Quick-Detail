@@ -56,7 +56,9 @@ async function until(page, fn, arg) {
   function cardShown(name) {
     return [].some.call(document.querySelectorAll('#libBody .lib-card b'), function (b) { return b.textContent.indexOf(name) >= 0; });
   }
-  async function pressCard(name, ms) {
+  // mode 'slow': release once the card has started to flip (past the flip threshold, before a frame change).
+  // mode 'hold': release once the flip has moved on to a second frame (the label changes).
+  async function pressCard(name, mode) {
     if (!(await page.isVisible('#libPage'))) {
       await page.click('#rail [data-act="library"]');
       await until(page, function () { return !document.getElementById('libPage').hidden; });
@@ -66,21 +68,31 @@ async function until(page, fn, arg) {
     var card = await page.$('#libBody .lib-card:has(b:has-text("' + name + '"))');
     var bb = await card.boundingBox();
     await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
+    await page.evaluate(function () { window.__firstFlipLabel = undefined; });
     await page.mouse.down();
-    await page.waitForTimeout(ms);   // the length of the press is the test input (a slow press, or a long hold), not a wait
+    if (mode === 'hold') {
+      await until(page, function () {
+        var l = document.querySelector('.lib-card.flipping .flip-label');
+        if (!l) return false;
+        if (window.__firstFlipLabel === undefined) window.__firstFlipLabel = l.textContent;
+        return l.textContent !== window.__firstFlipLabel;
+      });
+    } else {
+      await until(page, function () { return !!document.querySelector('.lib-card.flipping'); });
+    }
     await page.mouse.up();
     await until(page, function () { return !document.querySelector('.lib-card.flipping'); });   // the release has ended any flip
     return page.$('.info-title');
   }
 
   // A plain, slower press (300 ms, past the flip threshold) still opens the card.
-  var popupSlow = await pressCard('Cloud wall', 300);
+  var popupSlow = await pressCard('Cloud wall', 'slow');
   check('a slow press on a card opens it', !!popupSlow);
   await page.evaluate(function () { document.querySelectorAll('.pop-back').forEach(function (e) { e.remove(); }); });
   await until(page, function () { return !document.querySelector('.pop-back'); });
 
   // A long hold does flip the card, and the release does not open it.
-  var popupHold = await pressCard('Cloud wall', 700);
+  var popupHold = await pressCard('Cloud wall', 'hold');
   check('a long hold flips the card and does not open it', !popupHold);
   await page.evaluate(function () { document.querySelectorAll('.pop-back').forEach(function (e) { e.remove(); }); });
   await until(page, function () { return !document.querySelector('.pop-back'); });

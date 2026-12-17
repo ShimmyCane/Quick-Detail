@@ -28,7 +28,7 @@ var SECTORS = [
   { name: 'Saving, versions and cloud', files: ['versions', 'serialization', 'cloud', 'library-cloud', 'detail-reopen', 'detail-schema', 'unknown-fields', 'livefile', 'save-recovery', 'migrate-details', 'cloud-sync-manual', 'json-import', 'object-references'] },
   { name: 'Export and GIF', files: ['parallel', 'gif', 'export-files'] },
   { name: 'Notes, analysis and author', files: ['analyze', 'author', 'annotation'] },
-  { name: 'Interface and help', files: ['app-parts', 'help-toggle', 'version-log', 'testing-guide', 'repeat-runs'] },
+  { name: 'Interface and help', files: ['app-parts', 'help-toggle', 'version-log', 'testing-guide', 'repeat-runs', 'regression-index'] },
   { name: 'Browser (real page)', files: ['browser-smoke', 'browser-touch', 'browser-tools-mouse', 'browser-text-dims', 'browser-view-select', 'browser-playback-export', 'browser-snapshot-branch'] }
 ];
 

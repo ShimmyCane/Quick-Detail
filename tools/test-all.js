@@ -25,8 +25,8 @@ var SECTORS = [
   { name: 'Sheet and drawing', files: ['stroke-arc', 'sketchy-line', 'line-readout', 'box-select', 'group-select', 'hatch', 'blocks', 'image', 'drawing-settings'] },
   { name: 'Pen and tablet', files: ['pen-calibration', 'pen-calibration-ui', 'tablet-tools'] },
   { name: 'Recording, scenes and history', files: ['sketch', 'lanes', 'playback-bar'] },
-  { name: 'Saving, versions and cloud', files: ['versions', 'cloud', 'library-cloud', 'detail-reopen', 'detail-schema', 'unknown-fields', 'livefile', 'save-recovery', 'export-files'] },
-  { name: 'Export and GIF', files: ['parallel', 'gif'] },
+  { name: 'Saving, versions and cloud', files: ['versions', 'cloud', 'library-cloud', 'detail-reopen', 'detail-schema', 'unknown-fields', 'livefile', 'save-recovery'] },
+  { name: 'Export and GIF', files: ['parallel', 'gif', 'export-files'] },
   { name: 'Notes, analysis and author', files: ['analyze', 'author'] },
   { name: 'Interface and help', files: ['app-parts', 'help-toggle', 'version-log'] },
   { name: 'Browser (real page)', files: ['browser-smoke'] }

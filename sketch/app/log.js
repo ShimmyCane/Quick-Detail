@@ -188,6 +188,10 @@ function sceneCard(s, m, num, b, col) {
 
 // Applies an action to the tree: remembers what it changed for undo, writes it, and redraws.
 function commitLog(entry, writes) {
+  if (writes.some(function (w) { return w.store === 'details' && w.value && isReadOnly(w.value.id); })) {
+    refuseReadOnly(detail.id);
+    return Promise.resolve();
+  }
   logHistory.push(entry);
   return applyLogWrites(writes);
 }

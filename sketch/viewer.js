@@ -584,13 +584,13 @@
   // A version saved in an older format: no editing and no history, only its pictures, with one plain sentence saying so.
   function renderOldVersion(v, files) {
     $('vTitle').textContent = (rootDetail() || {}).name + ' · v' + v.version;
-    $('vSub').textContent = 'saved in an older format · pictures only';
     var main = $('vMain');
     main.innerHTML = '';
+    var refusal = SK.oldVersionRefusal(files);
+    if (refusal) { $('vSub').textContent = 'saved in an older format'; main.appendChild(el('p', { class: 'muted', text: refusal })); return; }   // refused, not shown empty (Q13)
+    $('vSub').textContent = 'saved in an older format · pictures only';
     main.appendChild(el('p', { class: 'muted', text: 'This version was saved in an older format. It is shown as pictures only, and its history is not kept.' }));
-    var pics = Object.keys(files).filter(function (n) { return /^points\/.*\.png$/.test(n); }).sort();
-    if (!pics.length) main.appendChild(el('p', { class: 'muted', text: 'No pictures were kept for this version.' }));
-    pics.forEach(function (n) {
+    SK.versionPictures(files).forEach(function (n) {
       var img = document.createElement('img');
       img.src = URL.createObjectURL(new Blob([files[n]], { type: 'image/png' }));
       img.alt = n; img.style.maxWidth = '100%';

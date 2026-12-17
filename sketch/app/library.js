@@ -11,6 +11,7 @@ function starsText(n) { var out = ''; for (var i = 1; i <= 5; i++) out += i <= n
 
 // Sets the rating on the cloud copy (when there is one) and on the local copy. The open detail is saved through saveNow.
 function setRating(d, n, fromCloud) {
+  if (refuseReadOnly(d.id)) return Promise.resolve();
   function local() {
     return SK.DB.get('details', d.id).then(function (mine) {
       if (detail && detail.id === d.id) { detail.rating = n; return saveNow(); }

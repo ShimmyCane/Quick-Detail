@@ -18,6 +18,7 @@ function copySessions(fromList, toId) {
 
 // Save as: a copy of the open detail, with its recordings, then opens it.
 function saveAs() {
+  if (refuseReadOnly(detail.id)) return;
   var name = window.prompt('Save as', detail.name + ' copy');
   if (!name) return;
   stopRecording().then(function () {
@@ -54,6 +55,7 @@ function branchFrom(items, label, fork) {
 function mergeIntoParent() {
   SK.DB.get('details', detail.parentId).then(function (p) {
     if (!p) { toast('The parent detail was deleted.'); return; }
+    if (refuseReadOnly(p.id)) return;
     if (!window.confirm('Merge this branch into "' + p.name + '"? Its items are added there, and items changed here replace the old ones.')) return;
     var merged = clone(p.items);
     detail.items.forEach(function (it) {
@@ -194,6 +196,7 @@ function showBlockPopup(d, users) {
 // A new detail with the same lines, linked to the one it came from but never merged into it. The original stays as it is.
 // The block this detail was opened from is pointed at the new version; other blocks keep the original.
 function branchVersion(d) {
+  if (originHost && refuseReadOnly(originHost)) return;
   var v = newDetail(d.name + ' — version');
   v.scale = d.scale;
   v.tags = (d.tags || []).slice();
@@ -229,6 +232,7 @@ function repointBlock(hostId, fromId, toId) {
 
 // The open detail goes to the recycle bin, and another detail opens in its place.
 function deleteDetail() {
+  if (refuseReadOnly(detail.id)) return;
   confirmDelete(detail, function () {
     var gone = detail;
     stopRecording().then(function () {

@@ -56,10 +56,26 @@ function showSaveMark(text) {
   saveMark.hidden = !text;
 }
 function unsavedNow() { return landedCount < editCount; }
+// ---- Read-only records (owner decision Q14, ticket DEC-004) ----
+// A detail record stored with no schema field (saved before the format marker existed) opens READ-ONLY. The sheet shows it,
+// and you can look and zoom, but a change is refused and nothing is written to its stored record. readOnlyIds (base.js) is
+// set from the stored list on every load, so it says what is on this device. Records the app writes carry the schema,
+// because SK.DB.put stamps it, so a record the app saved is never read-only.
+// Every change checks refuseReadOnly(id) before it changes anything in memory. saveDetail writes nothing for a read-only
+// record, so no save (implicit or explicit) can stamp the schema onto it.
+var READ_ONLY_MESSAGE = 'This detail is read-only until it is migrated. Migration is planned on the backend.';
+function isReadOnly(id) { return !!readOnlyIds[id]; }
+// Shows the refusal and returns true when the detail is read-only. Callers return at once when it is true.
+function refuseReadOnly(id) {
+  if (!isReadOnly(id)) return false;
+  toast(READ_ONLY_MESSAGE);
+  return true;
+}
 
 // Saves a detail and its JSON parallel to IndexedDB.
 // Both records go in one transaction, so a failed save leaves the last saved pair as it was, never a mix.
 function saveDetail(d, list, live) {
+  if (isReadOnly(d.id)) return Promise.resolve();   // read-only: nothing is written, so the stamp is not added
   cacheDetail(d);
   var seen = editCount;   // the changes this save writes: every change made up to now
   return SK.DB.putMany([

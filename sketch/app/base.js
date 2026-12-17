@@ -18,6 +18,7 @@ var ctx = canvas.getContext('2d');
 var dpr = window.devicePixelRatio || 1;
 
 var detail = null;         // the open detail: { id, name, scale, tags, items, parentId, created, modified }
+var readOnlyIds = {};      // ids of stored records with no schema field: read-only until migrated (details.js)
 var sessions = [];         // its saved recordings
 var view = { x: 0, y: 0, z: 24 };
 var ops = [];              // undo stack for the open detail
@@ -86,10 +87,15 @@ function visible(items) { return SK.flattenItems(items, sourceOf); }
 // Whether point w hits an item, within tol. Blocks are tested through their source's lines.
 function hitAt(it, w, tol, a) { return it.kind === 'block' ? SK.blockHit(it, w, tol, sourceOf, a) : SK.hitItem(it, w, tol, a); }
 // Replaces the cache of every detail on this device (allDetails and sources).
+// Also sets readOnlyIds from the stored list: a record stored with no schema field is read-only (see details.js).
 function setDetails(list) {
   allDetails = list;
   sources = {};
-  list.forEach(function (d) { sources[d.id] = d; });
+  readOnlyIds = {};
+  list.forEach(function (d) {
+    sources[d.id] = d;
+    if (d.schema == null) readOnlyIds[d.id] = true;
+  });
 }
 // Adds or updates one detail in the cache.
 function cacheDetail(d) {

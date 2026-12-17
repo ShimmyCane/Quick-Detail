@@ -137,6 +137,15 @@
     return { files: files, state: state, manifest: manifest, old: old };
   };
 
+  // A version in an older format with no pictures is refused, not shown as an empty page (owner decision Q13).
+  SK.OLD_VERSION_REFUSAL = 'This version was saved in an older format and has no pictures, so it cannot be shown.';
+  // The picture files a version holds, sorted by name.
+  SK.versionPictures = function (files) {
+    return Object.keys(files).filter(function (n) { return /^points\/.*\.png$/.test(n); }).sort();
+  };
+  // The refusal text for an old version with no pictures, or null when it has pictures (they are shown, as now).
+  SK.oldVersionRefusal = function (files) { return SK.versionPictures(files).length ? null : SK.OLD_VERSION_REFUSAL; };
+
   // ---- sources a drawing uses: a block or underlay is a copy of its source, kept in the version ----
 
   // The sources the items use, directly or through other sources. Each is kept once, however many blocks use it:

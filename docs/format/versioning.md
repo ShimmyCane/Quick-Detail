@@ -20,9 +20,7 @@ Two other schema values exist and are outside this page: `quick-detail/history-1
 
 2. **Each new detail format adds a step.** A new detail format must add a step to `STEPS` in `tools/migrate-details.js`. The step says which value it changes from and which it changes to. Today there is one step: a record with no `schema` field becomes `quick-detail/detail-1`. The test is `tests/migrate-details.js`.
 
-3. **Old version files are not opened for editing.** A saved version in an older format has no editing and no history. It is shown as its pictures only, with one sentence saying so. Where a version has no picture, the app says that no pictures were kept. The decision is the owner's: see `docs/conversation-v6.1.md` section 9 and `docs/tickets/QD-VER-001.md`. The test is `tests/version-old-format.js`.
-
-   Owner decision needed (WAIT-1): a version with no pictures currently shows the sentence "No pictures were kept for this version." The owner has not said whether that is the wanted result, or whether such a version should be refused instead.
+3. **Old version files are not opened for editing.** A saved version in an older format has no editing and no history. It is shown as its pictures only, with one sentence saying so. A version in an older format with no pictures is refused, not shown as an empty page: the app says "This version was saved in an older format and has no pictures, so it cannot be shown." This is the owner's decision (Q13, `docs/planning/owner-answers-round-1.md`, ticket `docs/tickets/DEC-004.md`). The older decision is in `docs/conversation-v6.1.md` section 9 and `docs/tickets/QD-VER-001.md`. The tests are `tests/version-old-format.js`.
 
 4. **Damaged files are refused with a clear message.** A version file that is not a ZIP, that ends early, or whose data does not match its checksum is refused. The message starts with "Not a version file" and says what is wrong. The app does not open part of a damaged file. The test is `tests/json-import.js`.
 

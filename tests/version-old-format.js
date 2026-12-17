@@ -30,10 +30,27 @@ check('an old version keeps its pictures', Object.keys(oldFormat.files).filter(f
 var half = SK.openVersionFiles(zipOf(SK.VERSION_SCHEMA, 'quick-detail/version-0'));
 check('a version whose manifest is in another format is also old', half.old === true);
 
+// Q13: an old version with NO pictures is refused with one plain sentence, not shown as an empty page.
+var REFUSAL = 'This version was saved in an older format and has no pictures, so it cannot be shown.';
+function zipNoPictures() {
+  return SK.makeZip([
+    { name: 'state.json', data: enc.encode(JSON.stringify({ schema: 'quick-detail/version-0', lanes: [] })) },
+    { name: 'manifest.json', data: enc.encode(JSON.stringify({ schema: 'quick-detail/version-0', saved: 0, version: 1 })) }
+  ]);
+}
+var noPics = SK.openVersionFiles(zipNoPictures());
+check('an old version with no pictures is marked old', noPics.old === true);
+check('the refusal sentence is the decided one', SK.OLD_VERSION_REFUSAL === REFUSAL, SK.OLD_VERSION_REFUSAL);
+check('an old version with no pictures is refused with that sentence', SK.oldVersionRefusal(noPics.files) === REFUSAL, String(SK.oldVersionRefusal(noPics.files)));
+check('an old version with a picture is not refused', SK.oldVersionRefusal(oldFormat.files) === null);
+check('a current version is not refused', SK.oldVersionRefusal(current.files) === null);
+
 var viewerSrc = fs.readFileSync(path.join(__dirname, '..', 'sketch', 'viewer.js'), 'utf8');
 check('the viewer shows the decided sentence for old versions',
   viewerSrc.indexOf('This version was saved in an older format. It is shown as pictures only, and its history is not kept.') >= 0);
 check('the viewer does not draw from the state of an old version', /if \(opened\.old\) renderOldVersion\(v, opened\.files\);\s*else renderVersion/.test(viewerSrc));
+check('the viewer refuses an old version with no pictures through the shared check, not an empty page',
+  viewerSrc.indexOf('SK.oldVersionRefusal(files)') >= 0 && viewerSrc.indexOf('No pictures were kept') < 0);
 
 console.log(failures ? failures + ' check(s) failed' : 'all old-format version checks passed');
 process.exit(failures ? 1 : 0);

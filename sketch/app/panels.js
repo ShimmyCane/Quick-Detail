@@ -195,6 +195,7 @@ function liveBox() {
 // The File panel (the ⓘ button): File first (Save, Save as, New), then name, scale, tags, blocks, branch, metadata, exports, JSON and Delete.
 function renderProject(body) {
   var name = el('input', { type: 'text', value: detail.name, 'aria-label': 'Detail name', class: 'name-field', on: { input: function (e) {
+    if (refuseReadOnly(detail.id)) { e.target.value = detail.name; return; }
     detail.name = e.target.value;
     detail.modified = Date.now();
     saveSoon();
@@ -250,7 +251,7 @@ function renderProject(body) {
   }
 
   body.appendChild(section('File', [el('div', { class: 'row' }, [
-    el('button', { class: 'btn', text: 'Save', on: { click: function () { saveNow().then(function () { toast('Saved.'); }).catch(fail); } } }),
+    el('button', { class: 'btn', text: 'Save', on: { click: function () { if (refuseReadOnly(detail.id)) return; saveNow().then(function () { toast('Saved.'); }).catch(fail); } } }),
     el('button', { class: 'btn', text: 'Save as…', on: { click: saveAs } }),
     el('button', { class: 'btn', text: 'New', title: 'Start a blank detail', on: { click: function () {
       var d = newDetail();

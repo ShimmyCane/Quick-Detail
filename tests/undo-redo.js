@@ -183,6 +183,8 @@ check('found the clone, indexOf and byId helpers in base.js', helpers.length ===
 var toasts = [];
 var ctx = {
   toast: function (m) { toasts.push(m); },
+  // The read-only rule (details.js) is off here: this harness tests undo and redo. tests/browser-readonly.js tests the rule.
+  refuseReadOnly: function () { return false; },
   redraw: function () {}, saveSoon: function () {}, scheduleLive: function () {}, renderChips: function () {},
   activity: function () {}, rel: function () { return 0; },
   performance: { now: function () { return 0; } },

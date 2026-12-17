@@ -28,12 +28,27 @@ function check(name, ok, info) {
   await page.waitForFunction(function () { return window.__started && window.__sketch && window.__sketch.state().detail; }, null, { timeout: 10000 });
   await page.evaluate(function () { if (window.setCollapsed) setCollapsed(false); });   // the toolbars start minimized; these checks need them open
 
+  // Waits for a condition in the page: polled every 50 ms, for up to 2 seconds. A wait that times out does not throw;
+  // the check after it still runs and reports the failure.
+  async function waitFor(fn, arg) {
+    try { await page.waitForFunction(fn, arg === undefined ? null : arg, { timeout: 2000, polling: 50 }); } catch (e) { /* the check after this reports it */ }
+  }
+  // The conditions the page is waited on for. Each runs in the page.
+  function gestureIdle() { return !window.active && !window.drawing && !window.marquee && !window.drag && !window.gesture; }
+  function allGrouped() { var it = window.__sketch.state().detail.items; return it.length > 0 && it.every(function (i) { return !!i.grp && i.grp === it[0].grp; }); }
+  function allUngrouped() { return window.__sketch.state().detail.items.every(function (i) { return !i.grp; }); }
+  function groupOfThreePicked() { var g = window.__sketch.state().group; return !!g && g.length === 3; }
+  function sixItems() { return window.__sketch.state().detail.items.length === 6; }
+  function groupRowShown() { return !!document.querySelector('#chips .chip.eye'); }
+  function helpOpen() { var h = document.querySelector('.help-pop'); return !!h && !h.hidden; }
+  function undoPanelOpen() { return !document.getElementById('undoMenu').hidden; }
+
   async function stroke(x0, y0, x1, y1) {
     await page.mouse.move(x0, y0);
     await page.mouse.down();
     for (var i = 1; i <= 10; i++) await page.mouse.move(x0 + (x1 - x0) * i / 10, y0 + (y1 - y0) * i / 10);
     await page.mouse.up();
-    await page.waitForTimeout(20);
+    await waitFor(gestureIdle);
   }
   async function drag(x0, y0, x1, y1) { await stroke(x0, y0, x1, y1); }
   async function state() {
@@ -50,13 +65,13 @@ function check(name, ok, info) {
   async function chipNamed(text) {
     return page.$('#chips button.chip:not(.eye)[data-t="' + text + '"]');
   }
-  async function clickChip(text) {
+  async function clickChip(text, done) {
     var ok = await page.evaluate(function (t) {
       var b = [].slice.call(document.querySelectorAll('#chips button')).find(function (x) { return x.textContent.trim() === t; });
       if (b) b.click();
       return !!b;
     }, text);
-    await page.waitForTimeout(40);
+    if (done) await waitFor(done);
     return ok;
   }
 
@@ -92,18 +107,18 @@ function check(name, ok, info) {
 
   // Group the three, check the group persists, then pick one member and get the whole group.
   await drag(250, 250, 750, 550);
-  check('group chip offered for an unlinked group', await clickChip('Group'));
+  check('group chip offered for an unlinked group', await clickChip('Group', allGrouped));
   var g1 = await state();
   var gid = g1.grps.filter(Boolean);
   check('grouping gives every member one shared group id', gid.length === 3 && gid.every(function (x) { return x === gid[0]; }), gid.join(','));
   await page.keyboard.press('Escape');
   await page.mouse.click(350, 300);   // tap A
-  await page.waitForTimeout(40);
+  await waitFor(groupOfThreePicked);
   var g2 = await state();
   check('tapping one member picks the whole group', g2.group && g2.group.length === 3 && g2.sel === null, 'group=' + (g2.group && g2.group.length));
 
   // Ungroup: the shared id goes away.
-  check('ungroup chip offered for a group', await clickChip('Ungroup'));
+  check('ungroup chip offered for a group', await clickChip('Ungroup', allUngrouped));
   var g3 = await state();
   check('ungroup removes the group id from every member', g3.grps.every(function (x) { return !x; }));
 
@@ -113,7 +128,7 @@ function check(name, ok, info) {
     var r = await box.boundingBox();
     await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
     await page.mouse.down();
-    await page.waitForTimeout(600);
+    await waitFor(undoPanelOpen);   // the panel opens after the hold
   }
   await holdUndo();
   var panel = await page.evaluate(function () {
@@ -124,21 +139,21 @@ function check(name, ok, info) {
   check('Redo is off with nothing to redo', panel.redoOff);
   await page.mouse.up();
   await page.keyboard.press('Control+z');
-  await page.waitForTimeout(40);
+  await waitFor(allGrouped);   // the undo puts the group back
   await holdUndo();
   var target = await page.evaluate(function () { var b = document.getElementById('redoItem').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, off: document.getElementById('redoItem').disabled }; });
   check('Redo is on after an undo', !target.off);
   await page.mouse.move(target.x, target.y, { steps: 5 });
   await page.mouse.up();
-  await page.waitForTimeout(40);
+  await waitFor(allUngrouped);   // the redo takes the group apart again
   check('dragging onto Redo and letting go redoes the ungroup', (await state()).grps.every(function (x) { return !x; }));
 
   // Duplicating a group makes its copies a new group, not part of the original.
   await drag(250, 250, 750, 550);
-  await clickChip('Group');
+  await clickChip('Group', allGrouped);
   await page.keyboard.press('Escape');
   await page.mouse.click(350, 300);
-  await clickChip('Duplicate');
+  await clickChip('Duplicate', sixItems);
   var g4 = await state();
   var uniq = {};
   g4.grps.forEach(function (x) { if (x) uniq[x] = (uniq[x] || 0) + 1; });
@@ -148,17 +163,17 @@ function check(name, ok, info) {
 
   // The eye: its descriptions show on hover and stay open after a tap.
   await page.mouse.click(350, 300);   // tap a member, the group row appears
-  await page.waitForTimeout(40);
+  await waitFor(groupRowShown);
   var eyeOpen = await page.evaluate(function () { var h = document.querySelector('.help-pop'); return !!h && !h.hidden; });
   check('the eye is closed to start', !eyeOpen);
   await page.hover('#chips .chip.eye');
-  await page.waitForTimeout(40);
+  await waitFor(helpOpen);
   var hoverOpen = await page.evaluate(function () { var h = document.querySelector('.help-pop'); return !!h && !h.hidden && /Duplicate/.test(h.textContent) && /Ungroup/.test(h.textContent); });
   check('hovering the eye lists what each button does', hoverOpen);
   await page.mouse.move(5, 790);
   await page.click('#chips .chip.eye');
   await page.mouse.move(5, 790);
-  await page.waitForTimeout(40);
+  await waitFor(helpOpen);
   var tapOpen = await page.evaluate(function () { var h = document.querySelector('.help-pop'); return !!h && !h.hidden; });
   check('tapping the eye keeps the descriptions open', tapOpen);
 

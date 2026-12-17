@@ -27,6 +27,14 @@ function check(name, ok, info) {
   await page.waitForFunction(function () { return window.__started && window.__sketch && window.__sketch.state().detail; }, null, { timeout: 10000 });
   await page.evaluate(function () { if (window.setCollapsed) setCollapsed(false); });   // the toolbars start minimized; these checks need them open
 
+  // Waits for a condition in the page: polled every 50 ms, for up to 2 seconds. A wait that times out does not throw;
+  // the check after it still runs and reports the failure.
+  async function waitFor(fn, arg) {
+    try { await page.waitForFunction(fn, arg === undefined ? null : arg, { timeout: 2000, polling: 50 }); } catch (e) { /* the check after this reports it */ }
+  }
+  // True once no pointer gesture is in progress: the stroke, box, drag or pan has ended. Runs in the page.
+  function gestureIdle() { return !window.active && !window.drawing && !window.marquee && !window.drag && !window.gesture; }
+
   async function drag(points) {
     await page.mouse.move(points[0][0], points[0][1]);
     await page.mouse.down();
@@ -35,7 +43,7 @@ function check(name, ok, info) {
       for (var k = 1; k <= 8; k++) await page.mouse.move(a[0] + (b[0] - a[0]) * k / 8, a[1] + (b[1] - a[1]) * k / 8);
     }
     await page.mouse.up();
-    await page.waitForTimeout(30);
+    await waitFor(gestureIdle);
   }
   async function stroke(x0, y0, x1, y1) { await drag([[x0, y0], [x1, y1]]); }
   function state() {

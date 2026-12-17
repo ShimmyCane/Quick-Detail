@@ -204,6 +204,15 @@ function renderProject(body) {
   var scale = el('select', { class: 'field', 'aria-label': 'Scale', on: { change: function (e) { setScale(e.target.value); } } });
   SK.SCALES.forEach(function (s) { scale.appendChild(el('option', { value: s.key, text: s.label, selected: s.key === detail.scale })); });
 
+  // The fire rating (DEC-007): its own field, separate from the stars. Saved through saveSoon, as name and tags are.
+  var fire = el('select', { class: 'field', 'aria-label': 'Fire rating', on: { change: function (e) {
+    if (refuseReadOnly(detail.id)) { e.target.value = SK.fireRatingCode(detail.fireRating); return; }
+    SK.setFireRating(detail, e.target.value);
+    detail.modified = Date.now();
+    saveSoon();
+  } } });
+  SK.FIRE_RATINGS.forEach(function (f) { fire.appendChild(el('option', { value: f.code, text: f.label, selected: f.code === SK.fireRatingCode(detail.fireRating) })); });
+
   var tagWrap = el('div', { class: 'tags' });
   function drawTags() {
     tagWrap.innerHTML = '';
@@ -262,6 +271,7 @@ function renderProject(body) {
 
   [
     section('Scale', [scale]),
+    section('Fire rating', [fire]),
     section('Tags', [tagWrap]),
     section('Blocks', blocksSection()),
     branch,

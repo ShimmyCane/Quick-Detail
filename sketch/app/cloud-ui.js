@@ -133,6 +133,7 @@ function fromCloudRow(r) {
     id: r.local_id, name: r.name, scale: r.scale, tags: r.tags || [], items: r.items || [],
     parentId: null, created: Date.parse(r.created_at || r.updated_at), modified: Date.parse(r.updated_at), cloud: r,
     rating: r.metadata && r.metadata.rating != null ? r.metadata.rating : null,
+    fireRating: SK.fireRatingCode(r.metadata && r.metadata.fire_rating),
     preview: r.metadata && r.metadata.preview || null, itemsLoaded: r.items !== undefined
   };
 }
@@ -236,6 +237,7 @@ function openCloudDetail(d) {
     var copy = { id: use.id, name: use.name, scale: use.scale, tags: use.tags, items: use.items, parentId: use.parentId || null, created: use.created, modified: use.modified,
       rating: use.rating == null && mine ? mine.rating : use.rating,   // the cloud's rating, else this browser's
       cloudSeen: d.modified };   // the cloud edit time this copy came from (DEC-006)
+    SK.setFireRating(copy, SK.fireRatingCode(use.fireRating));   // the fire rating comes with the copy (DEC-007)
     var save = use === mine ? Promise.resolve() : saveDetail(copy, [], null);
     return save.then(function () {
       closeLibrary();
@@ -402,6 +404,7 @@ function loadCloudCopy(row, d) {
       d.tags = row.tags || [];
       d.items = items;
       if (row.metadata && row.metadata.rating != null) d.rating = row.metadata.rating;
+      SK.setFireRating(d, SK.fireRatingCode(row.metadata && row.metadata.fire_rating));   // the cloud's fire rating, Unrated if none
       d.modified = at;
       d.cloudSeen = at;
       return saveChanged(d);

@@ -5,6 +5,36 @@
 
   var SK = root.SK || {};
 
+  // The fire rating of a detail (DEC-007, owner decision F1). A separate field from the star rating. The codes are stored;
+  // the labels are what the person sees. A detail with no fireRating field is Unrated.
+  SK.FIRE_RATINGS = [
+    { code: 'unrated', label: 'Unrated' },
+    { code: '1hr', label: '1 hour' },
+    { code: '2hr', label: '2 hour' },
+    { code: '3hr', label: '3 hour' },
+    { code: '4hr', label: '4 hour' }
+  ];
+  // The code a stored value stands for: the value itself when it is one of the five codes, else 'unrated'. So undefined,
+  // null and a damaged value all read as Unrated.
+  SK.fireRatingCode = function (v) {
+    for (var i = 0; i < SK.FIRE_RATINGS.length; i++) if (SK.FIRE_RATINGS[i].code === v) return v;
+    return 'unrated';
+  };
+  // The label for a code. An unknown code gives "Unrated" (SK.fireRatingCode does the same).
+  SK.fireRatingLabel = function (code) {
+    var c = SK.fireRatingCode(code);
+    for (var i = 0; i < SK.FIRE_RATINGS.length; i++) if (SK.FIRE_RATINGS[i].code === c) return SK.FIRE_RATINGS[i].label;
+    return 'Unrated';
+  };
+  // Sets the fire rating on a record or a copy of one. Unrated removes the field, so the stored record stays as it was
+  // before the field existed (absent means Unrated). Any other code is written as the code.
+  SK.setFireRating = function (obj, code) {
+    var c = SK.fireRatingCode(code);
+    if (c === 'unrated') delete obj.fireRating;
+    else obj.fireRating = c;
+    return obj;
+  };
+
   // Quiet time that closes one scene and opens the next.
   SK.IDLE_MS = 3000;
 

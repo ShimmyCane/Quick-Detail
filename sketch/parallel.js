@@ -11,14 +11,16 @@
 
   // Fields a detail record is known to carry. Any other top-level field of a detail is kept in the parallel too, so a
   // field written by a later version (or by hand) is not lost when the JSON is written.
-  var KNOWN_DETAIL_FIELDS = ['id', 'name', 'scale', 'tags', 'parentId', 'fork', 'items', 'created', 'modified', 'rating', 'schema'];
-  // The detail block carries created, modified and rating too, so the JSON is a full copy of the record. A field the
-  // record does not have is written as null.
+  var KNOWN_DETAIL_FIELDS = ['id', 'name', 'scale', 'tags', 'parentId', 'fork', 'items', 'created', 'modified', 'rating', 'fireRating', 'schema'];
+  // The detail block carries created, modified, rating and fireRating too, so the JSON is a full copy of the record. A
+  // field the record does not have is written as null. fireRating is the code (1hr to 4hr), or null when Unrated (DEC-007).
   function orNull(v) { return v === undefined ? null : v; }
   function detailBlock(detail) {
+    var fire = SK.fireRatingCode(detail.fireRating);
     var out = {
       name: detail.name, scale: detail.scale, tags: detail.tags || [], parentId: detail.parentId || null, fork: detail.fork || null,
-      created: orNull(detail.created), modified: orNull(detail.modified), rating: orNull(detail.rating)
+      created: orNull(detail.created), modified: orNull(detail.modified), rating: orNull(detail.rating),
+      fireRating: fire === 'unrated' ? null : fire
     };
     Object.keys(detail).forEach(function (k) { if (KNOWN_DETAIL_FIELDS.indexOf(k) < 0 && out[k] === undefined) out[k] = detail[k]; });
     return out;

@@ -44,7 +44,12 @@
       scale: detail.scale,
       tags: detail.tags || [],
       items: detail.items,
-      metadata: Object.assign({}, SK.detailMetadata(detail, an), { rating: detail.rating == null ? 1 : detail.rating }),
+      // The fire rating rides in metadata, as the star rating does, so the table needs no new column (DEC-007).
+      // It is the code, or null when Unrated.
+      metadata: Object.assign({}, SK.detailMetadata(detail, an), {
+        rating: detail.rating == null ? 1 : detail.rating,
+        fire_rating: SK.fireRatingCode(detail.fireRating) === 'unrated' ? null : SK.fireRatingCode(detail.fireRating)
+      }),
       parent_local_id: detail.parentId || null,
       fork_step: detail.fork && detail.fork.step != null ? detail.fork.step : null,
       updated_at: new Date(detail.modified || Date.now()).toISOString()

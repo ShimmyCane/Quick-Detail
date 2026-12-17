@@ -142,6 +142,27 @@ Expect: "Uploaded "<name>": N recording(s)." The card dot goes green. The new no
 - [ ] The Cloud dot is orange while offline.
 - [ ] After the network is back, upload succeeds and the note reaches the second device.
 
+## Step 10b: Two devices changed the same detail (DEC-006, the newer copy wins)
+
+Case 1, the cloud copy is newer (device B's copy is the older one):
+
+1. Device B: open the test detail from the Cloud list. Add one note (note B1). Do not upload.
+2. Device A: open the test detail, add a different note (note A1) after step 1, then press Upload to cloud and wait for "Uploaded".
+3. Device B: press Upload to cloud.
+
+Expect at step 3: the message "A newer copy from another device was loaded. Your copy is saved as a version." Device B's sheet now shows note A1 and not note B1. In Supabase, table `sketch_versions` has a new row for the test detail, with the next version number and `label` "v" followed by that number. Its ZIP in `sketch-media` (folder `<detail id>/versions`) shows note B1.
+
+Case 2, this device's copy is the newer one (the cloud copy changed after device B last saw it):
+
+4. Device B: open the test detail from the Cloud list, and do not change it. Note the time.
+5. Device A: add note A2, then press Upload to cloud and wait for "Uploaded".
+6. Device B: add note B2 after step 5, then press Upload to cloud.
+
+Expect at step 6: no load message, and the upload goes ahead. The cloud copy shows B2. A new `sketch_versions` row holds the copy with A2 (the copy that lost).
+
+- [ ] Case 1: device B loads A's copy, the message is shown, and B's note B1 is kept as a version.
+- [ ] Case 2: the newer copy (B2) is uploaded, and A's copy (A2) is kept as a version.
+
 ## Step 11: Clean up and record the result
 
 Do: In Library, then Cloud, press the × on the test detail's card ("Move to the cloud recycle bin"). Then, only if the owner agrees, open Library, then Recycle bin, and press Delete for good. Note the date and the results below.

@@ -24,6 +24,7 @@ A detail is one sheet: a drawing in real inches, with notes, dimensions, hatches
 | `rating` | integer 0 to 5, or null | Star rating. A new detail starts at 1. 0 means cleared. See section 7 for null. | `newDetail` (1); `setRating` in `sketch/app/library.js` |
 | `schema` | string | `quick-detail/detail-1`. Added by the storage layer to every record it writes. Records saved before this field existed have none. | `SK.DB` in `sketch/store.js` |
 | `deletedAt` | number or null | Set when the detail is moved to the recycle bin. `null` after a restore. Absent on a detail never moved to the bin. | `moveToBin` and `restoreDetail` in `sketch/app/bin.js` |
+| `cloudSeen` | number, optional | The cloud `updated_at` (milliseconds since 1970) this device last saw for the detail. Set after an upload, and when a cloud copy is opened or loaded here. It is what the two-device rule compares with the cloud copy (`SK.decideSync` in `sketch/cloud.js`, DEC-006). Absent on a detail never uploaded or opened from the cloud; then the upload record `uploads` in `sketch/app/cloud-ui.js` is used instead. The schema stamp does not change for it. | `uploadToCloud`, `loadCloudCopy` and `openCloudDetail` in `sketch/app/cloud-ui.js` |
 
 A detail's `items` is the only part of the record that holds drawing. The other fields are metadata.
 

@@ -131,7 +131,10 @@
       if (!files[name]) throw new Error('Not a version file: "' + name + '" is missing.');
       try { return JSON.parse(new TextDecoder().decode(files[name])); } catch (e) { throw new Error('Not a version file: "' + name + '" is not readable JSON.'); }
     };
-    return { files: files, state: parse('state.json'), manifest: parse('manifest.json') };
+    var state = parse('state.json'), manifest = parse('manifest.json');
+    // A file saved in another format is not opened for editing: it is shown as its pictures only (see viewer.js).
+    var old = !state || state.schema !== SK.VERSION_SCHEMA || manifest.schema !== SK.VERSION_SCHEMA;
+    return { files: files, state: state, manifest: manifest, old: old };
   };
 
   // ---- sources a drawing uses: a block or underlay is a copy of its source, kept in the version ----

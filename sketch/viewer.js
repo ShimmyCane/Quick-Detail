@@ -576,8 +576,26 @@
       return r.data.arrayBuffer();
     }).then(function (ab) {
       var opened = SK.openVersionFiles(new Uint8Array(ab));
-      renderVersion(v, opened.state, opened.manifest, opened.files);
+      if (opened.old) renderOldVersion(v, opened.files);
+      else renderVersion(v, opened.state, opened.manifest, opened.files);
     }).catch(function (e) { toast('Could not open the version: ' + (e && e.message ? e.message : e)); });
+  }
+
+  // A version saved in an older format: no editing and no history, only its pictures, with one plain sentence saying so.
+  function renderOldVersion(v, files) {
+    $('vTitle').textContent = (rootDetail() || {}).name + ' · v' + v.version;
+    $('vSub').textContent = 'saved in an older format · pictures only';
+    var main = $('vMain');
+    main.innerHTML = '';
+    main.appendChild(el('p', { class: 'muted', text: 'This version was saved in an older format. It is shown as pictures only, and its history is not kept.' }));
+    var pics = Object.keys(files).filter(function (n) { return /^points\/.*\.png$/.test(n); }).sort();
+    if (!pics.length) main.appendChild(el('p', { class: 'muted', text: 'No pictures were kept for this version.' }));
+    pics.forEach(function (n) {
+      var img = document.createElement('img');
+      img.src = URL.createObjectURL(new Blob([files[n]], { type: 'image/png' }));
+      img.alt = n; img.style.maxWidth = '100%';
+      main.appendChild(img);
+    });
   }
 
   function renderVersion(v, state, manifest, files) {

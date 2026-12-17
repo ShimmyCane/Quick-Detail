@@ -22,9 +22,9 @@ var REPORT_DIR = path.join(ROOT, 'docs', 'test-report');
 
 // Each sector is one part of the app. Every test file belongs to exactly one sector.
 var SECTORS = [
-  { name: 'Sheet and drawing', files: ['stroke-arc', 'sketchy-line', 'line-readout', 'box-select', 'group-select', 'hatch', 'blocks', 'image', 'drawing-settings'] },
+  { name: 'Sheet and drawing', files: ['stroke-arc', 'sketchy-line', 'line-readout', 'box-select', 'group-select', 'hatch', 'blocks', 'image', 'drawing-settings', 'units-scale', 'dimension-math'] },
   { name: 'Pen and tablet', files: ['pen-calibration', 'pen-calibration-ui', 'tablet-tools'] },
-  { name: 'Recording, scenes and history', files: ['sketch', 'lanes', 'playback-bar'] },
+  { name: 'Recording, scenes and history', files: ['sketch', 'lanes', 'playback-bar', 'undo-redo', 'snapshots-branches'] },
   { name: 'Saving, versions and cloud', files: ['versions', 'cloud', 'library-cloud', 'detail-reopen', 'detail-schema', 'unknown-fields', 'livefile', 'save-recovery'] },
   { name: 'Export and GIF', files: ['parallel', 'gif', 'export-files'] },
   { name: 'Notes, analysis and author', files: ['analyze', 'author'] },

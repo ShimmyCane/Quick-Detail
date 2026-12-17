@@ -121,7 +121,7 @@ function blocksSection() {
 // Block details as a checklist, scrollable. Ticked means this detail has a block of it; unticking removes it.
 function blocksChecklist() {
   var list = el('div', { class: 'block-list' });
-  var libs = allDetails.filter(function (d) { return d.id !== detail.id && isBlockDetail(d); })
+  var libs = allDetails.filter(function (d) { return d.id !== detail.id && !d.deletedAt && isBlockDetail(d); })
     .sort(function (a, b) { return a.name.localeCompare(b.name); });
   if (!libs.length) {
     return el('p', { class: 'muted', text: 'No block details yet. Name a finished detail Block_ and its kind, for example Block_door, and it will appear here.' });
@@ -151,7 +151,7 @@ function blocksPicker() {
   var picker = el('select', { class: 'field', 'aria-label': 'Finished detail to add as a block' });
   picker.appendChild(el('option', { value: '', text: 'Add a finished detail as a block…' }));
   allDetails
-    .filter(function (d) { return d.id !== detail.id && (d.items || []).length && !SK.blockRefusal(detail.id, detail.items, d.id, sourceOf); })
+    .filter(function (d) { return d.id !== detail.id && !d.deletedAt && (d.items || []).length && !SK.blockRefusal(detail.id, detail.items, d.id, sourceOf); })
     .sort(function (a, b) { return a.name.localeCompare(b.name); })
     .forEach(function (d) { picker.appendChild(el('option', { value: d.id, text: d.name })); });
   picker.addEventListener('change', function () { if (picker.value) addBlock(sourceOf(picker.value)); });

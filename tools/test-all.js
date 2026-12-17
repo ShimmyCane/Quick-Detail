@@ -25,11 +25,11 @@ var SECTORS = [
   { name: 'Sheet and drawing', files: ['stroke-arc', 'sketchy-line', 'line-readout', 'box-select', 'group-select', 'hatch', 'blocks', 'image', 'drawing-settings', 'units-scale', 'dimension-math', 'coordinates', 'object-creation', 'geometry'] },
   { name: 'Pen and tablet', files: ['pen-calibration', 'pen-calibration-ui', 'tablet-tools'] },
   { name: 'Recording, scenes and history', files: ['sketch', 'lanes', 'playback-bar', 'undo-redo', 'snapshots-branches', 'playback-events'] },
-  { name: 'Saving, versions and cloud', files: ['versions', 'serialization', 'version-old-format', 'versioning-doc', 'format-doc', 'usability-checklist', 'cloud-conflict', 'cloud', 'library-cloud', 'detail-reopen', 'detail-schema', 'unknown-fields', 'livefile', 'save-recovery', 'migrate-details', 'cloud-sync-manual', 'json-import', 'object-references'] },
+  { name: 'Saving, versions and cloud', files: ['versions', 'serialization', 'version-old-format', 'versioning-doc', 'format-doc', 'fire-rating', 'usability-checklist', 'cloud-conflict', 'cloud', 'library-cloud', 'detail-reopen', 'detail-schema', 'unknown-fields', 'livefile', 'save-recovery', 'migrate-details', 'cloud-sync-manual', 'json-import', 'object-references'] },
   { name: 'Export and GIF', files: ['parallel', 'gif', 'export-files'] },
   { name: 'Notes, analysis and author', files: ['analyze', 'author', 'annotation'] },
   { name: 'Interface and help', files: ['app-parts', 'help-toggle', 'version-log', 'testing-guide', 'repeat-runs', 'regression-index', 'width-log'] },
-  { name: 'Browser (real page)', files: ['browser-ids', 'browser-readonly', 'browser-unsaved', 'browser-smoke', 'browser-touch', 'browser-tools-mouse', 'browser-text-dims', 'browser-view-select', 'browser-offline', 'browser-bin', 'browser-malformed', 'browser-perf', 'visual-regression', 'browser-screens', 'browser-refresh', 'browser-duplicate', 'browser-playback-export', 'browser-snapshot-branch'] }
+  { name: 'Browser (real page)', files: ['browser-ids', 'browser-readonly', 'browser-unsaved', 'browser-fire-rating', 'browser-smoke', 'browser-touch', 'browser-tools-mouse', 'browser-text-dims', 'browser-view-select', 'browser-offline', 'browser-bin', 'browser-malformed', 'browser-perf', 'visual-regression', 'browser-screens', 'browser-refresh', 'browser-duplicate', 'browser-playback-export', 'browser-snapshot-branch'] }
 ];
 
 var args = process.argv.slice(2);

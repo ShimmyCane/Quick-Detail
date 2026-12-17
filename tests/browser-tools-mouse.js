@@ -28,6 +28,12 @@ function wait(name, reason) {
   console.log('WAIT ' + name + '  ' + reason);
   waits++;
 }
+// Waits until fn (run in the page, with arg) is true. Checks every 50 ms, for up to 2 seconds. On timeout it returns
+// false instead of throwing, so the check after it still reports the real result.
+async function settleIn(page, fn, arg) {
+  try { await page.waitForFunction(fn, arg === undefined ? null : arg, { polling: 50, timeout: 2000 }); return true; }
+  catch (e) { if (e.name === 'TimeoutError') return false; throw e; }
+}
 
 // Distance from point p to the segment a to b, and where on the segment (0 to 1) the nearest point is.
 function nearSegment(p, a, b) {
@@ -76,25 +82,27 @@ function followsDrag(pts, a, b, tol) {
       return { keys: Object.keys(it).join(','), pts: it.pts.map(function (p) { var s = SK.toScreen(view, [p[0], p[1]]); return [s[0], s[1], p.length]; }) };
     }, id);
   }
+  async function settle(fn, arg) { return settleIn(page, fn, arg); }
   async function drag(x0, y0, x1, y1) {
     await page.mouse.move(x0, y0);
     await page.mouse.down();
     for (var i = 1; i <= 12; i++) await page.mouse.move(x0 + (x1 - x0) * i / 12, y0 + (y1 - y0) * i / 12);
     await page.mouse.up();
-    await page.waitForTimeout(30);
+    // Wait until the app has finished the stroke in progress (it is cleared on pointer up).
+    await settle(function () { return drawing === null; });
   }
-  // Presses a left-bar tool button. Returns 'ok', 'missing' or 'hidden'.
-  async function pressTool(act) {
+  // Presses a left-bar tool button, then waits until the active tool is want. Returns 'ok', 'missing' or 'hidden'.
+  async function pressTool(act, want) {
     var loc = page.locator('.lrail [data-act="' + act + '"]').first();
     if (!(await loc.count())) return 'missing';
     if (!(await loc.isVisible())) return 'hidden';
     await loc.click({ timeout: 3000 });
-    await page.waitForTimeout(30);
+    await settle(function (w) { return tool === w; }, want);
     return 'ok';
   }
   async function checkTool(act, want, name) {
     var r;
-    try { r = await pressTool(act); } catch (e) { check(name, false, 'click failed: ' + e.message.split('\n')[0]); return; }
+    try { r = await pressTool(act, want); } catch (e) { check(name, false, 'click failed: ' + e.message.split('\n')[0]); return; }
     if (r !== 'ok') { wait(name, 'the [data-act="' + act + '"] button in the left bar is ' + (r === 'missing' ? 'not in the page' : 'hidden') + ', so the tool was not selected'); return; }
     var now = await activeTool();
     check(name, now === want, 'active tool is "' + now + '"');
@@ -112,7 +120,7 @@ function followsDrag(pts, a, b, tol) {
     else {
       await page.click('#dimCur', { timeout: 3000 });
       await page.click('#dimPicker [data-dimmode="ortho"]', { timeout: 3000 });
-      await page.waitForTimeout(30);
+      await settle(function () { return tool === 'dim'; });
       var dimNow = await activeTool();
       check('dimension picker makes the dimension tool active', dimNow === 'dim', 'active tool is "' + dimNow + '"');
     }
@@ -139,19 +147,21 @@ function followsDrag(pts, a, b, tol) {
 
   // ---- C: note tool click adds a note ----
   var beforeNote = await items();
-  var noteOk = await pressTool('text');
+  var noteOk = await pressTool('text', 'text');
   if (noteOk !== 'ok') {
     wait('note tool click adds a note', 'the note (text) button is ' + (noteOk === 'missing' ? 'not in the page' : 'hidden'));
   } else {
     await page.mouse.click(700, 430);            // arrow point
-    await page.waitForTimeout(30);
+    await settle(function () { return !!draft && draft.step === 1; });   // the arrow point is placed
     await page.mouse.click(760, 470);            // where the text starts
     await page.waitForSelector('#editor:not([hidden])', { timeout: 3000 });
+    // The editor takes focus a moment after it shows; typing before that loses the first keys.
+    await settle(function () { return document.activeElement === document.getElementById('editor'); });
     await page.keyboard.type('TEST NOTE');
     await page.keyboard.press('Control+Enter');
     // Wait for the note to land (up to 2 s): it can be a moment later on a busy machine.
-    var afterNote = [];
-    for (var tries = 0; tries < 40; tries++) { afterNote = await items(); if (afterNote.length > beforeNote.length) break; await page.waitForTimeout(50); }
+    await settle(function (n) { return detail.items.length > n; }, beforeNote.length);
+    var afterNote = await items();
     var addedN = afterNote.slice(beforeNote.length);
     var note = addedN[0];
     check('note tool click adds a note', afterNote.length === beforeNote.length + 1 && note && note.kind === 'note' && note.text === 'TEST NOTE',
@@ -163,7 +173,7 @@ function followsDrag(pts, a, b, tol) {
       wait('undo button removes the last item', 'the undo button (#undoCorner) is not in the page');
     } else {
       await undoLoc.click({ timeout: 3000 });
-      await page.waitForTimeout(30);
+      await settle(function (n) { return detail.items.length === n; }, beforeNote.length);
       var afterUndo = await items();
       var lastAfterUndo = afterUndo[afterUndo.length - 1];
       check('undo button removes the last item', afterUndo.length === beforeNote.length && lastAfterUndo && lastAfterUndo.id === stroke1.id && !(note && afterUndo.some(function (i) { return i.id === note.id; })),
@@ -178,7 +188,7 @@ function followsDrag(pts, a, b, tol) {
         await page.mouse.move(rb.x + rb.width / 2, rb.y + rb.height / 2, { steps: 6 });
         await page.mouse.up();
       } catch (e) { await page.mouse.up(); }
-      await page.waitForTimeout(30);
+      await settle(function (n) { return detail.items.length === n; }, beforeNote.length + 1);
       var afterRedo = await items();
       var back = afterRedo.filter(function (i) { return i.id === note.id; })[0];
       check('redo brings the note back unchanged', afterRedo.length === beforeNote.length + 1 && !!back && JSON.stringify(back) === JSON.stringify(note),

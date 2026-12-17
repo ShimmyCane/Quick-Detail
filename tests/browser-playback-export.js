@@ -50,9 +50,22 @@ function slugOf(s) { return String(s || 'detail').toLowerCase().replace(/[^a-z0-
   await page.evaluate(function () { if (window.setCollapsed) setCollapsed(false); });   // the toolbars start minimized
 
   // ---- helpers ----
+  // Waits until fn (run in the page, with arg) is true. Checks every 50 ms, for up to 2 seconds. On timeout it returns
+  // false instead of throwing, so the check after it still reports the real result.
+  async function settle(fn, arg) {
+    try { await page.waitForFunction(fn, arg === undefined ? null : arg, { polling: 50, timeout: 2000 }); return true; }
+    catch (e) { if (e.name === 'TimeoutError') return false; throw e; }
+  }
+  // Waits for n animation frames of the page. Used only where a check needs the replay to stay still for a short
+  // while: there is no state change to wait for, so the observation window is counted in frames.
+  async function frames(n) {
+    await page.evaluate(function (n) {
+      return new Promise(function (resolve) { var k = 0; (function tick() { if (++k >= n) return resolve(); requestAnimationFrame(tick); })(); });
+    }, n);
+  }
   async function openInfo() {
     var hidden = await page.evaluate(function () { return document.getElementById('panel').hidden; });
-    if (hidden) { await page.locator('[data-act="project"]').first().click(); await page.waitForTimeout(150); }
+    if (hidden) { await page.locator('[data-act="project"]').first().click(); await settle(function () { return !document.getElementById('panel').hidden; }); }
   }
   // An Info export button by its exact label. Returns null when the button is not in the page.
   async function exportButton(label) {
@@ -93,7 +106,7 @@ function slugOf(s) { return String(s || 'detail').toLowerCase().replace(/[^a-z0-
   if (!pngEmpty) wait('empty detail: PNG shows a message', 'the PNG button is not in the Info panel');
   else {
     await pngEmpty.click();
-    await page.waitForTimeout(120);
+    await settle(function () { var t = document.getElementById('toast'); return !t.hidden && t.textContent.length > 0; });
     var toastText = await page.evaluate(function () { var t = document.getElementById('toast'); return t.hidden ? '' : t.textContent; });
     check('empty detail: PNG shows a clear message', /nothing to export/i.test(toastText), 'toast: "' + toastText + '"');
   }
@@ -117,7 +130,8 @@ function slugOf(s) { return String(s || 'detail').toLowerCase().replace(/[^a-z0-
   await page.mouse.down();
   for (var i = 1; i <= 12; i++) {
     await page.mouse.move(P1[0] + (P2[0] - P1[0]) * i / 12, P1[1] + (P2[1] - P1[1]) * i / 12);
-    await page.waitForTimeout(30);   // slow enough for the replay to show the stroke in steps
+    // Wait until the app has recorded this move's point, so the stroke is built one point at a time.
+    await settle(function (n) { var it = detail.items[detail.items.length - 1]; return !!it && it.pts.length >= n; }, i + 1);
   }
   await page.mouse.up();
   var strokesNow = await page.evaluate(function () {
@@ -142,7 +156,8 @@ function slugOf(s) { return String(s || 'detail').toLowerCase().replace(/[^a-z0-
     if (!st) break;
     samples.push(st);
     if (!st.playing && st.T >= st.dur - 1) break;
-    await page.waitForTimeout(20);
+    // Wait until the replay clock moves on, or the replay stops.
+    await settle(function (T0) { return !window.pb || !pb.playing || pb.T !== T0; }, st.T);
   }
   var last = samples[samples.length - 1];
   var steps = Array.from(new Set(samples.map(function (s) { return s.n; }))).sort(function (a, b) { return a - b; });
@@ -151,18 +166,18 @@ function slugOf(s) { return String(s || 'detail').toLowerCase().replace(/[^a-z0-
 
   // ---- B: play, pause and Done on the palette ----
   await page.click('#playBarPlay');   // at the end: plays again from the start
-  await page.waitForTimeout(120);
+  await settle(function () { return !!window.pb && pb.playing && pb.T > 0; });
   var b1 = await pbState();
   check('B: play starts the replay again', !!b1 && b1.playing && b1.T > 0, b1 ? 'T ' + b1.T.toFixed(0) : '');
   await page.click('#playBarPlay');   // pause
-  await page.waitForTimeout(60);
+  await settle(function () { return !!window.pb && !pb.playing; });
   var b2 = await pbState();
-  await page.waitForTimeout(200);
+  await frames(12);                   // the replay has had a chance to move on, if it were still playing
   var b3 = await pbState();
   check('B: pause holds the replay still', !!b2 && !!b3 && !b2.playing && !b3.playing && Math.abs(b3.T - b2.T) < 1 && b2.replaying,
     b2 && b3 ? 'T ' + b2.T.toFixed(0) + ' then ' + b3.T.toFixed(0) : '');
   await page.click('#playBarPlay');   // play again from the paused point
-  await page.waitForTimeout(150);
+  await settle(function (T0) { return !!window.pb && pb.playing && pb.T > T0; }, b3 ? b3.T : 0);
   var b4 = await pbState();
   check('B: play resumes from the paused point', !!b4 && b4.playing && b4.T > b3.T, b4 ? 'T ' + b3.T.toFixed(0) + ' to ' + b4.T.toFixed(0) : '');
   await page.click('#playBarDone');

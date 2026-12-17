@@ -33,3 +33,8 @@ Source: docs/planning/owner-questions.md. Default = used when no answer was give
 
 - **F1 (rating):** Your note says fire ratings (1 to 4 hour) do not belong with "not rated". Should the detail have a separate fire-rating field, and should the star rating stay as it is?
 - **F2 (projects):** Do you want the project part to be a set of written project requirements that a new detail can point to, with recordings kept as background? If yes, what is one requirement's shape: a title, the text, the project it came from, and a list of details that use it?
+
+## Follow-up answers (received 17 Dec)
+
+- **F1 (fire rating): decided.** A separate fire-rating field with these values: Unrated, 1 hour, 2 hour, 3 hour, 4 hour. The star rating stays as it is. The fire rating is an optional field: old records have none and show "Unrated". Built as DEC-007.
+- **F2 (projects): parked.** The owner wants project requirements kept in the cloud library of projects, on a separate page, with more information than a detail has. Too complicated for now. No build. Recorded for later: a separate projects page, with written project requirements that details can reference.

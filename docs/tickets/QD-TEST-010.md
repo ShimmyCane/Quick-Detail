@@ -110,3 +110,7 @@ Result on the current code: 33 checks pass, 1 fails on purpose.
 - **App code changed:** none.
 - **Known limitations:** browser-only restore, branch and delete paths are mirrored or left out (section 5); the restore-during-recording case and the soft-delete display issue are noted, not tested.
 - **Recommended next ticket:** a fix for sibling letters in `sketch/lanes.js` (store a letter on each branch when it is made), with the failing check then passing.
+
+## Decision (owner, 17 Dec): branches are never deleted
+
+The one failing check (relettering after a delete) is retired. Branches are never deleted, so the situation cannot happen by design. The check is printed as a retired note in `tests/snapshots-branches.js`, not counted. The app still has a "delete branch" action (`deleteLane` in `sketch/viewer.js`); whether to remove it is an open question for the owner.

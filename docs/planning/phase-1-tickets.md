@@ -35,3 +35,7 @@ Status: done = ticket written and merged to PR #102. Batch = the batch that runs
 | QD-TEST-028 | 1.5 | Regression index: every fixed bug links to its test | remaining |
 
 Remaining after batch 2: 17 tickets (QD-TEST-012 to QD-TEST-028).
+
+## Decisions (owner, 17 Dec)
+- No branch is ever deleted. The relettering check in QD-TEST-010 is retired.
+- The final product is what gets exported. Old files are upgraded later, with an LLM on the backend, for files in the cloud. No in-browser upgrade button is planned.

@@ -88,7 +88,7 @@ if (!onlyFile) {
   var one = runFile(onlyFile);
   one.sector = '(single file)';
   results.push(one);
-  sectorResults.push({ name: '(single file)', files: [one], status: one.status === 'PASSED' ? 'PASSED' : 'FAILED' });
+  sectorResults.push({ name: '(single file)', files: [one], status: (one.status === 'FAILED' || one.status === 'SKIPPED') ? 'FAILED' : 'PASSED' });
 }
 
 var anyFailed = problems.length > 0 || results.some(function (r) { return r.status === 'FAILED' || r.status === 'SKIPPED'; });

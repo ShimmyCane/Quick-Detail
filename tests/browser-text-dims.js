@@ -70,13 +70,19 @@ function oneLine(s) { return String(s).replace(/\s+/g, ' ').trim(); }
       };
     }, id);
   }
-  // Presses a left-bar tool button. Returns 'ok', 'missing' or 'hidden'.
+  // Waits until fn (run in the page, with arg) is true. Checks every 50 ms, for up to 2 seconds. On timeout it returns
+  // false instead of throwing, so the check after it still reports the real result.
+  async function settle(fn, arg) {
+    try { await page.waitForFunction(fn, arg === undefined ? null : arg, { polling: 50, timeout: 2000 }); return true; }
+    catch (e) { if (e.name === 'TimeoutError') return false; throw e; }
+  }
+  // Presses a left-bar tool button, then waits for that tool to be active. Returns 'ok', 'missing' or 'hidden'.
   async function pressTool(act) {
     var loc = page.locator('.lrail [data-act="' + act + '"]').first();
     if (!(await loc.count())) return 'missing';
     if (!(await loc.isVisible())) return 'hidden';
     await loc.click({ timeout: 3000 });
-    await page.waitForTimeout(30);
+    await settle(function (a) { return tool === a; }, act);
     return 'ok';
   }
 
@@ -92,12 +98,13 @@ function oneLine(s) { return String(s).replace(/\s+/g, ' ').trim(); }
     wait('typed note text shows on the sheet', 'the note (text) button is ' + (noteTool === 'missing' ? 'not in the page' : 'hidden'));
   } else {
     await page.mouse.click(700, 430);            // arrow point
-    await page.waitForTimeout(30);
+    await settle(function () { return draft && draft.tool === 'text' && draft.step === 1; });
     await page.mouse.click(760, 470);           // where the text starts
     await page.waitForSelector('#editor:not([hidden])', { timeout: 3000 });
+    await settle(function () { return document.activeElement === document.getElementById('editor'); });   // focus is set a moment after the editor shows
     await page.keyboard.type(typed);
     await page.keyboard.press('Control+Enter');
-    await page.waitForTimeout(30);
+    await settle(function (n) { return detail.items.length === n; }, beforeNote.length + 1);
     var afterNote = await items();
     note = afterNote.slice(beforeNote.length).filter(function (i) { return i.kind === 'note'; })[0] || null;
     check('typing a note adds a note with that text', afterNote.length === beforeNote.length + 1 && !!note && note.text === typed,
@@ -112,7 +119,7 @@ function oneLine(s) { return String(s).replace(/\s+/g, ' ').trim(); }
         wait('note text is kept after undo and redo', 'the undo button (#undoCorner) is not in the page');
       } else {
         await undoLoc.click({ timeout: 3000 });
-        await page.waitForTimeout(30);
+        await settle(function (id) { return !detail.items.some(function (i) { return i.id === id; }); }, note.id);
         var afterUndo = await items();
         check('undo removes the note from the sheet', !afterUndo.some(function (i) { return i.id === note.id; }), 'items now ' + afterUndo.length);
 
@@ -126,7 +133,7 @@ function oneLine(s) { return String(s).replace(/\s+/g, ' ').trim(); }
           await page.mouse.move(rb.x + rb.width / 2, rb.y + rb.height / 2, { steps: 6 });
           await page.mouse.up();
         } catch (e) { await page.mouse.up(); }
-        await page.waitForTimeout(30);
+        await settle(function (a) { return detail.items.some(function (i) { return i.id === a.id && i.text === a.text; }); }, { id: note.id, text: typed });
         var afterRedo = await items();
         var back = afterRedo.filter(function (i) { return i.id === note.id; })[0];
         var backSheet = back ? oneLine((await sheetLines(back.id)).join(' ')) : '';
@@ -144,7 +151,7 @@ function oneLine(s) { return String(s).replace(/\s+/g, ' ').trim(); }
   } else {
     await page.click('#dimCur', { timeout: 3000 });
     await page.click('#dimPicker [data-dimmode="aligned"]', { timeout: 3000 });
-    await page.waitForTimeout(30);
+    await settle(function () { return tool === 'dim'; });
     var dimNow = await activeTool();
     check('dimension picker makes the dimension tool active', dimNow === 'dim', 'active tool is "' + dimNow + '"');
 
@@ -154,11 +161,11 @@ function oneLine(s) { return String(s).replace(/\s+/g, ' ').trim(); }
     var L = [(P1[0] + P2[0]) / 2, P1[1] - 50];             // where the dimension line goes
     var beforeDim = await items();
     await page.mouse.click(P1[0], P1[1]);
-    await page.waitForTimeout(30);
+    await settle(function () { return draft && draft.tool === 'dim' && draft.pts.length === 1; });
     await page.mouse.click(P2[0], P2[1]);
-    await page.waitForTimeout(30);
+    await settle(function () { return draft && draft.tool === 'dim' && draft.placing === true; });
     await page.mouse.click(L[0], L[1]);
-    await page.waitForTimeout(30);
+    await settle(function (n) { return detail.items.length === n; }, beforeDim.length + 1);
     var afterDim = await items();
     var dim = afterDim.slice(beforeDim.length).filter(function (i) { return i.kind === 'dim'; })[0] || null;
     check('two clicks and a placing click add one dimension', afterDim.length === beforeDim.length + 1 && !!dim && dim.mode === 'aligned',
@@ -183,13 +190,17 @@ function oneLine(s) { return String(s).replace(/\s+/g, ' ').trim(); }
         wait('changing the rounding changes the number', 'the Settings button (.rail [data-act="settings"]) is not in the page');
       } else {
         await page.click('.rail [data-act="settings"]', { timeout: 3000 });
-        await page.waitForTimeout(30);
         var roundSel = page.locator('#panelBody label', { hasText: 'Round to' }).locator('select');
+        await roundSel.first().waitFor({ state: 'attached', timeout: 2000 }).catch(function () { /* not there: the count below reports it */ });
         if (!(await roundSel.count())) {
           wait('changing the rounding changes the number', 'the Round to control in Settings > Dimensions is not in the page');
         } else {
           await roundSel.selectOption('0.5');
-          await page.waitForTimeout(30);
+          await settle(function (a) {
+            var it = detail.items.filter(function (i) { return i.id === a.id; })[0];
+            var t = it ? SK.itemPrims(it, ac()).filter(function (p) { return p.k === 'text'; }).map(function (p) { return p.text; }) : [];
+            return settings.roundTo === 0.5 && t[0] !== a.before;
+          }, { id: dim.id, before: before });
           var after = await dimInfo(dim.id);
           check('changing Round to 1/2" changes the number on the sheet', after.roundTo === 0.5 && after.texts[0] !== before,
             '"' + before + '" becomes "' + (after.texts[0] || '') + '"');

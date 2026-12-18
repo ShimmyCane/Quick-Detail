@@ -8,6 +8,13 @@
   var linked = {};    // detail id -> file handle, with permission granted this session
   var stored = {};    // detail id -> file handle saved from an earlier session, waiting for a click to resume
   var KEY = function (id) { return 'live:' + id; };
+  var chains = {};    // detail id -> the last write queued for it
+  // Replaces the whole file with text, and closes it. A failed write is left unclosed and reported.
+  function put(h, text) {
+    return h.createWritable().then(function (w) {
+      return w.write(text).then(function () { return w.close(); });
+    });
+  }
 
   SK.LiveFile = {
     supported: function () { return typeof root.showSaveFilePicker === 'function'; },
@@ -22,6 +29,7 @@
 
     // Ask for a file. Must come from a click.
     choose: function (id, suggestedName) {
+      if (!SK.LiveFile.supported()) return Promise.reject(new Error('This browser cannot keep a JSON file in step (File System Access API missing).'));
       return root.showSaveFilePicker({
         suggestedName: suggestedName,
         types: [{ description: 'Quick Detail JSON', accept: { 'application/json': ['.json'] } }]
@@ -63,12 +71,15 @@
     },
 
     // Replace the file's contents with text.
+    // Writes for one detail run one after another, in the order they were asked for, so the file always ends with the
+    // last text requested. A failed write is reported to its caller; the next write still runs.
     write: function (id, text) {
       var h = linked[id];
       if (!h) return Promise.resolve();
-      return h.createWritable().then(function (w) {
-        return w.write(text).then(function () { return w.close(); });
-      });
+      var prev = chains[id] || Promise.resolve();
+      var mine = prev.then(function () { return put(h, text); }, function () { return put(h, text); });
+      chains[id] = mine.then(function () {}, function () {});
+      return mine;
     }
   };
 

@@ -33,13 +33,14 @@ input.find { width: 100%; max-width: 420px; padding: 8px 12px; font: inherit; bo
 <main>
 <nav class="crumbs"><a href="../index.html">← Code map</a><a href="../review.html">Review notes</a></nav>
 <h1><code>sketch/app/details.js</code></h1>
-<p class="muted">App: foundation · 123 lines · App part 2 of 24 in the load order.</p>
+<p class="muted">App: foundation · 236 lines · App part 2 of 24 in the load order.</p>
 <h2>What it does</h2>
 <p>Details: new, open, save.<br>
 Creating, caching, saving and opening a detail, its JSON parallel, and the live JSON file on disk.</p>
 <h2>Sections</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Section</th></tr>
 <tr><td class="n">7</td><td>Details: open, save, new</td></tr>
+<tr><td class="n">59</td><td>Read-only records (owner decision Q14, ticket DEC-004)</td></tr>
 </table></div>
 <h2>Functions</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>
@@ -47,16 +48,32 @@ Creating, caching, saving and opening a detail, its JSON parallel, and the live 
 <tr><td class="n">23</td><td class="name"><code>uncache(id)</code></td><td>Drops a detail from the cache.</td><td><a href="app-bin.html">bin</a></td></tr>
 <tr><td class="n">29</td><td class="name"><code>newDetail(name)</code></td><td>A new, unsaved detail. With no name it is Untitled 000N and tagged TEMP.</td><td><a href="app-panels.html">panels</a>, <a href="app-branches.html">branches</a>, <a href="app-library-info.html">library-info</a>, <a href="app-start.html">start</a></td></tr>
 <tr><td class="n">38</td><td class="name"><code>parallelOf(d, list, live)</code></td><td>The JSON parallel of a detail: its line work as a spec, its items, and every take with its commands. A take still recording is included too, as it is at this moment.</td><td><a href="app-cloud-ui.html">cloud-ui</a></td></tr>
-<tr><td class="n">48</td><td class="name"><code>saveDetail(d, list, live)</code></td><td>Saves a detail and its JSON parallel to IndexedDB.</td><td><a href="app-panels.html">panels</a>, <a href="app-branches.html">branches</a>, <a href="app-library.html">library</a>, <a href="app-library-info.html">library-info</a>, <a href="app-cloud-ui.html">cloud-ui</a></td></tr>
-<tr><td class="n">56</td><td class="name"><code>saveSoon()</code></td><td>Saves the open detail 400 ms after the last change.</td><td><a href="app-changes.html">changes</a>, <a href="app-recording.html">recording</a>, <a href="app-panels.html">panels</a></td></tr>
-<tr><td class="n">62</td><td class="name"><code>saveNow()</code></td><td>Saves the open detail now.</td><td><a href="app-panels.html">panels</a>, <a href="app-export.html">export</a>, <a href="app-library.html">library</a>, <a href="app-library-info.html">library-info</a>, <a href="app-tags.html">tags</a>, <a href="app-rail.html">rail</a></td></tr>
-<tr><td class="n">70</td><td class="name"><code>scheduleLive()</code></td><td>Rewrites the live JSON file within 250 ms, when one is linked.</td><td><a href="app-changes.html">changes</a>, <a href="app-recording.html">recording</a>, <a href="app-tools.html">tools</a></td></tr>
-<tr><td class="n">76</td><td class="name"><code>writeLive(id)</code></td><td>Writes the open detail's parallel to its live JSON file.</td><td><a href="app-panels.html">panels</a></td></tr>
-<tr><td class="n">84</td><td class="name"><code>homeView(d)</code></td><td>A new view starts at a typical detail: 6 in. square, across the shorter side of the screen, centred on the content.</td><td><a href="app-input.html">input</a></td></tr>
-<tr><td class="n">92</td><td class="name"><code>openDetail(d, from)</code></td><td>from: the detail whose block was used to open this one (see openSource), or nothing.</td><td><a href="app-panels.html">panels</a>, <a href="app-branches.html">branches</a>, <a href="app-log.html">log</a>, <a href="app-library-info.html">library-info</a>, <a href="app-cloud-ui.html">cloud-ui</a>, <a href="app-start.html">start</a></td></tr>
+<tr><td class="n">52</td><td class="name"><code>showSaveMark(text)</code></td><td><span class="muted">—</span></td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">58</td><td class="name"><code>unsavedNow()</code></td><td><span class="muted">—</span></td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">67</td><td class="name"><code>isReadOnly(id)</code></td><td><span class="muted">—</span></td><td><a href="app-editor.html">editor</a>, <a href="app-log.html">log</a>, <a href="app-tags.html">tags</a></td></tr>
+<tr><td class="n">69</td><td class="name"><code>refuseReadOnly(id)</code></td><td>Shows the refusal and returns true when the detail is read-only. Callers return at once when it is true.</td><td><a href="app-changes.html">changes</a>, <a href="app-editor.html">editor</a>, <a href="app-panels.html">panels</a>, <a href="app-branches.html">branches</a>, <a href="app-log.html">log</a>, <a href="app-library.html">library</a>, <a href="app-library-info.html">library-info</a>, <a href="app-bin.html">bin</a>, <a href="app-tags.html">tags</a>, <a href="app-rail.html">rail</a></td></tr>
+<tr><td class="n">77</td><td class="name"><code>saveDetail(d, list, live)</code></td><td>Saves a detail and its JSON parallel to IndexedDB. Both records go in one transaction, so a failed save leaves the last saved pair as it was, never a mix.</td><td><a href="app-panels.html">panels</a>, <a href="app-branches.html">branches</a>, <a href="app-library.html">library</a>, <a href="app-library-info.html">library-info</a>, <a href="app-cloud-ui.html">cloud-ui</a></td></tr>
+<tr><td class="n">93</td><td class="name"><code>saveSoon()</code></td><td>Saves the open detail 400 ms after the last change.</td><td><a href="app-changes.html">changes</a>, <a href="app-recording.html">recording</a>, <a href="app-panels.html">panels</a></td></tr>
+<tr><td class="n">102</td><td class="name"><code>saveNow()</code></td><td>Saves the open detail now.</td><td><a href="app-panels.html">panels</a>, <a href="app-export.html">export</a>, <a href="app-library.html">library</a>, <a href="app-library-info.html">library-info</a>, <a href="app-tags.html">tags</a>, <a href="app-rail.html">rail</a>, <a href="app-start.html">start</a></td></tr>
+<tr><td class="n">113</td><td class="name"><code>flushUnsaved()</code></td><td><span class="muted">—</span></td><td><a href="app-rail.html">rail</a></td></tr>
+<tr><td class="n">118</td><td class="name"><code>clearPendingCopy()</code></td><td><span class="muted">—</span></td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">120</td><td class="name"><code>takePendingCopy()</code></td><td>Takes the copy kept by flushUnsaved, once. Returns the detail, or null when there is none or it is not readable.</td><td><a href="app-start.html">start</a></td></tr>
+<tr><td class="n">129</td><td class="name"><code>scheduleLive()</code></td><td>Rewrites the live JSON file within 250 ms, when one is linked.</td><td><a href="app-changes.html">changes</a>, <a href="app-recording.html">recording</a>, <a href="app-tools.html">tools</a></td></tr>
+<tr><td class="n">135</td><td class="name"><code>writeLive(id)</code></td><td>Writes the open detail's parallel to its live JSON file.</td><td><a href="app-panels.html">panels</a></td></tr>
+<tr><td class="n">143</td><td class="name"><code>homeView(d)</code></td><td>A new view starts at a typical detail: 6 in. square, across the shorter side of the screen, centred on the content.</td><td><a href="app-input.html">input</a></td></tr>
+<tr><td class="n">159</td><td class="name"><code>saveUnlessDefaults()</code></td><td>Saves the open detail, except an untouched copy filled in from defaults or given new item ids on open (see openDetail).</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">160</td><td class="name"><code>withDefaults(raw)</code></td><td><span class="muted">—</span></td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">182</td><td class="name"><code>uniqueItemIds(raw)</code></td><td>Item ids must be unique within a detail (docs/format/detail-format.md, section 5). Each item after the first with an id already used in the detail gets a new id (uid, prefix i, as copy-in does). Returns { d, changed }: d is the same object when every id is unique, otherwise a copy with the new ids. Nothing is saved here: the stored record changes only at the next save of the open copy, which is when the person edits it (see openDetail).</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">199</td><td class="name"><code>openDetail(raw, from)</code></td><td>from: the detail whose block was used to open this one (see openSource), or nothing.</td><td><a href="app-panels.html">panels</a>, <a href="app-branches.html">branches</a>, <a href="app-log.html">log</a>, <a href="app-library-info.html">library-info</a>, <a href="app-cloud-ui.html">cloud-ui</a>, <a href="app-start.html">start</a></td></tr>
+</table></div>
+<h2>Values</h2>
+<div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>
+<tr><td class="n">51</td><td class="name"><code>saveMark</code><span class="tag">state</span></td><td>made on first use, in the title block (sketch/css/sheet.css: .tb-unsaved)</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">66</td><td class="name"><code>READ_ONLY_MESSAGE</code></td><td>A detail record stored with no schema field (saved before the format marker existed) opens READ-ONLY. The sheet shows it, and you can look and zoom, but a change is refused and nothing is written to its stored record. readOnlyIds (base.js) is set from the stored list on every load, so it says what is on this device. Records the app writes carry the schema, because SK.DB.put stamps it, so a record the app saved is never read-only. Every change checks refuseReadOnly(id) before it changes anything in memory. saveDetail writes nothing for a read-only record, so no save (implicit or explicit) can stamp the schema onto it.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">112</td><td class="name"><code>PENDING_KEY</code></td><td>Saves a change that has not been saved yet, at once (owner decision Q7: when the page is hidden or closed). Nothing happens when every change is already saved. An IndexedDB write started as the page closes may never finish (a reload happens straight after an edit in the browser test), so first a copy of the open detail goes to localStorage, which is written at once. The next start takes that copy and saves it (sketch/app/start.js). The copy is removed again when a save lands with nothing left unsaved.</td><td><span class="muted">this file only</span></td></tr>
 </table></div>
 
-<p class="muted small">Generated by <code>node tools/codemap.js</code> from the code on 2026-12-10. Line numbers are current as of that run. Do not edit this page by hand: change the code's comments and run the script again.</p>
+<p class="muted small">Generated by <code>node tools/codemap.js</code> from the code on 2026-12-18. Line numbers are current as of that run. Do not edit this page by hand: change the code's comments and run the script again.</p>
 </main>
 </body>
 </html>

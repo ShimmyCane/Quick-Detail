@@ -31,7 +31,10 @@ function check(name, ok, info) {
   await page.mouse.move(400, 300);
   await page.mouse.down();
   for (var i = 1; i <= 10; i++) await page.mouse.move(400 + i * 12, 300 + i * 24);
-  await page.waitForTimeout(30);
+  // Wait until the readout is shown with its lines (checked every 50 ms, up to 2 seconds). On timeout the checks below still run and report the result.
+  try {
+    await page.waitForFunction(function () { var r = document.getElementById('lineReadout'); return !r.hidden && /Length/.test(r.textContent); }, null, { polling: 50, timeout: 2000 });
+  } catch (e) { if (e.name !== 'TimeoutError') throw e; }
   var shown = await page.evaluate(function () {
     var r = document.getElementById('lineReadout');
     return { hidden: r.hidden, text: r.textContent, left: parseFloat(r.style.left), titleRight: document.getElementById('title').getBoundingClientRect().right };
@@ -40,7 +43,9 @@ function check(name, ok, info) {
   check('the readout lists X, Y and Length', /X/.test(shown.text) && /Y/.test(shown.text) && /Length/.test(shown.text), shown.text);
   check('the readout sits just right of the title block', Math.abs(shown.left - (shown.titleRight + 12)) < 2, shown.left + ' vs ' + (shown.titleRight + 12));
   await page.mouse.up();
-  await page.waitForTimeout(30);
+  try {
+    await page.waitForFunction(function () { return document.getElementById('lineReadout').hidden === true; }, null, { polling: 50, timeout: 2000 });
+  } catch (e) { if (e.name !== 'TimeoutError') throw e; }
   var after = await page.evaluate(function () { return document.getElementById('lineReadout').hidden; });
   check('the readout hides when the line is let go', after === true);
 

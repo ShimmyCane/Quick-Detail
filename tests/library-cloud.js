@@ -19,6 +19,12 @@ function check(name, ok, info) {
   if (!ok) failures++;
 }
 
+// Waits until a condition in the page holds, checking every 50 ms for up to 2 s. It never throws:
+// the check after it still decides ok or FAIL, so a condition that never holds still fails that check.
+async function until(page, fn, arg) {
+  await page.waitForFunction(fn, arg === undefined ? null : arg, { timeout: 2000, polling: 50 }).catch(function () {});
+}
+
 (async function () {
   var browser = await playwright.chromium.launch();
   var page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
@@ -44,55 +50,76 @@ function check(name, ok, info) {
     SK.Cloud.init = function () { return {}; };
   });
   await page.evaluate(function () { checkCloudLink(); });
-  await page.waitForTimeout(150);
+  await until(page, function () { var d = document.querySelector('#libViews .cloud-dot'); return !!d && d.className.indexOf('ok') >= 0; });
   check('signed in: the Cloud dot is green', (await page.$eval('#libViews .cloud-dot', function (d) { return d.className; })).indexOf('ok') >= 0);
 
-  async function pressCard(name, ms) {
-    if (!(await page.isVisible('#libPage'))) { await page.click('#rail [data-act="library"]'); await page.waitForTimeout(150); }
+  function cardShown(name) {
+    return [].some.call(document.querySelectorAll('#libBody .lib-card b'), function (b) { return b.textContent.indexOf(name) >= 0; });
+  }
+  // mode 'slow': release once the card has started to flip (past the flip threshold, before a frame change).
+  // mode 'hold': release once the flip has moved on to a second frame (the label changes).
+  async function pressCard(name, mode) {
+    if (!(await page.isVisible('#libPage'))) {
+      await page.click('#rail [data-act="library"]');
+      await until(page, function () { return !document.getElementById('libPage').hidden; });
+    }
     await page.click('#libPage [data-view="cloud"]');
-    await page.waitForTimeout(250);
+    await until(page, cardShown, name);
     var card = await page.$('#libBody .lib-card:has(b:has-text("' + name + '"))');
     var bb = await card.boundingBox();
     await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
+    await page.evaluate(function () { window.__firstFlipLabel = undefined; });
     await page.mouse.down();
-    await page.waitForTimeout(ms);
+    if (mode === 'hold') {
+      await until(page, function () {
+        var l = document.querySelector('.lib-card.flipping .flip-label');
+        if (!l) return false;
+        if (window.__firstFlipLabel === undefined) window.__firstFlipLabel = l.textContent;
+        return l.textContent !== window.__firstFlipLabel;
+      });
+    } else {
+      await until(page, function () { return !!document.querySelector('.lib-card.flipping'); });
+    }
     await page.mouse.up();
-    await page.waitForTimeout(80);
+    await until(page, function () { return !document.querySelector('.lib-card.flipping'); });   // the release has ended any flip
     return page.$('.info-title');
   }
 
   // A plain, slower press (300 ms, past the flip threshold) still opens the card.
-  var popupSlow = await pressCard('Cloud wall', 300);
+  var popupSlow = await pressCard('Cloud wall', 'slow');
   check('a slow press on a card opens it', !!popupSlow);
   await page.evaluate(function () { document.querySelectorAll('.pop-back').forEach(function (e) { e.remove(); }); });
-  await page.waitForTimeout(100);
+  await until(page, function () { return !document.querySelector('.pop-back'); });
 
   // A long hold does flip the card, and the release does not open it.
-  var popupHold = await pressCard('Cloud wall', 700);
+  var popupHold = await pressCard('Cloud wall', 'hold');
   check('a long hold flips the card and does not open it', !popupHold);
   await page.evaluate(function () { document.querySelectorAll('.pop-back').forEach(function (e) { e.remove(); }); });
-  await page.waitForTimeout(100);
+  await until(page, function () { return !document.querySelector('.pop-back'); });
 
   // Signed out: grey. Library unavailable: orange.
   await page.evaluate(function () { SK.Cloud.session = function () { return Promise.resolve(null); }; checkCloudLink(); });
-  await page.waitForTimeout(150);
+  await until(page, function () { var d = document.querySelector('#libViews .cloud-dot'); return !!d && d.className.indexOf('off') >= 0; });
   check('signed out: the Cloud dot is grey', (await page.$eval('#libViews .cloud-dot', function (d) { return d.className; })).indexOf('off') >= 0);
   await page.evaluate(function () { SK.Cloud.ready = function () { return false; }; checkCloudLink(); });
-  await page.waitForTimeout(100);
+  await until(page, function () { var d = document.querySelector('#libViews .cloud-dot'); return !!d && d.className.indexOf('warn') >= 0; });
   check('library unavailable: the Cloud dot is orange', (await page.$eval('#libViews .cloud-dot', function (d) { return d.className; })).indexOf('warn') >= 0);
 
   // Upload marks on the local card: green once uploaded, orange once changed since.
   await page.evaluate(function () { SK.Cloud.ready = function () { return true; }; SK.Cloud.session = function () { return Promise.resolve({ user: { email: 'stub' } }); }; });
   await page.evaluate(function () { markUploaded(detail); });
-  if (!(await page.isVisible('#libPage'))) { await page.click('#rail [data-act="library"]'); await page.waitForTimeout(150); }
+  if (!(await page.isVisible('#libPage'))) {
+    await page.click('#rail [data-act="library"]');
+    await until(page, function () { return !document.getElementById('libPage').hidden; });
+  }
   await page.click('#libPage [data-view="local"]');
-  await page.waitForTimeout(250);
+  await until(page, function () { return !!document.querySelector('#libBody .lib-card .up-dot'); });
   var greenMark = await page.evaluate(function () { var d = document.querySelector('#libBody .lib-card .up-dot'); return d ? d.className : ''; });
   check('an uploaded local card shows a green mark', greenMark.indexOf('ok') >= 0, greenMark);
   await page.evaluate(function () { return SK.DB.put('details', Object.assign({}, detail, { modified: Date.now() + 5000 })); });
   await page.click('#libPage [data-view="cloud"]');
   await page.click('#libPage [data-view="local"]');
-  await page.waitForTimeout(250);
+  await until(page, function () { var d = document.querySelector('#libBody .lib-card .up-dot'); return !!d && d.className.indexOf('changed') >= 0; });
   var orangeMark = await page.evaluate(function () { var d = document.querySelector('#libBody .lib-card .up-dot'); return d ? d.className : ''; });
   check('a card changed since upload shows an orange mark', orangeMark.indexOf('changed') >= 0, orangeMark);
 

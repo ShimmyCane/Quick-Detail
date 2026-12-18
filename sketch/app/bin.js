@@ -41,6 +41,7 @@ function confirmBin(where, body, d, go) {
 
 // Marks a detail deleted (deletedAt), so it shows in the recycle bin only.
 function moveToBin(d) {
+  if (refuseReadOnly(d.id)) return;
   d.deletedAt = Date.now();
   SK.DB.put('details', d).then(function () {
     cacheDetail(d);
@@ -51,6 +52,7 @@ function moveToBin(d) {
 
 // Takes a detail out of the recycle bin.
 function restoreDetail(d) {
+  if (refuseReadOnly(d.id)) return;
   d.deletedAt = null;
   SK.DB.put('details', d).then(function () {
     cacheDetail(d);
@@ -61,6 +63,7 @@ function restoreDetail(d) {
 
 // Deletes a detail and its recordings for good. Used by the recycle bin only.
 function purgeDetail(d) {
+  if (refuseReadOnly(d.id)) return Promise.resolve();
   return SK.DB.sessionsOf(d.id)
     .then(function (list) { return Promise.all(list.map(function (s) { return SK.DB.del('sessions', s.id); })); })
     .then(function () { return SK.DB.del('details', d.id); })

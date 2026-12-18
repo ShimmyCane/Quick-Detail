@@ -411,6 +411,11 @@ function finishMarquee(a, b) {
     if (SK.isUnderlay(it) && !settings.underlay) return;
     var q = boundsOf(it);
     if (!q) return;
+    // A stroke is picked by its drawn outline, so its thickness counts: half its width on each side of its centre line.
+    if (it.kind === 'stroke') {
+      var half = (it.w || 0) / 2;
+      q = { minx: q.minx - half, miny: q.miny - half, maxx: q.maxx + half, maxy: q.maxy + half };
+    }
     var hit = touching
       ? q.maxx >= x0 && q.minx <= x1 && q.maxy >= y0 && q.miny <= y1
       : q.minx >= x0 && q.maxx <= x1 && q.miny >= y0 && q.maxy <= y1;

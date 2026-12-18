@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Quick Detail: questions for the owner</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 24px auto; max-width: 860px; color: #1f1f1f; padding: 0 16px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  .intro { color: #444; margin-bottom: 16px; }
+  .card { border: 1px solid #ddd; border-radius: 8px; padding: 12px 16px; margin: 12px 0; }
+  .card h3 { font-size: 16px; margin: 0 0 6px; }
+  .q { margin: 4px 0 8px; }
+  .opt { display: block; margin: 3px 0; }
+  .default { color: #666; font-size: 13px; margin: 6px 0 4px; }
+  textarea, input.other { font: inherit; width: 100%; box-sizing: border-box; }
+  input.other { width: 60%; }
+  textarea { margin-top: 4px; }
+  .bar { position: sticky; top: 0; background: #fff; padding: 10px 0; border-bottom: 1px solid #ddd; display: flex; gap: 10px; align-items: center; }
+  button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 1px solid #999; background: #f4f4f4; cursor: pointer; }
+  #out { width: 100%; height: 260px; font: 13px/1.4 ui-monospace, monospace; margin-top: 12px; display: none; }
+</style></head>
+<body>
+<h1>Quick Detail: questions for the owner</h1>
+<p class="intro">Tick an answer for each question (or write your own), add notes if you want, then press <b>Copy answers</b> and paste the result back into the chat. Anything you leave blank uses the default shown.</p>
+<div class="bar">
+  <button id="copy" type="button">Copy answers</button>
+  <button id="reset" type="button">Clear</button>
+  <span id="status"></span>
+</div>
+
+  <section class="card" data-id="Q1">
+    <h3>Q1. Note and dimension size in the saved drawing file.</h3>
+    <p class="q">A note or dimension you resize comes back at normal size after saving to the drawing file, because the size is not saved. Fixing it changes the file format (old files still open).</p>
+    <label class="opt"><input type="radio" name="Q1" value="A"> <b>A.</b> Save the size (recommended)</label>
+    <label class="opt"><input type="radio" name="Q1" value="B"> <b>B.</b> Leave it as it is</label>
+    <label class="opt"><input type="radio" name="Q1" value="other"> <b>Other:</b> <input type="text" class="other" data-for="Q1" placeholder="write it"></label>
+    <p class="default">Default if unanswered: B</p>
+    <textarea class="note" data-for="Q1" rows="2" placeholder="Notes (optional)"></textarea>
+  </section>
+
+  <section class="card" data-id="Q2">
+    <h3>Q2. A note with no width.</h3>
+    <p class="q">The app has no automatic width. A note made from a drawing file with no width has nothing to size it by.</p>
+    <label class="opt"><input type="radio" name="Q2" value="A"> <b>A.</b> Use the same width a single tap gives (2 inches on paper)</label>
+    <label class="opt"><input type="radio" name="Q2" value="B"> <b>B.</b> Fit the longest word</label>
+    <label class="opt"><input type="radio" name="Q2" value="C"> <b>C.</b> Something else (write it)</label>
+    <label class="opt"><input type="radio" name="Q2" value="other"> <b>Other:</b> <input type="text" class="other" data-for="Q2" placeholder="write it"></label>
+    <p class="default">Default if unanswered: A</p>
+    <textarea class="note" data-for="Q2" rows="2" placeholder="Notes (optional)"></textarea>
+  </section>
+
+  <section class="card" data-id="Q3">
+    <h3>Q3. Long words in a note.</h3>
+    <p class="q">A single word wider than its box runs past the edge.</p>
+    <label class="opt"><input type="radio" name="Q3" value="A"> <b>A.</b> Wrap it onto the next line</label>
+    <label class="opt"><input type="radio" name="Q3" value="B"> <b>B.</b> Cut it</label>
+    <label class="opt"><input type="radio" name="Q3" value="C"> <b>C.</b> Let it run past the edge (current)</label>
+    <label class="opt"><input type="radio" name="Q3" value="other"> <b>Other:</b> <input type="text" class="other" data-for="Q3" placeholder="write it"></label>
+    <p class="default">Default if unanswered: C</p>
+    <textarea class="note" data-for="Q3" rows="2" placeholder="Notes (optional)"></textarea>
+  </section>
+
+  <section class="card" data-id="Q4">
+    <h3>Q4. Thick strokes and box-select.</h3>
+    <p class="q">A thick stroke's edge is not counted when you box-select it, so a box can miss the part that sticks out.</p>
+    <label class="opt"><input type="radio" name="Q4" value="A"> <b>A.</b> Count the stroke's thickness</label>
+    <label class="opt"><input type="radio" name="Q4" value="B"> <b>B.</b> Leave it</label>
+    <label class="opt"><input type="radio" name="Q4" value="other"> <b>Other:</b> <input type="text" class="other" data-for="Q4" placeholder="write it"></label>
+    <p class="default">Default if unanswered: B</p>
+    <textarea class="note" data-for="Q4" rows="2" placeholder="Notes (optional)"></textarea>
+  </section>
+
+  <section class="card" data-id="Q5">
+    <h3>Q5. Undo for drawing has no step limit.</h3>
+    <p class="q">Undo for lanes stops at 100 steps; undo for drawing does not stop.  ---  ## Saving, devices and the cloud</p>
+    <label class="opt"><input type="radio" name="Q5" value="A"> <b>A.</b> Add a limit of 100</label>
+    <label class="opt"><input type="radio" name="Q5" value="B"> <b>B.</b> Leave it</label>
+    <label class="opt"><input type="radio" name="Q5" value="other"> <b>Other:</b> <input type="text" class="other" data-for="Q5" placeholder="write it"></label>
+    <p class="default">Default if unanswered: B</p>
+    <textarea class="note" data-for="Q5" rows="2" placeholder="Notes (optional)"></textarea>
+  </section>
+
+  <section class="card" data-id="Q6">
+    <h3>Q6. Two devices change the same detail.</h3>
+    <p class="q">Today the last save wins, and the whole drawing is replaced.</p>
+    <label class="opt"><input type="radio" name="Q6" value="A"> <b>A.</b> Keep both copies</label>
+    <label class="opt"><input type="radio" name="Q6" value="B"> <b>B.</b> Ask the person which to keep</label>
+    <label class="opt"><input type="radio" name="Q6" value="C"> <b>C.</b> The newer copy wins</label>
+    <label class="opt"><input type="radio" name="Q6" value="D"> <b>D.</b> Leave it as it is</label>
+    <label class="opt"><input type="radio" name="Q6" value="other"> <b>Other:</b> <input type="text" class="other" data-for="Q6" placeholder="write it"></label>
+    <p class="default">Default if unanswered: D</p>
+    <textarea class="note" data-for="Q6" rows="2" placeholder="Notes (optional)"></textarea>
+  </section>
+
+  <section class="card" data-id="Q7">
+    <h3>Q7. A refresh straight after an edit.</h3>
+    <p class="q">Saves wait about 0.4 seconds after each change. A refresh inside that time can lose the last change. (This may be updated by the refresh test.)</p>
+    <label class="opt"><input type="radio" name="Q7" value="A"> <b>A.</b> Save as soon as the page is hidden (small change, recommended)</label>
+    <label class="opt"><input type="radio" name="Q7" value="B"> <b>B.</b> Leave it</label>
+    <label class="opt"><input type="radio" name="Q7" value="other"> <b>Other:</b> <input type="text" class="other" data-for="Q7" placeholder="write it"></label>
+    <p class="default">Default if unanswered: B</p>
+    <textarea class="note" data-for="Q7" rows="2" placeholder="Notes (optional)"></textarea>
+  </section>
+
+  <section class="card" data-id="Q8">
+    <h3>Q8. A refresh delay (timing result).</h3>
+    <p class="q">Leave blank until the refresh test reports, or answer now if you already know.</p>
+    
+    <label class="opt"><input type="radio" name="Q8" value="other"> <b>Other:</b> <input type="text" class="other" data-for="Q8" placeholder="write it"></label>
+    <p class="default">Default if unanswered: write your own</p>
+    <textarea class="note" data-for="Q8" rows="2" placeholder="Notes (optional)"></textarea>
+  </section>
+
+  <section class="card" data-id="Q9">
+    <h3>Q9. An unsaved change after a failed save.</h3>
+    <p class="q">The sheet still shows the change until a save succeeds. There is no warning.</p>
+    <label class="opt"><input type="radio" name="Q9" value="A"> <b>A.</b> Open a ticket to show &quot;not saved yet&quot;</label>
+    <label class="opt"><input type="radio" name="Q9" value="B"> <b>B.</b> Leave it</label>
+    <label class="opt"><input type="radio" name="Q9" value="other"> <b>Other:</b> <input type="text" class="other" data-for="Q9" placeholder="write it"></label>
+    <p class="default">Default if unanswered: B</p>
+    <textarea class="note" data-for="Q9" rows="2" placeholder="Notes (optional)"></textarea>
+  </section>
+
+  <section class="card" data-id="Q10">
+    <h3>Q10. Upgrading old cloud files.</h3>
+    <p class="q">Old files are upgraded later by an LLM on the backend (your decision). When?</p>
+    <label class="opt"><input type="radio" name="Q10" value="A"> <b>A.</b> After the cloud sync is tested by hand</label>
+    <label class="opt"><input type="radio" name="Q10" value="B"> <b>B.</b> Not yet: leave old files as they are</label>
+    <label class="opt"><input type="radio" name="Q10" value="C"> <b>C.</b> Other (write it)</label>
+    <label class="opt"><input type="radio" name="Q10" value="other"> <b>Other:</b> <input type="text" class="other" data-for="Q10" placeholder="write it"></label>
+    <p class="default">Default if unanswered: B</p>
+    <textarea class="note" data-for="Q10" rows="2" placeholder="Notes (optional)"></textarea>
+  </section>
+
+  <section class="card" data-id="Q11">
+    <h3>Q11. Cloud sync checklist.</h3>
+    <p class="q">How often do you run the cloud checklist by hand?</p>
+    <label class="opt"><input type="radio" name="Q11" value="A"> <b>A.</b> Before each merge</label>
+    <label class="opt"><input type="radio" name="Q11" value="B"> <b>B.</b> Monthly</label>
+    <label class="opt"><input type="radio" name="Q11" value="C"> <b>C.</b> Other (write it)</label>
+    <label class="opt"><input type="radio" name="Q11" value="other"> <b>Other:</b> <input type="text" class="other" data-for="Q11" placeholder="write it"></label>
+    <p class="default">Default if unanswered: A</p>
+    <textarea class="note" data-for="Q11" rows="2" placeholder="Notes (optional)"></textarea>
+  </section>
+
+  <section class="card" data-id="Q12">
+    <h3>Q12. Conflict rule</h3>
+    <p class="q">(same as Q6 for the record). Leave blank if Q6 is answered.  ---  ## Old formats and old files</p>
+    
+    <label class="opt"><input type="radio" name="Q12" value="other"> <b>Other:</b> <input type="text" class="other" data-for="Q12" placeholder="write it"></label>
+    <p class="default">Default if unanswered: write your own</p>
+    <textarea class="note" data-for="Q12" rows="2" placeholder="Notes (optional)"></textarea>
+  </section>
+
+  <section class="card" data-id="Q13">
+    <h3>Q13. Version files with no pictures.</h3>
+    <p class="q">A saved version in an old format with no pictures shows &quot;No pictures were kept for this version.&quot;</p>
+    <label class="opt"><input type="radio" name="Q13" value="A"> <b>A.</b> Keep that message</label>
+    <label class="opt"><input type="radio" name="Q13" value="B"> <b>B.</b> Refuse it instead</label>
+    <label class="opt"><input type="radio" name="Q13" value="other"> <b>Other:</b> <input type="text" class="other" data-for="Q13" placeholder="write it"></label>
+    <p class="default">Default if unanswered: A</p>
+    <textarea class="note" data-for="Q13" rows="2" placeholder="Notes (optional)"></textarea>
+  </section>
+
+  <section class="card" data-id="Q14">
+    <h3>Q14. Old detail records.</h3>
+    <p class="q">A detail with no format marker is still open for editing.  ---  ## Data details</p>
+    <label class="opt"><input type="radio" name="Q14" value="A"> <b>A.</b> Keep it editable (current)</label>
+    <label class="opt"><input type="radio" name="Q14" value="B"> <b>B.</b> Make it read-only until it is migrated</label>
+    <label class="opt"><input type="radio" name="Q14" value="other"> <b>Other:</b> <input type="text" class="other" data-for="Q14" placeholder="write it"></label>
+    <p class="default">Default if unanswered: A</p>
+    <textarea class="note" data-for="Q14" rows="2" placeholder="Notes (optional)"></textarea>
+  </section>
+
+  <section class="card" data-id="Q15">
+    <h3>Q15. Rating with no value.</h3>
+    <p class="q">A detail with no rating: does it mean &quot;not rated&quot; (the library shows 1), or should it always store a number?</p>
+    <label class="opt"><input type="radio" name="Q15" value="A"> <b>A.</b> &quot;Not rated&quot; (keep)</label>
+    <label class="opt"><input type="radio" name="Q15" value="B"> <b>B.</b> Always store a number</label>
+    <label class="opt"><input type="radio" name="Q15" value="other"> <b>Other:</b> <input type="text" class="other" data-for="Q15" placeholder="write it"></label>
+    <p class="default">Default if unanswered: A</p>
+    <textarea class="note" data-for="Q15" rows="2" placeholder="Notes (optional)"></textarea>
+  </section>
+
+  <section class="card" data-id="Q16">
+    <h3>Q16. JSON copy of a drawing.</h3>
+    <p class="q">The JSON copy holds the drawing but not the created date, last-change date or rating.</p>
+    <label class="opt"><input type="radio" name="Q16" value="A"> <b>A.</b> Add them, so the JSON is a full copy</label>
+    <label class="opt"><input type="radio" name="Q16" value="B"> <b>B.</b> Leave it</label>
+    <label class="opt"><input type="radio" name="Q16" value="other"> <b>Other:</b> <input type="text" class="other" data-for="Q16" placeholder="write it"></label>
+    <p class="default">Default if unanswered: B</p>
+    <textarea class="note" data-for="Q16" rows="2" placeholder="Notes (optional)"></textarea>
+  </section>
+
+  <section class="card" data-id="Q17">
+    <h3>Q17. Item IDs.</h3>
+    <p class="q">Should the app check that every item ID is unique when a drawing opens?</p>
+    <label class="opt"><input type="radio" name="Q17" value="A"> <b>A.</b> Yes</label>
+    <label class="opt"><input type="radio" name="Q17" value="B"> <b>B.</b> No, trust the ID maker</label>
+    <label class="opt"><input type="radio" name="Q17" value="other"> <b>Other:</b> <input type="text" class="other" data-for="Q17" placeholder="write it"></label>
+    <p class="default">Default if unanswered: B</p>
+    <textarea class="note" data-for="Q17" rows="2" placeholder="Notes (optional)"></textarea>
+  </section>
+
+  <section class="card" data-id="Q18">
+    <h3>Q18. Scripts in tools/ (for example the drawing generators).</h3>
+    <p class="q">They now receive a list of skipped parts instead of an error. Should they stop when any part is skipped?  ---  ## Wording and layout</p>
+    <label class="opt"><input type="radio" name="Q18" value="A"> <b>A.</b> Yes, stop</label>
+    <label class="opt"><input type="radio" name="Q18" value="B"> <b>B.</b> No, report and carry on</label>
+    <label class="opt"><input type="radio" name="Q18" value="other"> <b>Other:</b> <input type="text" class="other" data-for="Q18" placeholder="write it"></label>
+    <p class="default">Default if unanswered: B</p>
+    <textarea class="note" data-for="Q18" rows="2" placeholder="Notes (optional)"></textarea>
+  </section>
+
+  <section class="card" data-id="Q19">
+    <h3>Q19. The Select button's words.</h3>
+    <p class="q">The tooltip and help say &quot;drag empty space to pan&quot;. With a mouse or pen, dragging draws a selection box instead.</p>
+    <label class="opt"><input type="radio" name="Q19" value="A"> <b>A.</b> Correct it to &quot;Space + drag to pan&quot; (changes the words in index.html)</label>
+    <label class="opt"><input type="radio" name="Q19" value="B"> <b>B.</b> Leave it</label>
+    <label class="opt"><input type="radio" name="Q19" value="other"> <b>Other:</b> <input type="text" class="other" data-for="Q19" placeholder="write it"></label>
+    <p class="default">Default if unanswered: B</p>
+    <textarea class="note" data-for="Q19" rows="2" placeholder="Notes (optional)"></textarea>
+  </section>
+
+  <section class="card" data-id="Q20">
+    <h3>Q20. Width detector.</h3>
+    <p class="q">The note-width counter runs for a month and is reviewed on **16 January 2027**.  ---  ## Phases 4 to 6</p>
+    <label class="opt"><input type="radio" name="Q20" value="A"> <b>A.</b> Keep that date</label>
+    <label class="opt"><input type="radio" name="Q20" value="B"> <b>B.</b> Other date (write it)</label>
+    <label class="opt"><input type="radio" name="Q20" value="other"> <b>Other:</b> <input type="text" class="other" data-for="Q20" placeholder="write it"></label>
+    <p class="default">Default if unanswered: A</p>
+    <textarea class="note" data-for="Q20" rows="2" placeholder="Notes (optional)"></textarea>
+  </section>
+
+  <section class="card" data-id="Q21">
+    <h3>Q21. Order for Phase 4 (portable).</h3>
+    
+    <label class="opt"><input type="radio" name="Q21" value="A"> <b>A.</b> JSON import, then SVG (vectors), then DXF (recommended)</label>
+    <label class="opt"><input type="radio" name="Q21" value="B"> <b>B.</b> Other order (write it)</label>
+    <label class="opt"><input type="radio" name="Q21" value="other"> <b>Other:</b> <input type="text" class="other" data-for="Q21" placeholder="write it"></label>
+    <p class="default">Default if unanswered: A</p>
+    <textarea class="note" data-for="Q21" rows="2" placeholder="Notes (optional)"></textarea>
+  </section>
+
+  <section class="card" data-id="Q22">
+    <h3>Q22. Import of a whole detail from a JSON file.</h3>
+    
+    <label class="opt"><input type="radio" name="Q22" value="A"> <b>A.</b> Build it in Phase 4</label>
+    <label class="opt"><input type="radio" name="Q22" value="B"> <b>B.</b> Leave it out</label>
+    <label class="opt"><input type="radio" name="Q22" value="other"> <b>Other:</b> <input type="text" class="other" data-for="Q22" placeholder="write it"></label>
+    <p class="default">Default if unanswered: A</p>
+    <textarea class="note" data-for="Q22" rows="2" placeholder="Notes (optional)"></textarea>
+  </section>
+
+  <section class="card" data-id="Q23">
+    <h3>Q23. Phase 5 (project context).</h3>
+    <p class="q">A feature build: an optional project for each detail.</p>
+    <label class="opt"><input type="radio" name="Q23" value="A"> <b>A.</b> Build it after Phase 4</label>
+    <label class="opt"><input type="radio" name="Q23" value="B"> <b>B.</b> Leave it out</label>
+    <label class="opt"><input type="radio" name="Q23" value="other"> <b>Other:</b> <input type="text" class="other" data-for="Q23" placeholder="write it"></label>
+    <p class="default">Default if unanswered: A</p>
+    <textarea class="note" data-for="Q23" rows="2" placeholder="Notes (optional)"></textarea>
+  </section>
+
+  <section class="card" data-id="Q24">
+    <h3>Q24. Phase 6 (AI preparation).</h3>
+    <p class="q">Design notes only, nothing built.  ---  ## Anything else  Write anything you want us to know, or any question you want added.</p>
+    <label class="opt"><input type="radio" name="Q24" value="A"> <b>A.</b> Agree</label>
+    <label class="opt"><input type="radio" name="Q24" value="B"> <b>B.</b> Other (write it)</label>
+    <label class="opt"><input type="radio" name="Q24" value="other"> <b>Other:</b> <input type="text" class="other" data-for="Q24" placeholder="write it"></label>
+    <p class="default">Default if unanswered: A</p>
+    <textarea class="note" data-for="Q24" rows="2" placeholder="Notes (optional)"></textarea>
+  </section>
+<section class="card"><h3>Anything else</h3><textarea id="free" rows="4" placeholder="Anything you want us to know, or a question to add"></textarea></section>
+<textarea id="out" readonly></textarea>
+<script>
+(function () {
+  var cards = Array.prototype.slice.call(document.querySelectorAll('section.card[data-id]'));
+  function answers() {
+    var lines = [];
+    cards.forEach(function (c) {
+      var id = c.getAttribute('data-id');
+      var pick = c.querySelector('input[type=radio]:checked');
+      var other = c.querySelector('input.other').value.trim();
+      var note = c.querySelector('textarea.note').value.trim();
+      var ans = !pick ? '(no answer, default)' : pick.value === 'other' ? 'Other: ' + (other || '(blank)') : pick.value;
+      lines.push(id + ': ' + ans + (note ? ' | note: ' + note : ''));
+    });
+    var free = document.getElementById('free').value.trim();
+    if (free) lines.push('Anything else: ' + free);
+    return 'Answers to docs/planning/owner-questions.md\n' + lines.join('\n');
+  }
+  document.getElementById('copy').addEventListener('click', function () {
+    var out = document.getElementById('out');
+    out.value = answers();
+    out.style.display = 'block';
+    out.select();
+    var done = function () { document.getElementById('status').textContent = 'Copied. Paste it back into the chat.'; };
+    if (navigator.clipboard) navigator.clipboard.writeText(out.value).then(done, function () { document.getElementById('status').textContent = 'Select the text below and copy it.'; });
+    else { document.execCommand('copy'); done(); }
+  });
+  document.getElementById('reset').addEventListener('click', function () {
+    document.querySelectorAll('input[type=radio]').forEach(function (r) { r.checked = false; });
+    document.querySelectorAll('input.other, textarea').forEach(function (t) { t.value = ''; });
+    document.getElementById('out').style.display = 'none';
+    document.getElementById('status').textContent = '';
+  });
+})();
+</script>
+</body></html>

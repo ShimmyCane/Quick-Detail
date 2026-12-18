@@ -33,7 +33,7 @@ input.find { width: 100%; max-width: 420px; padding: 8px 12px; font: inherit; bo
 <main>
 <nav class="crumbs"><a href="../index.html">← Code map</a><a href="../review.html">Review notes</a></nav>
 <h1><code>sketch/app/selection.js</code></h1>
-<p class="muted">App: the sheet · 551 lines · App part 9 of 24 in the load order.</p>
+<p class="muted">App: the sheet · 556 lines · App part 10 of 24 in the load order.</p>
 <h2>What it does</h2>
 <p>Selection and its chips.<br>
 select(), the chips bar for the selected item, duplicate, group and delete, the help eye, the collapse button and the microphone.</p>
@@ -42,8 +42,8 @@ select(), the chips bar for the selected item, duplicate, group and delete, the 
 <tr><td class="n">7</td><td>Selection and its chips</td></tr>
 <tr><td class="n">245</td><td>The help eye: one row of buttons, then an eye. Hover or tap the eye to read what each button does.</td></tr>
 <tr><td class="n">380</td><td>Box select and group move</td></tr>
-<tr><td class="n">461</td><td>Persistent groups. A group is items that share a group id (grp). Picking one picks them all (see select).</td></tr>
-<tr><td class="n">512</td><td>Calibrate: two points on a picture and their real length. The picture is scaled so the two points measure that</td></tr>
+<tr><td class="n">466</td><td>Persistent groups. A group is items that share a group id (grp). Picking one picks them all (see select).</td></tr>
+<tr><td class="n">517</td><td>Calibrate: two points on a picture and their real length. The picture is scaled so the two points measure that</td></tr>
 </table></div>
 <h2>Functions</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>
@@ -69,28 +69,28 @@ select(), the chips bar for the selected item, duplicate, group and delete, the 
 <tr><td class="n">386</td><td class="name"><code>boundsOf(it)</code></td><td>The bounds of one item in world units (a block through its source).</td><td><a href="viewer.html">viewer</a></td></tr>
 <tr><td class="n">391</td><td class="name"><code>groupBox()</code></td><td>The box round the whole group, or null.</td><td><a href="app-canvas.html">canvas</a>, <a href="app-tools.html">tools</a></td></tr>
 <tr><td class="n">406</td><td class="name"><code>finishMarquee(a, b)</code></td><td>Ends the box. Dragged left to right (the upper left corner first), only the items wholly inside are picked. Dragged right to left, as in CAD, every item the box touches is picked, even partly. One picks as a single item; two or more form a group.</td><td><a href="app-tools.html">tools</a></td></tr>
-<tr><td class="n">427</td><td class="name"><code>startGroupDrag(w)</code></td><td>Moves the group: a copy of every item is offset as the pointer moves; the undo step is written when the drag ends.</td><td><a href="app-tools.html">tools</a></td></tr>
-<tr><td class="n">430</td><td class="name"><code>moveGroupDrag(w)</code></td><td><span class="muted">—</span></td><td><a href="app-tools.html">tools</a></td></tr>
-<tr><td class="n">435</td><td class="name"><code>endGroupDrag(d)</code></td><td><span class="muted">—</span></td><td><a href="app-tools.html">tools</a></td></tr>
-<tr><td class="n">444</td><td class="name"><code>duplicateGroup()</code></td><td>Copies the group a little down and to the right, and selects the copies as the new group.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">463</td><td class="name"><code>groupIdsOf(gid)</code></td><td>The members of a group id, in drawing order.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">467</td><td class="name"><code>groupIdOf(ids)</code></td><td>The group id shared by the ids given, or null when they are not all in one group.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">478</td><td class="name"><code>groupSelected()</code></td><td>Ties the box-selected items into one group, as one undo step.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">490</td><td class="name"><code>ungroupSelected()</code></td><td>Takes the selected group apart, as one undo step. Its items stay selected for the next step.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">506</td><td class="name"><code>deleteGroup()</code></td><td>Deletes every item in the group, as one undo step.</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">516</td><td class="name"><code>startCalibrate(it)</code></td><td><span class="muted">—</span></td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">522</td><td class="name"><code>cancelCalibrate()</code></td><td><span class="muted">—</span></td><td><a href="app-rail.html">rail</a></td></tr>
-<tr><td class="n">528</td><td class="name"><code>calibratePick(w)</code></td><td><span class="muted">—</span></td><td><a href="app-input.html">input</a></td></tr>
+<tr><td class="n">432</td><td class="name"><code>startGroupDrag(w)</code></td><td>Moves the group: a copy of every item is offset as the pointer moves; the undo step is written when the drag ends.</td><td><a href="app-tools.html">tools</a></td></tr>
+<tr><td class="n">435</td><td class="name"><code>moveGroupDrag(w)</code></td><td><span class="muted">—</span></td><td><a href="app-tools.html">tools</a></td></tr>
+<tr><td class="n">440</td><td class="name"><code>endGroupDrag(d)</code></td><td><span class="muted">—</span></td><td><a href="app-tools.html">tools</a></td></tr>
+<tr><td class="n">449</td><td class="name"><code>duplicateGroup()</code></td><td>Copies the group a little down and to the right, and selects the copies as the new group.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">468</td><td class="name"><code>groupIdsOf(gid)</code></td><td>The members of a group id, in drawing order.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">472</td><td class="name"><code>groupIdOf(ids)</code></td><td>The group id shared by the ids given, or null when they are not all in one group.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">483</td><td class="name"><code>groupSelected()</code></td><td>Ties the box-selected items into one group, as one undo step.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">495</td><td class="name"><code>ungroupSelected()</code></td><td>Takes the selected group apart, as one undo step. Its items stay selected for the next step.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">511</td><td class="name"><code>deleteGroup()</code></td><td>Deletes every item in the group, as one undo step.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">521</td><td class="name"><code>startCalibrate(it)</code></td><td><span class="muted">—</span></td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">527</td><td class="name"><code>cancelCalibrate()</code></td><td><span class="muted">—</span></td><td><a href="app-rail.html">rail</a></td></tr>
+<tr><td class="n">533</td><td class="name"><code>calibratePick(w)</code></td><td><span class="muted">—</span></td><td><a href="app-input.html">input</a></td></tr>
 </table></div>
 <h2>Values</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>
 <tr><td class="n">42</td><td class="name"><code>MIC_ICON</code></td><td>The microphone starts muted. Unmuting asks for it (once the browser allows it, it is not asked again). The icon: a microphone with a green dot when it is on, and with a red slash when it is muted.</td><td><span class="muted">this file only</span></td></tr>
 <tr><td class="n">246</td><td class="name"><code>HELP</code></td><td><span class="muted">—</span></td><td><span class="muted">this file only</span></td></tr>
 <tr><td class="n">318</td><td class="name"><code>helpPinned</code><span class="tag">state</span></td><td>the eye was tapped: the descriptions stay open until it is tapped again</td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">514</td><td class="name"><code>calib</code><span class="tag">state</span></td><td>{ id, pts } while the two points are being picked</td><td><a href="app-canvas.html">canvas</a>, <a href="app-input.html">input</a>, <a href="app-rail.html">rail</a></td></tr>
+<tr><td class="n">519</td><td class="name"><code>calib</code><span class="tag">state</span></td><td>{ id, pts } while the two points are being picked</td><td><a href="app-canvas.html">canvas</a>, <a href="app-input.html">input</a>, <a href="app-rail.html">rail</a></td></tr>
 </table></div>
 
-<p class="muted small">Generated by <code>node tools/codemap.js</code> from the code on 2026-12-10. Line numbers are current as of that run. Do not edit this page by hand: change the code's comments and run the script again.</p>
+<p class="muted small">Generated by <code>node tools/codemap.js</code> from the code on 2026-12-18. Line numbers are current as of that run. Do not edit this page by hand: change the code's comments and run the script again.</p>
 </main>
 </body>
 </html>

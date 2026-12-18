@@ -212,6 +212,7 @@ function changeTags(label, transform) {
     });
   });
   if (!entries.length) { toast('Nothing to change.'); return; }
+  if (entries.some(function (e) { return e.store === 'local' && isReadOnly(e.id); })) { refuseReadOnly(entries[0].id); return; }
   writeTagEntries(entries, 'after').then(function () {
     tagEdit.undo.push({ label: label, entries: entries });
     lib.cloudRows = null;

@@ -36,6 +36,7 @@ function setItem(item) {
 
 // Adds or replaces an item, as one undo step. before is the old item (null for a new one); anim replays it stroke by stroke.
 function commitPut(item, before, anim) {
+  if (refuseReadOnly(detail.id)) return;
   setItem(item);
   ops.push({ type: 'put', before: before || null, after: item });
   redos = [];
@@ -45,6 +46,7 @@ function commitPut(item, before, anim) {
 
 // Deletes an item, as one undo step.
 function commitDel(id) {
+  if (refuseReadOnly(detail.id)) return;
   var i = indexOf(detail.items, id);
   if (i < 0) return;
   var before = detail.items.splice(i, 1)[0];
@@ -56,6 +58,7 @@ function commitDel(id) {
 
 // Replaces every item at once, as one undo step (draw order, restore, copy in).
 function commitReplace(items) {
+  if (refuseReadOnly(detail.id)) return;
   ops.push({ type: 'replace', before: detail.items, after: items });
   redos = [];
   detail.items = items;

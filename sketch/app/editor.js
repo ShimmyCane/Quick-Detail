@@ -78,6 +78,7 @@ $('titleName').addEventListener('click', function () { openPanel('project'); });
     if (Math.abs(dx) > TAP_PX) sdrag.moved = true;
     var i = Math.max(0, Math.min(SK.SCALES.length - 1, sdrag.i0 + Math.round(dx / 40)));
     if (i !== sdrag.i) {
+      if (isReadOnly(detail.id)) { if (!sdrag.refused) refuseReadOnly(detail.id); sdrag.refused = true; return; }
       sdrag.i = i;
       detail.scale = SK.SCALES[i].key;
       detail.items = SK.rescaleAnnotations(sdrag.before.items, factorOf(detail) / factorOf(sdrag.before));
@@ -106,6 +107,7 @@ $('titleName').addEventListener('click', function () { openPanel('project'); });
 // Changing the scale keeps annotations the same size on paper (see SK.rescaleAnnotations). One undo step brings back the scale and the items.
 function setScale(key) {
   if (key === detail.scale) return;
+  if (refuseReadOnly(detail.id)) return;
   var before = { scale: detail.scale, items: clone(detail.items) };
   var ratio = SK.scaleOf(key).factor / factorOf(detail);
   detail.scale = key;

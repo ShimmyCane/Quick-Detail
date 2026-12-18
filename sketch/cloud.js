@@ -44,7 +44,12 @@
       scale: detail.scale,
       tags: detail.tags || [],
       items: detail.items,
-      metadata: Object.assign({}, SK.detailMetadata(detail, an), { rating: detail.rating == null ? 1 : detail.rating }),
+      // The fire rating rides in metadata, as the star rating does, so the table needs no new column (DEC-007).
+      // It is the code, or null when Unrated.
+      metadata: Object.assign({}, SK.detailMetadata(detail, an), {
+        rating: detail.rating == null ? 1 : detail.rating,
+        fire_rating: SK.fireRatingCode(detail.fireRating) === 'unrated' ? null : SK.fireRatingCode(detail.fireRating)
+      }),
       parent_local_id: detail.parentId || null,
       fork_step: detail.fork && detail.fork.step != null ? detail.fork.step : null,
       updated_at: new Date(detail.modified || Date.now()).toISOString()
@@ -88,6 +93,24 @@
     });
 
     return { detail: detailRow, recordings: recordings, snapshots: snapshots, files: files, metadataPath: metaPath };
+  };
+
+  // The two-device rule (DEC-006). Pure: it gets times, not the cloud itself, so Node can test every case.
+  //   local:    this device's edit time for the detail (ms since 1970)
+  //   cloud:    the cloud row's updated_at (ms), or null when the detail is not in the cloud
+  //   lastSeen: the cloud updated_at this device last saw for the detail (ms), or null when it has never seen one
+  // Returns one of:
+  //   'upload'     upload this device's copy as before. No cloud copy, or the cloud copy has not changed since this
+  //                device last saw it, or this device's copy is newer than the cloud copy (the newer copy wins).
+  //   'load-cloud' the cloud copy is newer. Keep this device's copy as a saved version, then load the cloud copy.
+  //   'same'       both copies have the same edit time, so there is nothing to choose between.
+  // The caller checks the cloud copy first: a cloud copy that changed since this device last saw it is saved as a
+  // version before an 'upload' that replaces it (see uploadToCloud in sketch/app/cloud-ui.js).
+  SK.decideSync = function (local, cloud, lastSeen) {
+    if (cloud == null) return 'upload';
+    if (local === cloud) return 'same';
+    if (lastSeen != null && cloud <= lastSeen) return 'upload';
+    return local > cloud ? 'upload' : 'load-cloud';
   };
 
   // ---------------------------------------------------------------
@@ -189,6 +212,29 @@
           return c.from('sketch_snapshots').upsert(rows, { onConflict: 'local_id' }).then(function (r) { if (r.error) throw r.error; });
         })
         .then(function () { note('Uploaded.'); return { detailId: detailId, recordings: Object.keys(recMap).length }; });
+    },
+
+    // The cloud row of one detail, read before an upload to compare its updated_at with this device's copy (DEC-006).
+    // Resolves to null when the detail is not in the cloud. No items: the drawing is read by itemsOf, and only when a copy is loaded or kept.
+    cloudRowOf: function (localId) {
+      return this.init().from('sketch_details')
+        .select('id, local_id, name, scale, tags, metadata, version, updated_at')
+        .eq('local_id', localId).maybeSingle()
+        .then(function (r) { if (r.error) throw r.error; return r.data; });
+    },
+
+    // Saves one saved version of a detail, the same way the viewer saves one: the ZIP in the bucket, a sketch_versions
+    // row, and the detail's version number moved on. rowId: the sketch_details id. zip: a Blob. Resolves to the version.
+    saveVersion: function (rowId, localId, version, zip) {
+      var c = this.init();
+      var path = localId + '/versions/v' + version + '.zip';
+      return c.storage.from(SK.CLOUD.bucket).upload(path, zip, { contentType: 'application/zip', upsert: true })
+        .then(function (u) {
+          if (u.error) throw u.error;
+          return c.from('sketch_versions').upsert({ detail_id: rowId, version: version, file_path: path, label: 'v' + version }, { onConflict: 'detail_id,version' });
+        })
+        .then(function (r) { if (r.error) throw r.error; return c.from('sketch_details').update({ version: version }).eq('id', rowId); })
+        .then(function (r) { if (r.error) throw r.error; return version; });
     },
 
     // Read side, for review.

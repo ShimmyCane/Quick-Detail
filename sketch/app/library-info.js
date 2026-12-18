@@ -145,6 +145,7 @@ function downloadPng(d) {
 
 // Rename a detail from the library. A cloud card renames the cloud copy, and the local copy too when this device has one.
 function renameDetail(d, name, fromCloud) {
+  if (refuseReadOnly(d.id)) return;
   function done() {
     toast('Renamed to "' + name + '".');
     lib.cloudRows = null;
@@ -227,12 +228,14 @@ function downloadGif(d, fromCloud) {
   }).catch(function (e) { fail(e, 'Could not make the GIF: '); });
 }
 
-// A copy with the same lines, tags and scale. Its recordings stay with the original. Blocks in it still link to their sources.
+// A copy with the same lines, tags and scale. Its items get new ids, as duplicateSelected gives them, so no id is shared
+// with the original. Its recordings stay with the original. Blocks in it still link to their sources.
 function duplicateDetail(d) {
+  if (refuseReadOnly(d.id)) return;
   var c = newDetail(d.name + ' copy');
   c.scale = d.scale;
   c.tags = (d.tags || []).slice();
-  c.items = clone(d.items);
+  c.items = clone(d.items).map(function (it) { it.id = uid(it.id.charAt(0)); return it; });
   saveDetail(c, [], null).then(function () {
     toast('Duplicated as "' + c.name + '". The original is unchanged.');
     renderLibrary();

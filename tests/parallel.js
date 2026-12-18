@@ -19,6 +19,9 @@ var example = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'docs', 'exa
 var d = SK.authorDetail(example);
 d.id = 'd1';
 d.parentId = null;
+d.created = 1700000000000;
+d.modified = 1700000123000;
+d.rating = 4;
 
 var take = {
   id: 'r1', created: 1000, duration: 5000, scale: d.scale, base: [],
@@ -36,6 +39,15 @@ var live = { detailId: 'd1', scale: d.scale, base: [], events: [{ t: 0, type: 'm
 var p = SK.parallelOf(d, [take, Object.assign({ id: 'live', recording: true }, live)], 0);
 
 check('parallel has its schema and the detail id', p.schema === 'quick-detail/parallel-1' && p.detailId === 'd1');
+check('the JSON copy holds created, with its value', p.detail.created === 1700000000000, 'created=' + p.detail.created);
+check('the JSON copy holds modified, with its value', p.detail.modified === 1700000123000, 'modified=' + p.detail.modified);
+check('the JSON copy holds rating, with its value', p.detail.rating === 4, 'rating=' + p.detail.rating);
+var copied = JSON.parse(JSON.stringify(p)).detail;
+check('the JSON text carries created, modified and rating', copied.created === 1700000000000 && copied.modified === 1700000123000 && copied.rating === 4);
+var unrated = SK.parallelOf(Object.assign({}, d, { rating: null }), [], 0).detail;
+check('a rating of null (not rated) is written as null', unrated.rating === null);
+var bare = SK.parallelOf(Object.assign({}, d, { created: undefined, modified: undefined, rating: undefined }), [], 0).detail;
+check('a detail with no created, modified or rating writes null for each', bare.created === null && bare.modified === null && bare.rating === null, JSON.stringify(bare));
 check('the drawing items are kept exactly', p.items.length === d.items.length && p.items[0] === d.items[0]);
 check('spec leaves out angular dims only', p.spec.items.length === d.items.length, p.spec.items.length + ' of ' + d.items.length);
 var rect = p.spec.items.filter(function (s) { return s.kind === 'line'; })[0];

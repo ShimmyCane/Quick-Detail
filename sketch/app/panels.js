@@ -104,32 +104,58 @@ function acceptImage(it) {
   }).catch(function (e) { fail(e, 'Could not save: '); });
 }
 
+// The words for a drawing that comes in with parts left out (see sketch/author.js, SK.authorDetail).
+var IMPORT_SOME_MSG = 'Some parts did not import correctly. Please review and redraw if needed.';
+var IMPORT_NONE_MSG = 'Nothing could be imported. Check the drawing as JSON, or redraw it.';
+// The lines to show in the paste box after a partial import. drawBox shows them when the File panel next draws.
+var importNotes = null;
+
 // A new detail drawn from a JSON spec (see sketch/author.js). Opens it, and returns the detail.
-function drawFromSpec(spec) {
+// Parts that cannot be read are left out; if any were, report(lines) is called with the message and one line per part.
+// If no part can be read, it throws with IMPORT_NONE_MSG and makes no detail.
+function drawFromSpec(spec, report) {
   var text = typeof spec === 'string' ? spec : JSON.stringify(spec);
   var parsed = JSON.parse(text);
   var made = SK.authorDetail(parsed);
+  if (!made.items.length) throw new Error(IMPORT_NONE_MSG);
   var d = newDetail(made.name);
   d.scale = made.scale;
   d.tags = made.tags;
   d.items = made.items;
+  var lines = made.skipped.length ? [IMPORT_SOME_MSG].concat(made.skipped.map(function (s) {
+    return 'Part ' + s.index + ': ' + s.reason;
+  })) : null;
   return saveDetail(d, [], null).then(function () {
     closePanel();
     return openDetail(d);
-  }).then(function () { return d; });
+  }).then(function () {
+    if (lines && report) report(lines);
+    return d;
+  });
 }
 
-// Paste a drawing as JSON and make it a new detail. Errors say which item is wrong.
+// Paste a drawing as JSON and make it a new detail. Messages show here, under the box: the error, or the parts
+// that did not import.
 function drawBox() {
   var box = el('textarea', { class: 'field json-box', rows: '6', placeholder: '{ "name": "...", "items": [ ... ] }', 'aria-label': 'Drawing as JSON' });
-  var err = el('p', { class: 'muted', text: 'Positions in inches, y down.' });
-  return el('div', {}, [box, err, el('div', { class: 'row' }, [
+  var msg = el('div', { class: 'muted' });
+  var say = function (lines) {
+    msg.innerHTML = '';
+    lines.forEach(function (t) { msg.appendChild(el('p', { text: t })); });
+  };
+  if (importNotes) { say(importNotes); importNotes = null; }
+  else say(['Positions in inches, y down.']);
+  return el('div', {}, [box, msg, el('div', { class: 'row' }, [
     el('button', { class: 'btn', text: 'Create detail', on: { click: function () {
-      if (!box.value.trim()) { err.textContent = 'Paste a JSON drawing first.'; return; }
+      if (!box.value.trim()) { say(['Paste a JSON drawing first.']); return; }
       try {
-        drawFromSpec(box.value).then(function (d) { toast('Drawn: ' + d.name + '.'); });
+        drawFromSpec(box.value, function (lines) {
+          // Opening the detail closes this panel. Show the File panel again, JSON open, with the lines in its box.
+          importNotes = lines;
+          openPanel('project');
+        }).then(function (d) { toast('Drawn: ' + d.name + '.'); });
       } catch (e) {
-        err.textContent = e.message;
+        say([e.message]);
       }
     } } })
   ])]);
@@ -169,6 +195,7 @@ function liveBox() {
 // The File panel (the ⓘ button): File first (Save, Save as, New), then name, scale, tags, blocks, branch, metadata, exports, JSON and Delete.
 function renderProject(body) {
   var name = el('input', { type: 'text', value: detail.name, 'aria-label': 'Detail name', class: 'name-field', on: { input: function (e) {
+    if (refuseReadOnly(detail.id)) { e.target.value = detail.name; return; }
     detail.name = e.target.value;
     detail.modified = Date.now();
     saveSoon();
@@ -176,6 +203,15 @@ function renderProject(body) {
   } } });
   var scale = el('select', { class: 'field', 'aria-label': 'Scale', on: { change: function (e) { setScale(e.target.value); } } });
   SK.SCALES.forEach(function (s) { scale.appendChild(el('option', { value: s.key, text: s.label, selected: s.key === detail.scale })); });
+
+  // The fire rating (DEC-007): its own field, separate from the stars. Saved through saveSoon, as name and tags are.
+  var fire = el('select', { class: 'field', 'aria-label': 'Fire rating', on: { change: function (e) {
+    if (refuseReadOnly(detail.id)) { e.target.value = SK.fireRatingCode(detail.fireRating); return; }
+    SK.setFireRating(detail, e.target.value);
+    detail.modified = Date.now();
+    saveSoon();
+  } } });
+  SK.FIRE_RATINGS.forEach(function (f) { fire.appendChild(el('option', { value: f.code, text: f.label, selected: f.code === SK.fireRatingCode(detail.fireRating) })); });
 
   var tagWrap = el('div', { class: 'tags' });
   function drawTags() {
@@ -208,6 +244,8 @@ function renderProject(body) {
   }
   drawTags();
 
+  var jsonOpen = !!importNotes;   // after a partial import, the JSON section opens to show what did not come in
+
   var branch = null;
   if (detail.parentId) {
     branch = section('Branch', [
@@ -222,7 +260,7 @@ function renderProject(body) {
   }
 
   body.appendChild(section('File', [el('div', { class: 'row' }, [
-    el('button', { class: 'btn', text: 'Save', on: { click: function () { saveNow().then(function () { toast('Saved.'); }).catch(fail); } } }),
+    el('button', { class: 'btn', text: 'Save', on: { click: function () { if (refuseReadOnly(detail.id)) return; saveNow().then(function () { toast('Saved.'); }).catch(fail); } } }),
     el('button', { class: 'btn', text: 'Save as…', on: { click: saveAs } }),
     el('button', { class: 'btn', text: 'New', title: 'Start a blank detail', on: { click: function () {
       var d = newDetail();
@@ -233,6 +271,7 @@ function renderProject(body) {
 
   [
     section('Scale', [scale]),
+    section('Fire rating', [fire]),
     section('Tags', [tagWrap]),
     section('Blocks', blocksSection()),
     branch,
@@ -247,7 +286,7 @@ function renderProject(body) {
       el('button', { class: 'btn', text: 'Data', on: { click: exportData } }),
       el('button', { class: 'btn', text: 'Parallel', on: { click: exportParallel } })
     ])]),
-    el('details', {}, [el('summary', { text: 'JSON' }), drawBox(), liveBox()]),
+    el('details', { open: jsonOpen }, [el('summary', { text: 'JSON' }), drawBox(), liveBox()]),
     el('div', { class: 'row' }, [el('button', { class: 'btn danger', text: 'Delete', on: { click: deleteDetail } })])
   ].forEach(function (s) { if (s) body.appendChild(s); });
 }

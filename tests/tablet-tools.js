@@ -35,13 +35,20 @@ async function openApp(browser, viewport, touch) {
   return { ctx: ctx, page: page, errors: errors };
 }
 
+// Waits until a condition in the page holds, checking every 50 ms for up to 2 s. It never throws:
+// the check after it still decides ok or FAIL, so a condition that never holds still fails that check.
+async function until(page, fn, arg) {
+  await page.waitForFunction(fn, arg === undefined ? null : arg, { timeout: 2000, polling: 50 }).catch(function () {});
+}
+
 // Taps a left-bar tool by its data-act, opening the "+" column first when the tool is there.
-async function tapTool(page, act) {
+// `want` is the tool the tap should leave selected; the tap is over once that tool is current.
+async function tapTool(page, act, want) {
   if (act === 'dim') {   // Dimension is a picker: open its dot, then choose Orthographic
     var dimOpen = await page.evaluate(function () { return !document.querySelector('#dimPicker .pick-row').hidden; });
     if (!dimOpen) await page.click('#dimPicker .pick-cur');   // (the dot may sit in the "+" column)
     await page.click('#dimPicker [data-dimmode="ortho"]');
-    await page.waitForTimeout(30);
+    await until(page, function (w) { return typeof tool !== 'undefined' && tool === w; }, 'dim');
     return;
   }
   var inMore = await page.evaluate(function (a) {
@@ -55,7 +62,7 @@ async function tapTool(page, act) {
   } else {
     await page.click('#lrail [data-act="' + act + '"]');
   }
-  await page.waitForTimeout(30);
+  if (want) await until(page, function (w) { return typeof tool !== 'undefined' && tool === w; }, want);
 }
 
 async function currentTool(page) {
@@ -76,7 +83,7 @@ async function currentTool(page) {
   check('iPad portrait: all tools fit the bar, no "+" column', plusHidden);
 
   for (var act in SWITCHES) {
-    await tapTool(p, act);
+    await tapTool(p, act, SWITCHES[act]);
     var t = await currentTool(p);
     check('iPad: tapping ' + act + ' switches the tool', t === SWITCHES[act], 'tool=' + t);
     var on = await p.evaluate(function (a) {
@@ -85,7 +92,7 @@ async function currentTool(page) {
     }, act);
     check('iPad: the ' + act + ' button is highlighted', on);
   }
-  await tapTool(p, 'select');   // the tool is select now: tapping it again goes back to drawing
+  await tapTool(p, 'select', 'draw');   // the tool is select now: tapping it again goes back to drawing
   check('iPad: tapping select again goes back to drawing', (await currentTool(p)) === 'draw');
   await ipad.ctx.close();
   check('iPad: no page errors', ipad.errors.length === 0, ipad.errors.join(' | '));
@@ -100,7 +107,7 @@ async function currentTool(page) {
     var a = moreTools[i];
     if (a === 'image' || a === 'underlay' || a === 'extents' || a === 'select') continue;   // image opens a file picker; underlay and extents are checked below
     if (!(a in SWITCHES)) continue;
-    await tapTool(sp, a);
+    await tapTool(sp, a, SWITCHES[a]);
     var t2 = await currentTool(sp);
     check('short screen: "+" column ' + a + ' switches the tool', t2 === SWITCHES[a], 'tool=' + t2);
   }
@@ -109,9 +116,11 @@ async function currentTool(page) {
   var underlayInMore = await sp.evaluate(function () { return !!document.querySelector('#lrailMoreBody [data-act="underlay"]'); });
   if (underlayInMore) {
     await tapTool(sp, 'underlay');
+    await until(sp, function (b) { return settings.underlay !== b; }, underlayBefore);
     var underlayAfter = await sp.evaluate(function () { return settings.underlay; });
     check('short screen: the underlay button in "+" toggles underlays', underlayAfter !== underlayBefore, underlayBefore + ' -> ' + underlayAfter);
     await tapTool(sp, 'underlay');   // put it back
+    await until(sp, function (b) { return settings.underlay === b; }, underlayBefore);
   } else check('short screen: underlay is on the main bar', true);
   check('short screen: no page errors', short.errors.length === 0, short.errors.join(' | '));
   await short.ctx.close();
@@ -120,7 +129,7 @@ async function currentTool(page) {
   var land = await openApp(browser, { width: 1180, height: 820 }, true);
   var lPlus = await land.page.evaluate(function () { return document.getElementById('lrailMoreGroup').hidden; });
   check('iPad landscape: all tools fit the bar, no "+" column', lPlus);
-  await tapTool(land.page, 'hatch');
+  await tapTool(land.page, 'hatch', 'hatch');
   check('iPad landscape: hatch switches the tool', (await currentTool(land.page)) === 'hatch');
   check('iPad landscape: no page errors', land.errors.length === 0, land.errors.join(' | '));
   await land.ctx.close();

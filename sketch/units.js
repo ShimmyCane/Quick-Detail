@@ -43,7 +43,7 @@
   // Returns null when it cannot be read or is not more than zero.
   SK.parseLength = function (text) {
     var t = String(text == null ? '' : text).trim().toLowerCase();
-    if (!t) return null;
+    if (!t || t.charAt(0) === '-') return null;
     var total = 0, m = /^(\d+(?:\.\d+)?)\s*(?:'|ft|feet|foot)/.exec(t);
     if (m) { total += parseFloat(m[1]) * 12; t = t.slice(m[0].length); }
     t = t.replace(/"|inches|inch|in\b|-/g, ' ').trim();
@@ -65,7 +65,7 @@
     var frac = rem - whole * den;
     var fracText = '';
     if (frac) { var g = gcd(frac, den); fracText = (frac / g) + '/' + (den / g); }
-    var inText = whole ? String(whole) + (fracText ? ' ' + fracText : '') : (fracText || '0');
+    var inText = whole || (feet && fracText) ? String(whole) + (fracText ? ' ' + fracText : '') : (fracText || '0');
     var sign = inches < 0 && units ? '-' : '';
     return sign + (feet ? feet + '\'-' + inText + '"' : inText + '"');
   };

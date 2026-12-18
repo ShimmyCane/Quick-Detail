@@ -195,8 +195,7 @@
       ]),
       first ? el('p', { class: 'track-desc', text: SK.firstWords(first.m.text, 14) }) : null,
       el('div', { class: 'v-lane-actions' }, [
-        el('button', { class: 'chip', type: 'button', text: 'GIF', title: 'A GIF of everything from the start to the end of this line', on: { click: function (e) { e.stopPropagation(); gifLane(d, labels[d.id] || '0'); } } }),
-        d.parentId ? el('button', { class: 'chip', type: 'button', text: 'Delete', title: 'Delete this branch', on: { click: function (e) { e.stopPropagation(); deleteLane(d.id); } } }) : null
+        el('button', { class: 'chip', type: 'button', text: 'GIF', title: 'A GIF of everything from the start to the end of this line', on: { click: function (e) { e.stopPropagation(); gifLane(d, labels[d.id] || '0'); } } })
       ])
     ]);
     var row = el('div', { class: 'track-row' }, [SK.leadFor(offsets[d.id])]);
@@ -325,27 +324,7 @@
     toast('Scene ' + n + ' deleted. Undo brings it back.');
   }
 
-  // Deletes a branch and its scenes. Its own branches move up to where it forked from its parent.
-  function deleteLane(id) {
-    var d = byDetail[id];
-    if (!d) return;
-    var below = data.details.filter(function (x) { return x.parentId === id; }).length;
-    if (!window.confirm('Delete the branch "' + d.name + '" and its scenes? '
-      + (below ? below + (below === 1 ? ' branch under it moves up to where it forked. ' : ' branches under it move up to where it forked. ') : '')
-      + 'Undo brings it back until you close this page.')) return;
-    var ups = SK.promoteUpdates(data.details, id);
-    var mine = data.sessions.filter(function (s) { return s.detailId === id; });
-    var writes = [{ store: 'details', id: id, value: null }];
-    ups.forEach(function (u) {
-      writes.push({ store: 'details', id: u.id, value: Object.assign({}, byDetail[u.id], { parentId: u.parentId, fork: u.fork }) });
-    });
-    mine.forEach(function (s) { writes.push({ store: 'sessions', id: s.id, value: null }); });
-    commit({
-      details: SK.befores(data.details, [id].concat(ups.map(function (u) { return u.id; }))),
-      sessions: SK.befores(data.sessions, mine.map(function (s) { return s.id; }))
-    }, writes);
-    toast('Branch deleted. Undo brings it back.');
-  }
+  // Branches are never deleted (owner decision, 17 Dec). There is no delete action for a branch.
 
   function undo() {
     var entry = hist.pop();
@@ -596,11 +575,27 @@
       if (r.error) throw r.error;
       return r.data.arrayBuffer();
     }).then(function (ab) {
-      var files = SK.readZip(new Uint8Array(ab));
-      var state = JSON.parse(new TextDecoder().decode(files['state.json']));
-      var manifest = JSON.parse(new TextDecoder().decode(files['manifest.json']));
-      renderVersion(v, state, manifest, files);
+      var opened = SK.openVersionFiles(new Uint8Array(ab));
+      if (opened.old) renderOldVersion(v, opened.files);
+      else renderVersion(v, opened.state, opened.manifest, opened.files);
     }).catch(function (e) { toast('Could not open the version: ' + (e && e.message ? e.message : e)); });
+  }
+
+  // A version saved in an older format: no editing and no history, only its pictures, with one plain sentence saying so.
+  function renderOldVersion(v, files) {
+    $('vTitle').textContent = (rootDetail() || {}).name + ' · v' + v.version;
+    var main = $('vMain');
+    main.innerHTML = '';
+    var refusal = SK.oldVersionRefusal(files);
+    if (refusal) { $('vSub').textContent = 'saved in an older format'; main.appendChild(el('p', { class: 'muted', text: refusal })); return; }   // refused, not shown empty (Q13)
+    $('vSub').textContent = 'saved in an older format · pictures only';
+    main.appendChild(el('p', { class: 'muted', text: 'This version was saved in an older format. It is shown as pictures only, and its history is not kept.' }));
+    SK.versionPictures(files).forEach(function (n) {
+      var img = document.createElement('img');
+      img.src = URL.createObjectURL(new Blob([files[n]], { type: 'image/png' }));
+      img.alt = n; img.style.maxWidth = '100%';
+      main.appendChild(img);
+    });
   }
 
   function renderVersion(v, state, manifest, files) {

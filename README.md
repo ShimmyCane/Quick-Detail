@@ -21,7 +21,7 @@ A sketching app for construction details: an endless sheet in real inches, pen s
 
 ## Before you push a change
 
-1. Run every test: `for f in tests/*.js; do node "$f" || break; done`. `tests/browser-smoke.js` needs Playwright and skips itself without it.
+1. Run `node tools/test-all.js`. It runs every test in sectors, writes the report to `docs/test-report/index.html`, and exits 1 on any failure or skip. [`docs/testing.md`](docs/testing.md) explains the report and what to do when a test fails. `tests/browser-smoke.js` needs Playwright; without it the run fails rather than passing.
 2. Bump the `?v=` value on every `src` and `href` in `index.html` (one value for all of them).
 3. Add a line to `sketch/app/changelog.js` for anything a user would notice.
 4. Refresh the code map: `node tools/codemap.js`.

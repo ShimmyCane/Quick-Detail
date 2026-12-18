@@ -247,7 +247,11 @@ function moveHandleDrag(w) {
     var cx = drag.c[0], cy = drag.c[1];
     it = SK.transformItem(b, function (p) { var x = p[0] - cx, y = p[1] - cy; return [cx + cs * x - sn * y, cy + sn * x + cs * y]; }, 1, ang);
   }
-  else if (k === 'width') it.width = Math.max(SK.PAPER.text * f * 4, w[0] - b.at[0]);
+  else if (k === 'width') {
+    // One drag counts once, however many moves it has.
+    if (!drag.widthCounted) { drag.widthCounted = true; if (SK.WidthLog) SK.WidthLog.record('handle'); }
+    it.width = Math.max(SK.PAPER.text * f * 4, w[0] - b.at[0]);
+  }
   else if (k === 'height') it.height = Math.max(SK.PAPER.text * f * 1.5, w[1] - b.at[1]);
   else if (k === 'size' && b.kind === 'block') {
     var bx = drag.box;

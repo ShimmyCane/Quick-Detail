@@ -9,6 +9,23 @@
 
   SK.PARALLEL_SCHEMA = 'quick-detail/parallel-1';
 
+  // Fields a detail record is known to carry. Any other top-level field of a detail is kept in the parallel too, so a
+  // field written by a later version (or by hand) is not lost when the JSON is written.
+  var KNOWN_DETAIL_FIELDS = ['id', 'name', 'scale', 'tags', 'parentId', 'fork', 'items', 'created', 'modified', 'rating', 'fireRating', 'schema'];
+  // The detail block carries created, modified, rating and fireRating too, so the JSON is a full copy of the record. A
+  // field the record does not have is written as null. fireRating is the code (1hr to 4hr), or null when Unrated (DEC-007).
+  function orNull(v) { return v === undefined ? null : v; }
+  function detailBlock(detail) {
+    var fire = SK.fireRatingCode(detail.fireRating);
+    var out = {
+      name: detail.name, scale: detail.scale, tags: detail.tags || [], parentId: detail.parentId || null, fork: detail.fork || null,
+      created: orNull(detail.created), modified: orNull(detail.modified), rating: orNull(detail.rating),
+      fireRating: fire === 'unrated' ? null : fire
+    };
+    Object.keys(detail).forEach(function (k) { if (KNOWN_DETAIL_FIELDS.indexOf(k) < 0 && out[k] === undefined) out[k] = detail[k]; });
+    return out;
+  }
+
   // The weight key whose paper width, times the scale factor, gives this stroke width.
   function weightKey(w, f) {
     for (var k in SK.WEIGHTS) if (Math.abs(SK.WEIGHTS[k] * f - w) < 1e-9) return k;
@@ -25,6 +42,14 @@
     return out;
   }
 
+  // The text size of a note or dim as a multiple of the paper text size (1 is the default). Returned only when it is not
+  // the default, so an item at the default size writes no text_scale field and the spec stays as it was.
+  function textScaleOf(it) {
+    if (typeof it.size !== 'number' || !(it.size > 0)) return undefined;
+    var m = it.size / SK.PAPER.text;
+    return Math.abs(m - 1) < 1e-9 ? undefined : m;
+  }
+
   // One sheet item as a spec entry. Angular dimensions have no spec form; they stay in the exact items list.
   function specOf(it, f) {
     var pen = it.c && it.c !== 'ink' ? it.c : undefined;
@@ -38,11 +63,14 @@
       var tips = it.leaders.map(function (l) { return l.tip; });
       var out = { kind: 'note', text: it.text, at: it.at, width: it.width, arrow: (it.leaders[0] || {}).arrow, pen: pen };
       if (tips.length === 1) out.tip = tips[0]; else out.tips = tips;
+      if (textScaleOf(it) !== undefined) out.text_scale = textScaleOf(it);
       return out;
     }
     if (it.kind === 'block') return { kind: 'block', sourceId: it.sourceId, at: it.at };   // a reference: the source's lines are not copied here
     if (it.kind === 'dim' && it.mode !== 'angular') {
-      return { kind: 'dim', mode: it.mode, p1: it.p1, p2: it.p2, at: it.at, end: it.end, pen: pen };
+      var dim = { kind: 'dim', mode: it.mode, p1: it.p1, p2: it.p2, at: it.at, end: it.end, pen: pen };
+      if (textScaleOf(it) !== undefined) dim.text_scale = textScaleOf(it);
+      return dim;
     }
     return null;
   }
@@ -60,7 +88,7 @@
       schema: SK.PARALLEL_SCHEMA,
       saved: new Date(now || Date.now()).toISOString(),
       detailId: detail.id,
-      detail: { name: detail.name, scale: detail.scale, tags: detail.tags || [], parentId: detail.parentId || null, fork: detail.fork || null },
+      detail: detailBlock(detail),
       spec: { name: detail.name, scale: detail.scale, tags: detail.tags || [], items: spec },
       items: detail.items,
       takes: (takes || []).map(function (t) {

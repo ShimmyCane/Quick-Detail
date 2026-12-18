@@ -37,9 +37,41 @@
     });
   }
 
+  // The format of a saved detail record. Every detail written from now on carries it as its schema field.
+  // Records saved before this field existed have none, and open unchanged; they are not rewritten on open.
+  SK.DETAIL_SCHEMA = 'quick-detail/detail-1';
+
+  // Every write to the details store, from any module, is stamped here (a copy, so the caller's object is not changed).
+  function stamp(store, value) {
+    return store === 'details' && value && typeof value === 'object' ? Object.assign({}, value, { schema: SK.DETAIL_SCHEMA }) : value;
+  }
+
   SK.DB = {
     put: function (store, value, key) {
+      value = stamp(store, value);
       return run(store, 'readwrite', function (s) { return key === undefined ? s.put(value) : s.put(value, key); });
+    },
+    // Several writes, to any stores, in ONE transaction: all of them are stored, or none is. writes: [{ store, value, key }].
+    putMany: function (writes) {
+      return open().then(function (db) {
+        return new Promise(function (resolve, reject) {
+          var names = [];
+          writes.forEach(function (w) { if (names.indexOf(w.store) < 0) names.push(w.store); });
+          var t = db.transaction(names, 'readwrite');
+          t.oncomplete = function () { resolve(); };
+          t.onerror = t.onabort = function () { reject(t.error || new Error('Storage failed')); };
+          try {
+            writes.forEach(function (w) {
+              var value = stamp(w.store, w.value), s = t.objectStore(w.store);
+              if (w.key === undefined) s.put(value); else s.put(value, w.key);
+            });
+          } catch (err) {
+            // A write that throws must not let the writes before it commit: abort the whole transaction.
+            try { t.abort(); } catch (ignore) { /* already finished */ }
+            reject(err);
+          }
+        });
+      });
     },
     get: function (store, key) { return run(store, 'readonly', function (s) { return s.get(key); }); },
     all: function (store) { return run(store, 'readonly', function (s) { return s.getAll(); }); },

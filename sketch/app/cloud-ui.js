@@ -133,6 +133,7 @@ function fromCloudRow(r) {
     id: r.local_id, name: r.name, scale: r.scale, tags: r.tags || [], items: r.items || [],
     parentId: null, created: Date.parse(r.created_at || r.updated_at), modified: Date.parse(r.updated_at), cloud: r,
     rating: r.metadata && r.metadata.rating != null ? r.metadata.rating : null,
+    fireRating: SK.fireRatingCode(r.metadata && r.metadata.fire_rating),
     preview: r.metadata && r.metadata.preview || null, itemsLoaded: r.items !== undefined
   };
 }
@@ -234,7 +235,9 @@ function openCloudDetail(d) {
     if (!mine) use = d;
     else if (d.modified > mine.modified && window.confirm('This browser has an older copy of "' + d.name + '". Replace it with the cloud version?')) use = Object.assign({}, mine, d);
     var copy = { id: use.id, name: use.name, scale: use.scale, tags: use.tags, items: use.items, parentId: use.parentId || null, created: use.created, modified: use.modified,
-      rating: use.rating == null && mine ? mine.rating : use.rating };   // the cloud's rating, else this browser's
+      rating: use.rating == null && mine ? mine.rating : use.rating,   // the cloud's rating, else this browser's
+      cloudSeen: d.modified };   // the cloud edit time this copy came from (DEC-006)
+    SK.setFireRating(copy, SK.fireRatingCode(use.fireRating));   // the fire rating comes with the copy (DEC-007)
     var save = use === mine ? Promise.resolve() : saveDetail(copy, [], null);
     return save.then(function () {
       closeLibrary();
@@ -340,7 +343,95 @@ function buildUpload() {
   });
 }
 
+// Two devices, one detail (DEC-006, owner answer Q6): the newer copy wins, and the copy that loses is kept as a
+// saved version first, so nothing is lost.
+var CONFLICT_LOADED = 'A newer copy from another device was loaded. Your copy is saved as a version.';
+
+// The cloud edit time this device last saw for a detail: kept on its record (cloudSeen), or else the time of its last upload.
+function lastSeenOf(d) {
+  if (d.cloudSeen != null) return d.cloudSeen;
+  return uploads[d.id] ? uploads[d.id].modified : null;
+}
+
+// Saves a detail record changed here. The open detail goes with its parallel, as on every save; another one only its record.
+function saveChanged(d) {
+  if (detail === d) return saveDetail(d, sessions, take);
+  cacheDetail(d);
+  return SK.DB.put('details', d);
+}
+
+// One copy of a detail as a saved version ZIP, built the way the viewer builds one: its drawing and one picture.
+// copy: { id, name, scale, tags, items }. Resolves to a Blob.
+function copyVersionZip(version, copy) {
+  var items = copy.items || [];
+  var b = SK.itemsBounds(visible(SK.printable(items)), acFor({ scale: copy.scale })) || { minx: 0, miny: 0, maxx: 1, maxy: 1 };
+  var file = SK.pointName('0', 1);
+  var picture = sheetCanvas(items, b, { name: copy.name, scale: copy.scale, tags: copy.tags || [] });
+  return new Promise(function (resolve, reject) {
+    picture.toBlob(function (blob) { if (blob) resolve(blob); else reject(new Error('a picture could not be made')); }, 'image/png');
+  }).then(function (blob) { return blob.arrayBuffer(); }).then(function (ab) {
+    var made = SK.versionFiles({
+      version: version, rootId: copy.id,
+      lanes: [{ id: 'a', label: '0', parentId: null, fork: null, name: copy.name, offset: 0, stepNotes: [],
+        points: [{ step: 1, kind: 'end', items: items, scale: copy.scale, file: file }] }],
+      embeds: SK.embedsOf(items, sourceOf)
+    });
+    var zip = SK.makeZip([
+      { name: 'state.json', data: made['state.json'] },
+      { name: 'manifest.json', data: made['manifest.json'] },
+      { name: file, data: new Uint8Array(ab) }
+    ]);
+    return new Blob([zip], { type: 'application/zip' });
+  });
+}
+
+// Saves one copy as the next saved version of the detail in the cloud. row: the cloud row (its id and version number).
+function saveCopyVersion(row, copy) {
+  var next = (row.version || 1) + 1;
+  return copyVersionZip(next, copy).then(function (zip) { return SK.Cloud.saveVersion(row.id, copy.id, next, zip); });
+}
+
+// The cloud copy is newer: this device's copy is saved as a version, then the cloud copy replaces the drawing, name,
+// scale, tags and rating here. Nothing is uploaded.
+function loadCloudCopy(row, d) {
+  var at = Date.parse(row.updated_at);
+  toast('A newer copy from another device is in the cloud. Saving your copy first…');
+  return saveCopyVersion(row, d)
+    .then(function () { return SK.Cloud.itemsOf(row.id); })
+    .then(function (items) {
+      d.name = row.name;
+      d.scale = row.scale;
+      d.tags = row.tags || [];
+      d.items = items;
+      if (row.metadata && row.metadata.rating != null) d.rating = row.metadata.rating;
+      SK.setFireRating(d, SK.fireRatingCode(row.metadata && row.metadata.fire_rating));   // the cloud's fire rating, Unrated if none
+      d.modified = at;
+      d.cloudSeen = at;
+      return saveChanged(d);
+    }).then(function () {
+      markUploaded(d);
+      if (detail === d) openDetail(d).catch(function (e) { fail(e, 'Could not show the loaded copy: '); });
+      toast(CONFLICT_LOADED);
+    });
+}
+
+// The upload itself: the plan and its media go to the cloud, then this device records the edit time the cloud now holds.
+function uploadNow(d) {
+  toast('Preparing the upload…');
+  return buildUpload().then(function (u) {
+    return SK.Cloud.upload(u.plan, u.media, toast).then(function (res) {
+      markUploaded(d);   // the green dot on the card says it is in the cloud
+      d.cloudSeen = Date.parse(u.plan.detail.updated_at);
+      saveChanged(d).catch(function (e) { fail(e, 'Could not record the upload on this device: '); });
+      cloudLink.failed = false;
+      renderCloudDot();
+      toast('Uploaded "' + d.name + '": ' + res.recordings + (res.recordings === 1 ? ' recording.' : ' recordings.'));
+    });
+  });
+}
+
 // Uploads the open detail with its recordings, scene pictures and metadata. Asks to sign in first.
+// Before it writes, it reads the cloud copy and applies the two-device rule (DEC-006, SK.decideSync in sketch/cloud.js).
 function uploadToCloud() {
   if (take) stopRecording();
   SK.Cloud.session().then(function (s) {
@@ -350,14 +441,22 @@ function uploadToCloud() {
       openLibrary();
       return null;
     }
-    toast('Preparing the upload…');
-    return buildUpload().then(function (u) {
-      return SK.Cloud.upload(u.plan, u.media, toast).then(function (res) {
-        markUploaded(detail);   // the green dot on the card says it is in the cloud
-        cloudLink.failed = false;
-        renderCloudDot();
-        toast('Uploaded "' + detail.name + '": ' + res.recordings + (res.recordings === 1 ? ' recording.' : ' recordings.'));
-      });
+    var d = detail;
+    toast('Checking the cloud copy…');
+    return SK.Cloud.cloudRowOf(d.id).then(function (row) {
+      var at = row && row.updated_at ? Date.parse(row.updated_at) : null;
+      var seen = lastSeenOf(d);
+      var act = SK.decideSync(d.modified || Date.now(), at, seen);
+      if (act === 'load-cloud') return loadCloudCopy(row, d);
+      // The cloud copy changed since this device last saw it, and this device's copy is the newer one. The cloud copy
+      // loses, so it is saved as a version before the upload replaces it.
+      var keep = row && act === 'upload' && (seen == null || at > seen);
+      var first = keep
+        ? SK.Cloud.itemsOf(row.id)
+          .then(function (items) { return saveCopyVersion(row, { id: d.id, name: row.name, scale: row.scale, tags: row.tags, items: items }); })
+          .then(function () { toast('The cloud copy from another device is saved as a version. Uploading your newer copy.'); })
+        : Promise.resolve();
+      return first.then(function () { return uploadNow(d); });
     });
   }).catch(function (e) { fail(e, 'Upload failed: '); });
 }

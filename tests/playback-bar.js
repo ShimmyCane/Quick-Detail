@@ -40,6 +40,16 @@ function check(name, ok, info) {
     sessions.push(s);
   });
 
+  // Waits for a condition in the page, polling every 50 ms, for up to 2 seconds. If it never comes true the wait
+  // gives up quietly, so the check after it runs and reports the real value.
+  function waitUntil(fn, arg) {
+    return page.waitForFunction(fn, arg, { timeout: 2000, polling: 50 }).catch(function () {});
+  }
+  // Waits for the browser to paint one frame, so a click or wheel event has been handled before the page is read.
+  function nextFrame() {
+    return page.evaluate(function () { return new Promise(function (r) { requestAnimationFrame(function () { r(); }); }); });
+  }
+
   function state() {
     return page.evaluate(function () {
       return {
@@ -65,19 +75,19 @@ function check(name, ok, info) {
   var before = await state();
   await page.mouse.move(600, 400);
   await page.mouse.wheel(0, 120);
-  await page.waitForTimeout(80);
+  await waitUntil(function (y) { return view.y !== y; }, before.view.y);
   var panned = await state();
   check('pan: wheel moves the view and the replay goes on', panned.view.y !== before.view.y && panned.replaying && panned.playing, 'y ' + before.view.y.toFixed(2) + ' -> ' + panned.view.y.toFixed(2));
   await page.keyboard.down('Control');
   await page.mouse.wheel(0, -120);
   await page.keyboard.up('Control');
-  await page.waitForTimeout(80);
+  await waitUntil(function (z) { return view.z !== z; }, panned.view.z);
   var zoomed = await state();
   check('zoom: ctrl+wheel changes the zoom and the replay goes on', zoomed.view.z !== panned.view.z && zoomed.replaying && zoomed.bar, 'z ' + panned.view.z.toFixed(3) + ' -> ' + zoomed.view.z.toFixed(3));
 
   // 3. A tap on the sheet does not end it either.
   await page.mouse.click(600, 400);
-  await page.waitForTimeout(50);
+  await nextFrame();
   check('tap on the sheet: still replaying', (await state()).replaying);
 
   // 4. Zoom extents frames the recording and stays in the replay.
@@ -88,7 +98,7 @@ function check(name, ok, info) {
 
   // 5. Pause, then Done (the palette) ends the replay and puts the view back.
   await page.click('#playBarPlay');
-  await page.waitForTimeout(50);
+  await waitUntil(function () { return !(window.pb && pb.playing); });
   await page.click('#playBarDone');
   var s5 = await state();
   check('done: the replay ends and the palette hides', !s5.replaying && !s5.bar);

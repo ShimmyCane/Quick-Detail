@@ -484,7 +484,7 @@ document.addEventListener('keydown', function (e) {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && e.shiftKey) { e.preventDefault(); redo(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveNow().then(function () { toast('Saved.'); }); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (refuseReadOnly(detail.id)) return; saveNow().then(function () { toast('Saved.'); }); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === ' ') {
     e.preventDefault();
@@ -509,9 +509,11 @@ document.addEventListener('visibilitychange', function () {
   if (document.hidden) {
     stopRecording();
     SK.Mic.close();
-    if (detail) saveNow().catch(function () {});
+    flushUnsaved();   // a change not yet saved goes now (details.js); an untouched damaged record is not rewritten
   }
 });
+// The page is closed or reloaded: a change not yet saved goes now, not after the 400 ms delay (Q7).
+window.addEventListener('pagehide', flushUnsaved);
 // iPad: pinch zooms the sheet, never the page. Safari's own page zoom is blocked.
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (ev) {
   document.addEventListener(ev, function (e) { e.preventDefault(); }, { passive: false });

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quick Detail: ticket queue</title>
+<style>
+  body { font: 15px/1.45 system-ui, sans-serif; margin: 24px; color: #1f1f1f; max-width: 1100px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: #555; margin: 0 0 16px; }
+  .tabs { display: flex; gap: 4px; border-bottom: 2px solid #ddd; margin-bottom: 16px; }
+  .tab { padding: 8px 16px; border: 1px solid #ddd; border-bottom: none; background: #f4f4f4; cursor: pointer; border-radius: 6px 6px 0 0; font: inherit; }
+  .tab[aria-selected="true"] { background: #fff; font-weight: 600; border-bottom: 2px solid #fff; margin-bottom: -2px; }
+  .panel[hidden] { display: none; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid #e3e3e3; vertical-align: top; }
+  th { background: #fafafa; font-size: 13px; }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .done { background: #dff3e3; color: #1b6b2a; }
+  .fixed { background: #e3f0ff; color: #1a4f8a; }
+  .partial { background: #fff1d6; color: #8a5a00; }
+  .running { background: #eee6ff; color: #5a2a9a; }
+  .queued { background: #eeeeee; color: #444; }
+  .manual { background: #fde7e7; color: #8a1b1b; }
+  .run { border: 1px solid #ddd; border-radius: 8px; padding: 14px 16px; margin-bottom: 16px; }
+  .run h2 { font-size: 17px; margin: 0 0 4px; }
+  .run .meta { color: #555; font-size: 14px; margin-bottom: 8px; }
+  ul { margin: 6px 0 0 18px; padding: 0; }
+  li { margin: 3px 0; }
+  .note { color: #555; font-size: 13px; }
+  .count { font-size: 14px; color: #333; margin: 0 0 12px; }
+  code { background: #f3f3f3; padding: 1px 4px; border-radius: 4px; font-size: 13px; }
+</style>
+</head>
+<body>
+
+<h1>Quick Detail: ticket queue</h1>
+<p class="sub">Phase 1 (testing foundation) and the Phase 2 schema ticket. Status as of this page. Work goes on PR #102 (<code>claude/epic-pascal-7dlk9m</code>).</p>
+
+<div class="tabs" role="tablist">
+  <button class="tab" role="tab" aria-selected="true" aria-controls="tab-all" id="btn-all">All tickets</button>
+  <button class="tab" role="tab" aria-selected="false" aria-controls="tab-next" id="btn-next">Next runs</button>
+</div>
+
+<!-- TAB 1: every ticket and its status -->
+<section id="tab-all" class="panel" role="tabpanel">
+  <p class="count">Done or merged: 10 · Partial: 1 · Running: 1 · Queued: 17 · Total: 29</p>
+  <table>
+    <thead>
+      <tr><th>Ticket</th><th>What it checks</th><th>Roadmap item</th><th>Status</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>QD-TEST-001</td><td>One command runs all tests, in sectors, with a report</td><td>1.1</td><td><span class="pill done">Done</span></td><td class="note">tools/test-all.js; static report in docs/test-report/</td></tr>
+      <tr><td>QD-TEST-002</td><td>A whole detail saves and reopens unchanged</td><td>1.3</td><td><span class="pill done">Done</span></td><td class="note">9 checks pass</td></tr>
+      <tr><td>QD-DATA-001</td><td>Schema field on newly saved details (quick-detail/detail-1)</td><td>Phase 2</td><td><span class="pill done">Done</span></td><td class="note">Existing records open unchanged</td></tr>
+      <tr><td>QD-TEST-003</td><td>A failed save keeps the last saved state</td><td>1.3 / acceptance 5</td><td><span class="pill fixed">Done, fixed</span></td><td class="note">Found a split write; fixed with one transaction</td></tr>
+      <tr><td>QD-TEST-004</td><td>Unknown fields are kept on save and in the JSON file</td><td>acceptance 7</td><td><span class="pill fixed">Done, fixed</span></td><td class="note">JSON file now keeps unknown top-level fields</td></tr>
+      <tr><td>QD-TEST-005</td><td>Live JSON file writes in order; missing file API reported</td><td>1.3</td><td><span class="pill fixed">Done, fixed</span></td><td class="note">Write queue added to sketch/livefile.js</td></tr>
+      <tr><td>QD-TEST-006</td><td>Export file names and pure export logic</td><td>1.2</td><td><span class="pill fixed">Done, fixed</span></td><td class="note">Empty name shows "Untitled detail"</td></tr>
+      <tr><td>QD-TEST-007</td><td>Coordinate conversions (sheet and screen)</td><td>1.2</td><td><span class="pill running">Running</span></td><td class="note">Agent not yet reported; not merged</td></tr>
+      <tr><td>QD-TEST-008</td><td>Units and scale conversions</td><td>1.2</td><td><span class="pill fixed">Done, fixed</span></td><td class="note">148 checks; two fixes in sketch/units.js</td></tr>
+      <tr><td>QD-TEST-009</td><td>Dimension calculations</td><td>1.2</td><td><span class="pill fixed">Done, fixed</span></td><td class="note">65 checks; one-line fix in sketch/annot.js</td></tr>
+      <tr><td>QD-TEST-010</td><td>Snapshots and branches</td><td>1.2 / acceptance 2, 3</td><td><span class="pill partial">Partial</span></td><td class="note">33 of 34 pass. Deleting a branch relabels later siblings. Needs your decision.</td></tr>
+      <tr><td>QD-TEST-011</td><td>Undo and redo</td><td>1.2</td><td><span class="pill done">Done</span></td><td class="note">44 checks; no app changes</td></tr>
+      <tr><td>QD-TEST-012</td><td>Geometry: hit testing and bounds of items</td><td>1.2</td><td><span class="pill queued">Queued</span></td><td class="note">Run 3</td></tr>
+      <tr><td>QD-TEST-013</td><td>Drawing object creation (stroke, note, dimension, hatch, image)</td><td>1.2</td><td><span class="pill queued">Queued</span></td><td class="note">Run 3</td></tr>
+      <tr><td>QD-TEST-014</td><td>Annotation handling: note boxes, leaders, text lines</td><td>1.2</td><td><span class="pill queued">Queued</span></td><td class="note">Run 3</td></tr>
+      <tr><td>QD-TEST-015</td><td>Serialization: parallel JSON and version file round trip</td><td>1.2</td><td><span class="pill queued">Queued</span></td><td class="note">Run 3</td></tr>
+      <tr><td>QD-TEST-016</td><td>Playback and event recording</td><td>1.3</td><td><span class="pill queued">Queued</span></td><td class="note">Run 3</td></tr>
+      <tr><td>QD-TEST-017</td><td>Drawing object references (blocks point to sources)</td><td>1.3</td><td><span class="pill queued">Queued</span></td><td class="note">Run 3</td></tr>
+      <tr><td>QD-TEST-018</td><td>Cloud sync: manual checklist</td><td>1.3</td><td><span class="pill manual">Manual</span></td><td class="note">Run 3. Written as a checklist you run by hand.</td></tr>
+      <tr><td>QD-TEST-019</td><td>Import of a JSON detail (import does not exist yet)</td><td>1.3</td><td><span class="pill queued">Queued</span></td><td class="note">Run 3. Records the gap.</td></tr>
+      <tr><td>QD-TEST-020</td><td>Browser: tool selection and mouse drawing</td><td>1.4</td><td><span class="pill queued">Queued</span></td><td class="note">Run 3</td></tr>
+      <tr><td>QD-TEST-021</td><td>Browser: touch drawing</td><td>1.4</td><td><span class="pill queued">Queued</span></td><td class="note">Run 3. Needs a touch-capable Playwright setup.</td></tr>
+      <tr><td>QD-TEST-022</td><td>Browser: text annotation and dimensions</td><td>1.4</td><td><span class="pill queued">Queued</span></td><td class="note">Run 4</td></tr>
+      <tr><td>QD-TEST-023</td><td>Browser: zoom, pan, selection, deletion</td><td>1.4</td><td><span class="pill queued">Queued</span></td><td class="note">Run 4</td></tr>
+      <tr><td>QD-TEST-024</td><td>Browser: snapshot and branch workflow</td><td>1.4</td><td><span class="pill queued">Queued</span></td><td class="note">Run 4. Waits on the branch-letter decision (QD-TEST-010).</td></tr>
+      <tr><td>QD-TEST-025</td><td>Browser: playback and export</td><td>1.4</td><td><span class="pill queued">Queued</span></td><td class="note">Run 4</td></tr>
+      <tr><td>QD-TEST-026</td><td>How to run the tests, written down and checked</td><td>1.1</td><td><span class="pill queued">Queued</span></td><td class="note">Run 5. Last, so it describes the finished set.</td></tr>
+      <tr><td>QD-TEST-027</td><td>Repeat runs give the same result</td><td>1.1</td><td><span class="pill queued">Queued</span></td><td class="note">Run 5. Last, so it runs the whole set.</td></tr>
+      <tr><td>QD-TEST-028</td><td>Regression index: every fixed bug links to its test</td><td>1.5</td><td><span class="pill queued">Queued</span></td><td class="note">Run 5. Last.</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Done or merged: QD-TEST-001 to 006, 008, 009, 011 and QD-DATA-001. Partial: QD-TEST-010. Running: QD-TEST-007. Queued: QD-TEST-012 to 028 (17 tickets, of which 018 is manual).</p>
+</section>
+
+<!-- TAB 2: the next runs, with what can go in parallel -->
+<section id="tab-next" class="panel" role="tabpanel" hidden>
+  <p class="count">Up to 10 agents at once. 17 tickets remain, in 3 runs: 10, then 4, then 3. Runs go in order; tickets inside one run can go in parallel.</p>
+
+  <div class="run">
+    <h2>Run 3: 10 agents in parallel</h2>
+    <div class="meta">Can all run at once. Each one adds new test files, and each works in its own copy of the repository.</div>
+    <ul>
+      <li>QD-TEST-012 Geometry: hit testing and bounds</li>
+      <li>QD-TEST-013 Drawing object creation</li>
+      <li>QD-TEST-014 Annotation handling</li>
+      <li>QD-TEST-015 Serialization round trip</li>
+      <li>QD-TEST-016 Playback and event recording</li>
+      <li>QD-TEST-017 Drawing object references</li>
+      <li>QD-TEST-018 Cloud sync checklist (manual, no agent code needed beyond the checklist)</li>
+      <li>QD-TEST-019 Import gap</li>
+      <li>QD-TEST-020 Browser: tool selection and mouse drawing</li>
+      <li>QD-TEST-021 Browser: touch drawing</li>
+    </ul>
+    <div class="note">Watch: 012, 013 and 014 may each touch sketch/annot.js or sketch/core.js if a check fails. Their fixes could collide; I merge them one at a time. 020 and 021 share the browser setup.</div>
+  </div>
+
+  <div class="run">
+    <h2>Run 4: 4 agents in parallel</h2>
+    <div class="meta">Starts after Run 3 is merged, so the browser tests see the finished app.</div>
+    <ul>
+      <li>QD-TEST-022 Browser: text annotation and dimensions</li>
+      <li>QD-TEST-023 Browser: zoom, pan, selection, deletion</li>
+      <li>QD-TEST-024 Browser: snapshot and branch workflow (waits on your branch-letter decision)</li>
+      <li>QD-TEST-025 Browser: playback and export</li>
+    </ul>
+    <div class="note">If the branch-letter decision is still open when Run 4 starts, 024 runs last or waits.</div>
+  </div>
+
+  <div class="run">
+    <h2>Run 5: 3 agents in parallel</h2>
+    <div class="meta">Last run. These describe and check the finished set, so they start after everything else is merged.</div>
+    <ul>
+      <li>QD-TEST-026 How to run the tests (written down and checked)</li>
+      <li>QD-TEST-027 Repeat runs give the same result</li>
+      <li>QD-TEST-028 Regression index</li>
+    </ul>
+  </div>
+
+  <div class="run">
+    <h2>Also waiting: not in a run yet</h2>
+    <ul>
+      <li>QD-TEST-007 (running now): merge when its agent reports.</li>
+      <li>QD-TEST-010: one check fails until you decide on branch letters. Options: store each letter when the branch is made (changes the saved format, needs a plan for old files), or accept the current relettering.</li>
+      <li>Known limit, no ticket yet: after a failed save, the sheet still shows the unsaved change until the next save succeeds.</li>
+    </ul>
+  </div>
+</section>
+
+<script>
+  (function () {
+    var tabs = [document.getElementById('btn-all'), document.getElementById('btn-next')];
+    var panels = [document.getElementById('tab-all'), document.getElementById('tab-next')];
+    tabs.forEach(function (btn, i) {
+      btn.addEventListener('click', function () {
+        tabs.forEach(function (b, j) { b.setAttribute('aria-selected', i === j ? 'true' : 'false'); });
+        panels.forEach(function (p, j) { p.hidden = i !== j; });
+      });
+    });
+  })();
+</script>
+</body>
+</html>

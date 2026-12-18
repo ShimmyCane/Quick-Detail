@@ -44,24 +44,83 @@ function parallelOf(d, list, live) {
   }
   return SK.parallelOf(d, takes);
 }
+// Unsaved mark (owner decision Q9): "Not saved yet" under the title while a change is not in the database yet, and
+// "Not saved: <reason>" when a save fails. It stays until a save of the latest change lands.
+// editCount goes up on every change (saveSoon); landedCount is the last change a save has written.
+var editCount = 0, landedCount = 0;
+var saveMark = null;   // made on first use, in the title block (sketch/css/sheet.css: .tb-unsaved)
+function showSaveMark(text) {
+  if (!saveMark && text) { saveMark = el('span', { class: 'tb-unsaved', id: 'saveMark', hidden: true }); $('title').appendChild(saveMark); }
+  if (!saveMark) return;
+  saveMark.textContent = text || '';
+  saveMark.hidden = !text;
+}
+function unsavedNow() { return landedCount < editCount; }
+// ---- Read-only records (owner decision Q14, ticket DEC-004) ----
+// A detail record stored with no schema field (saved before the format marker existed) opens READ-ONLY. The sheet shows it,
+// and you can look and zoom, but a change is refused and nothing is written to its stored record. readOnlyIds (base.js) is
+// set from the stored list on every load, so it says what is on this device. Records the app writes carry the schema,
+// because SK.DB.put stamps it, so a record the app saved is never read-only.
+// Every change checks refuseReadOnly(id) before it changes anything in memory. saveDetail writes nothing for a read-only
+// record, so no save (implicit or explicit) can stamp the schema onto it.
+var READ_ONLY_MESSAGE = 'This detail is read-only until it is migrated. Migration is planned on the backend.';
+function isReadOnly(id) { return !!readOnlyIds[id]; }
+// Shows the refusal and returns true when the detail is read-only. Callers return at once when it is true.
+function refuseReadOnly(id) {
+  if (!isReadOnly(id)) return false;
+  toast(READ_ONLY_MESSAGE);
+  return true;
+}
+
 // Saves a detail and its JSON parallel to IndexedDB.
+// Both records go in one transaction, so a failed save leaves the last saved pair as it was, never a mix.
 function saveDetail(d, list, live) {
+  if (isReadOnly(d.id)) return Promise.resolve();   // read-only: nothing is written, so the stamp is not added
   cacheDetail(d);
-  return Promise.all([
-    SK.DB.put('details', d),
-    SK.DB.put('parallels', parallelOf(d, list, live), d.id)
-  ]);
+  var seen = editCount;   // the changes this save writes: every change made up to now
+  return SK.DB.putMany([
+    { store: 'details', value: d },
+    { store: 'parallels', value: parallelOf(d, list, live), key: d.id }
+  ]).then(function () {
+    if (seen > landedCount) landedCount = seen;
+    if (!unsavedNow()) { showSaveMark(''); clearPendingCopy(); }
+  }, function (e) {
+    if (unsavedNow()) showSaveMark('Not saved: ' + (e && e.message ? e.message : e));
+    throw e;
+  });
 }
 // Saves the open detail 400 ms after the last change.
 function saveSoon() {
   clearTimeout(saveTimer);
+  defaultsOnly = null;   // an edit: the open copy is saved from now on
+  editCount++;
+  showSaveMark('Not saved yet');
   var d = detail, list = sessions, live = take;
   saveTimer = setTimeout(function () { saveDetail(d, list, live).catch(function (e) { fail(e, 'Could not save: '); }); }, 400);
 }
 // Saves the open detail now.
 function saveNow() {
   clearTimeout(saveTimer);
+  defaultsOnly = null;
   return saveDetail(detail, sessions, take);
+}
+// Saves a change that has not been saved yet, at once (owner decision Q7: when the page is hidden or closed).
+// Nothing happens when every change is already saved. An IndexedDB write started as the page closes may never finish
+// (a reload happens straight after an edit in the browser test), so first a copy of the open detail goes to
+// localStorage, which is written at once. The next start takes that copy and saves it (sketch/app/start.js).
+// The copy is removed again when a save lands with nothing left unsaved.
+var PENDING_KEY = 'qd.pendingDetail';
+function flushUnsaved() {
+  if (!detail || !unsavedNow()) return;
+  try { localStorage.setItem(PENDING_KEY, JSON.stringify(detail)); } catch (e) { /* too large or blocked: the save below still runs */ }
+  saveUnlessDefaults().catch(function () {});
+}
+function clearPendingCopy() { try { localStorage.removeItem(PENDING_KEY); } catch (e) { /* nothing to clear */ } }
+// Takes the copy kept by flushUnsaved, once. Returns the detail, or null when there is none or it is not readable.
+function takePendingCopy() {
+  var raw = null;
+  try { raw = localStorage.getItem(PENDING_KEY); clearPendingCopy(); } catch (e) { return null; }
+  try { var d = raw ? JSON.parse(raw) : null; return d && typeof d.id === 'string' && Array.isArray(d.items) ? d : null; } catch (e) { return null; }
 }
 
 // The live JSON file: rewritten about four times a second while you draw, and after each change.
@@ -88,12 +147,66 @@ function homeView(d) {
   return { x: cx - W() / (2 * z), y: cy - H() / (2 * z), z: z };
 }
 
+// A saved detail can be missing a field, or hold a scale the app does not know (an older or damaged record).
+// Opening fills these in for the open copy only, with the defaults below. The stored record is not rewritten here:
+// it changes when the person edits the sketch and the next save writes the open copy.
+// Returns { d: the detail to open, notes: a plain list of what was filled in (empty when nothing was) }.
+// When nothing is missing, d is the same object that was passed in.
+// defaultsOnly is the open copy that was filled in and has not been edited or saved yet. Implicit saves (switching
+// away, or the tab being hidden) skip it, so an untouched damaged record is not rewritten. Any edit or explicit save clears it.
+var defaultsOnly = null;
+// Saves the open detail, except an untouched copy filled in from defaults or given new item ids on open (see openDetail).
+function saveUnlessDefaults() { return detail === defaultsOnly ? Promise.resolve() : saveNow(); }
+function withDefaults(raw) {
+  var d = Object.assign({}, raw), notes = [];
+  if (typeof d.name !== 'string' || !d.name) { d.name = untitledName(); notes.push('name (shown as ' + d.name + ')'); }
+  if (!Array.isArray(d.items)) { d.items = []; notes.push('items (none saved, so the sheet is empty)'); }
+  if (!Array.isArray(d.tags)) { d.tags = []; notes.push('tags (none saved)'); }
+  if (!SK.SCALES.some(function (s) { return s.key === d.scale; })) {
+    notes.push((d.scale == null ? 'scale (none saved)' : 'scale "' + d.scale + '" (not known)') + ', shown as ' + SK.DEFAULT_SCALE);
+    d.scale = SK.DEFAULT_SCALE;
+  }
+  var bare = 0;
+  d.items = d.items.map(function (it) {
+    if (it && it.kind === 'stroke' && !Array.isArray(it.pts)) { bare++; return Object.assign({}, it, { pts: [] }); }
+    return it;
+  });
+  if (bare) notes.push(bare + ' stroke' + (bare > 1 ? 's' : '') + ' with no points (left blank)');
+  return notes.length ? { d: d, notes: notes } : { d: raw, notes: notes };
+}
+
+// Item ids must be unique within a detail (docs/format/detail-format.md, section 5). Each item after the first with an
+// id already used in the detail gets a new id (uid, prefix i, as copy-in does). Returns { d, changed }: d is the same
+// object when every id is unique, otherwise a copy with the new ids. Nothing is saved here: the stored record changes
+// only at the next save of the open copy, which is when the person edits it (see openDetail).
+function uniqueItemIds(raw) {
+  var taken = Object.create(null), seen = Object.create(null), changed = false;
+  raw.items.forEach(function (it) { if (it && it.id != null) taken[it.id] = true; });
+  var items = raw.items.map(function (it) {
+    if (!it || it.id == null) return it;
+    if (!seen[it.id]) { seen[it.id] = true; return it; }
+    var id;
+    do { id = uid('i'); } while (taken[id]);
+    taken[id] = true;
+    changed = true;
+    return Object.assign({}, it, { id: id });
+  });
+  if (!changed) return { d: raw, changed: false };
+  return { d: Object.assign({}, raw, { items: items }), changed: true };
+}
+
 // from: the detail whose block was used to open this one (see openSource), or nothing.
-function openDetail(d, from) {
+function openDetail(raw, from) {
+  var fixed = withDefaults(raw), ids = uniqueItemIds(fixed.d), d = ids.d;
+  var said = [];
+  if (fixed.notes.length) said.push('Opened with defaults for ' + fixed.notes.join('; ') + '.');
+  if (ids.changed) said.push('Two parts had the same id; one was given a new id.');
+  if (said.length) toast(said.join(' ') + ' The saved record is unchanged until you edit it.');
   if (take) stopRecording();
   if (pb) exitReplay();
-  if (detail && detail.id !== d.id) saveNow().catch(function () {});
+  if (detail && detail.id !== d.id) saveUnlessDefaults().catch(function () {});
   detail = d;
+  defaultsOnly = said.length ? d : null;
   originHost = from || null;
   ops = [];
   redos = [];

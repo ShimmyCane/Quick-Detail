@@ -186,7 +186,7 @@
     return {
       format: 'wall-sketch/metadata-1',
       detail: { id: detail.id, name: detail.name, scale: detail.scale, tags: detail.tags || [], parent: detail.parentId || null },
-      summary: detail.name + ' at ' + detail.scale + '. ' +
+      summary: (detail.name || 'Untitled detail') + ' at ' + detail.scale + '. ' +
         (parts.length ? 'Contains ' + parts.join(', ') + '. ' : 'No elements yet. ') +
         (tags.length ? 'Tags: ' + tags.join(', ') + '.' : ''),
       tags: tags,

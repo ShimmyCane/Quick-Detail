@@ -9,7 +9,8 @@
 'use strict';
 
 var VERSIONS = [
-  { label: 'v6.1 · current', major: true, href: null, text: 'Version log: the major milestones and the five latest small bumps. Line shape choice (Curves, Poly arcs, Polyline, Sketchy), a Points kept slider from 10% to 100% that applies to the last line or to every line, pen stroke icon from the Icons sketch, smaller colour circles, playback with its own button and palette, one-column tablet palette, toolbars start minimized, zoom-aware grid, sketch icons, calibration Calculate and Done, wider Settings panel' },
+  { label: 'v6.2 · current', href: null, text: 'Fire rating on each detail (Unrated, 1 to 4 hour) in the Info panel, separate from the stars. Saves when the page is hidden, with an unsaved mark until the save lands. Cloud keeps the newer copy and saves the other as a version. Versions with no pictures are refused, and old records open read-only. Duplicate copies get their own item ids. Text size is kept in the drawing file' },
+  { label: 'v6.1 · archived', major: true, href: null, text: 'Version log: the major milestones and the five latest small bumps. Line shape choice (Curves, Poly arcs, Polyline, Sketchy), a Points kept slider from 10% to 100% that applies to the last line or to every line, pen stroke icon from the Icons sketch, smaller colour circles, playback with its own button and palette, one-column tablet palette, toolbars start minimized, zoom-aware grid, sketch icons, calibration Calculate and Done, wider Settings panel' },
   { label: 'v5.5 · archived', href: null, text: 'Line shape choice (Curves, Poly arcs, Polyline, Sketchy), a Points kept slider from 10% to 100% that applies to the last line or to every line, pen stroke icon from the Icons sketch, smaller colour circles, playback with its own button and palette, one-column tablet palette, toolbars start minimized, zoom-aware grid, sketch icons, calibration Calculate and Done, wider Settings panel' },
   { label: 'v5.4 · archived', href: null, text: 'Line shape choice (Curves, Poly arcs, Polyline), a Points kept slider from 50% to 100%, pen stroke icon from the Icons sketch, smaller colour circles, playback with its own button and palette, one-column tablet palette, toolbars start minimized, zoom-aware grid, sketch icons, calibration Calculate and Done' },
   { label: 'v5.3 · archived', href: null, text: 'Pen stroke icon drawn from the Icons sketch in the line-weight picker, the same size as the other icons, smaller colour circles, playback with its own button and palette, one-column tablet palette, toolbars start minimized, arc smoothing, zoom-aware grid, sketch icons, calibration Calculate and Done' },
@@ -36,6 +37,12 @@ function visibleVersions(list, recent) {
 
 // Changes, newest first: [date, what changed].
 var CHANGES = [
+  ['18 Dec', 'Info panel: each detail has a fire rating, Unrated, 1 hour, 2 hour, 3 hour or 4 hour. It is separate from the stars, and old details show Unrated'],
+  ['18 Dec', 'A detail is saved when the page is hidden or refreshed, and a mark shows while changes are not yet saved'],
+  ['18 Dec', 'Cloud: when a detail was changed on two devices, the newer copy wins and the other is kept as a version'],
+  ['18 Dec', 'A version with no pictures is refused, and an old detail that cannot be edited opens read-only, with a message'],
+  ['18 Dec', 'Duplicating a detail gives its items new ids, so editing one copy does not change the other'],
+  ['18 Dec', 'Notes wrap long words, a tap-placed note has a sensible width, and a box select picks up thick lines'],
   ['17 Dec', 'Settings → Version shows the major milestones and the five latest small bumps, so the history stays short and still shows how the app has grown'],
   ['10 Dec', 'Settings: the side panel is wider and no longer keeps a gap on its right. In dark mode, the pen buttons and drop-down menus are dark too, so their text is readable'],
   ['10 Dec', 'Settings → Drawing: the line shape is Curves, Poly arcs or Polyline. A Points kept slider from 100% down to 50% thins each stroke, so polylines get choppier and curves stay smooth. The old "Smooth out the lines" checkbox is replaced by this choice'],

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sketch/portable-import.js · Quick Detail code map</title>
+<style>
+:root { --bg:#fbf6ea; --ink:#2d2a26; --muted:#6f685f; --mint:#d9f1ea; --peach:#fde3cf; --sky:#dbe7f6; --butter:#fff1b8; --sage:#dfeadf; --lilac:#ece3f6; --rose:#f8dfe4; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 "Avenir Next", "Segoe UI", system-ui, sans-serif; }
+main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 60px; }
+h1 { margin: 0 0 4px; } h1 code { font: inherit; background: none; padding: 0; } h3 { margin: 18px 0 6px; }
+h2 { margin: 32px 0 10px; padding: 6px 12px; border: 2.5px solid var(--ink); border-radius: 12px; background: var(--sage); box-shadow: 0 4px 0 var(--ink); display: inline-block; }
+a { color: inherit; } .muted { color: var(--muted); } .small { font-size: 13px; }
+nav.crumbs { font-size: 14px; margin-bottom: 12px; } nav.crumbs a { margin-right: 10px; }
+.flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; align-items: stretch; }
+.box { border: 2.5px solid var(--ink); border-radius: 14px; padding: 10px 12px; background: #fff; box-shadow: 0 4px 0 var(--ink); }
+.box h3 { margin: 0 0 4px; font-size: 15px; } .box p { margin: 0 0 6px; font-size: 13.5px; } .box ul { margin: 4px 0 0; padding-left: 18px; font-size: 13.5px; }
+.b1 { background: var(--butter); } .b2 { background: var(--peach); } .b3 { background: var(--mint); } .b4 { background: var(--sky); } .b5 { background: var(--lilac); } .b6 { background: var(--rose); }
+.arrow { text-align: center; font-size: 22px; font-weight: 800; margin: 6px 0; }
+table { width: 100%; border-collapse: collapse; background: #fff; border: 2.5px solid var(--ink); border-radius: 12px; overflow: hidden; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1.5px solid #e6dccb; vertical-align: top; font-size: 14px; }
+th { background: var(--mint); position: sticky; top: 0; }
+code { font: 13px ui-monospace, Menlo, Consolas, monospace; background: #f4efe3; padding: 1px 4px; border-radius: 5px; }
+td.n { white-space: nowrap; font: 13px ui-monospace, Menlo, Consolas, monospace; color: var(--muted); }
+td.name { white-space: nowrap; } .tag { display: inline-block; font-size: 11.5px; padding: 0 6px; border: 1.5px solid var(--ink); border-radius: 8px; margin-left: 4px; background: #fff; }
+.wrap { overflow-x: auto; } pre { background: #fff; border: 2.5px solid var(--ink); border-radius: 12px; padding: 12px; overflow-x: auto; font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; }
+input.find { width: 100%; max-width: 420px; padding: 8px 12px; font: inherit; border: 2.5px solid var(--ink); border-radius: 10px; margin: 6px 0 10px; }
+.warn { border: 2.5px solid var(--ink); border-radius: 12px; padding: 10px 14px; background: var(--rose); box-shadow: 0 4px 0 var(--ink); }
+</style>
+</head>
+<body>
+<main>
+<nav class="crumbs"><a href="../index.html">← Code map</a><a href="../review.html">Review notes</a></nav>
+<h1><code>sketch/portable-import.js</code></h1>
+<p class="muted">289 lines · Library 10 of 25 in the load order.</p>
+<h2>What it does</h2>
+<p>JSON import with validation (QD-PORT-004). SK.portable.fromJSON reads a portable detail file<br>
+(schema quick-detail/portable-1) and checks it. The file is a detail record with a schema field at the top, the same<br>
+fields as the record (docs/format/detail-format.md, sections 2 and 3). Item ids in the file are replaced with fresh<br>
+ones. Pure: no page, no storage. It never throws; bad input comes back as { ok: false, errors: [{ path, reason }] }.<br>
+Needs sketch/units.js loaded first (the known scales come from SK.SCALES). Pen colours come from SK.PENS when it is loaded.</p>
+<h2>Values</h2>
+<div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>
+<tr><td class="n">10</td><td class="name"><code>SK.portable</code></td><td><span class="muted">—</span></td><td><a href="portable.html">portable</a>, <span class="tag">test: portable-export.js</span>, <span class="tag">test: portable-fixtures.js</span>, <span class="tag">test: portable-import.js</span></td></tr>
+<tr><td class="n">284</td><td class="name"><code>SK.PORTABLE_SCHEMA</code></td><td><span class="muted">—</span></td><td><a href="portable.html">portable</a>, <span class="tag">test: portable-export.js</span>, <span class="tag">test: portable-import.js</span></td></tr>
+</table></div>
+<h2>Private helpers</h2>
+<div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th></tr>
+<tr><td class="n">33</td><td class="name"><code>isObj(v)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">34</td><td class="name"><code>has(obj, k)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">35</td><td class="name"><code>all(list)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">36</td><td class="name"><code>fail(errs, path, reason)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">37</td><td class="name"><code>joinPath(base, k)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">40</td><td class="name"><code>freshId(prefix)</code></td><td>A fresh id for an item or leader. Same shape as uid in sketch/app/base.js: prefix, time, counter, random.</td></tr>
+<tr><td class="n">46</td><td class="name"><code>num(v, path, errs, o)</code></td><td>Checks a finite number within the sane limit, with optional min, max and above (strictly greater than).</td></tr>
+<tr><td class="n">56</td><td class="name"><code>str(v, path, errs, allowEmpty)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">61</td><td class="name"><code>bool(v, path, errs)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">64</td><td class="name"><code>point(v, path, errs)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">69</td><td class="name"><code>strokePoint(v, path, errs)</code></td><td>A stroke point is [x, y], [x, y, pressure] or [x, y, pressure, dt].</td></tr>
+<tr><td class="n">76</td><td class="name"><code>list(v, path, errs, minCount, each)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">82</td><td class="name"><code>colour(v, path, errs)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">89</td><td class="name"><code>field(raw, k, path, errs, check, required)</code></td><td>Checks one field of an item or the top level. A missing required field is reported as missing.</td></tr>
+<tr><td class="n">168</td><td class="name"><code>leaderOk(ld, path, errs)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">179</td><td class="name"><code>keepUnknown(raw, known, path, target, warns)</code></td><td>Keeps every field the importer does not know, as an own property (so a name such as __proto__ stays data), and reports each one as a warning.</td></tr>
+<tr><td class="n">186</td><td class="name"><code>copyKnown(raw, target, names)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">191</td><td class="name"><code>importItem(raw, path, errs, warns)</code></td><td>One item of the file. Returns the new item, or null when it has an error (the error is in errs).</td></tr>
+<tr><td class="n">215</td><td class="name"><code>fromJSONText(text)</code></td><td><span class="muted">—</span></td></tr>
+</table></div>
+
+<p class="muted small">Generated by <code>node tools/codemap.js</code> from the code on 2026-12-19. Line numbers are current as of that run. Do not edit this page by hand: change the code's comments and run the script again.</p>
+</main>
+</body>
+</html>

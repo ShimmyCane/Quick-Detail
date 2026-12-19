@@ -6,11 +6,15 @@
 //      assignment to d.x, detail.x, mine.x, copy.x, p.x or host.x in sketch/app/, the fork written by the scene
 //      delete in sketch/app/log.js and sketch/viewer.js, and the schema stamp in sketch/store.js,
 //   4  every field an item is written with is named in the doc. Item literals are the objects with both id and kind
-//      in sketch/app/*.js and sketch/author.js, and item edits are assignments to it.x, n.x, d.x (and c.x in selection.js).
+//      in sketch/app/*.js and sketch/author.js, and item edits are assignments to it.x, n.x, d.x (and c.x in selection.js),
+//   5  the facts for fire rating (DEC-007), schema stamps and text_scale, and the parallel's extra fields, checked
+//      against the code: the codes and labels, setFireRating, the detail and cloud fields, the schema values and the
+//      stamp in sketch/store.js, the read-only rule, and text_scale written by sketch/parallel.js and read by sketch/author.js.
+//      Section 5 loads the pure modules (core, units, hatch, annot, author, parallel) in Node, as tests/author.js does.
 // Prints ok, FAIL and WAIT lines. WAIT lines are the owner decisions in section 8 of the doc, and a field that is
 // documented but has no writer. Exit code 1 when any check FAILs.
 // Run from the project folder:  node tests/format-doc.js [path to the doc]
-// Reads files only: no browser, no network, no new packages.
+// Reads files and loads the pure sketch modules: no browser, no network, no new packages.
 'use strict';
 var fs = require('fs');
 var path = require('path');
@@ -156,6 +160,10 @@ Object.keys(text).forEach(function (f) {
 });
 // The schema stamp, added by the storage layer.
 if (/schema: SK\.DETAIL_SCHEMA/.test(text['sketch/store.js'])) addWriter(detailWriters, 'schema', 'stamp in sketch/store.js');
+// The fire rating is written by a call, SK.setFireRating(record, code), from the app parts.
+Object.keys(text).forEach(function (f) {
+  if (f.indexOf('sketch/app/') === 0 && /SK\.setFireRating\(/.test(text[f])) addWriter(detailWriters, 'fireRating', 'SK.setFireRating call in ' + f);
+});
 
 // ---- 4: the fields an item is written with ----
 
@@ -209,6 +217,101 @@ if (!nItem) fail('no item writers found in sketch/ (the reader is broken, not th
 fieldRows.forEach(function (f) {
   if (!detailWriters[f]) wait('field `' + f + '` is in the doc but no code writes it into a detail record: confirm it is still used');
 });
+
+// ---- 5: fire rating, schema stamps, text_scale, and the parallel's extra fields ----
+
+function fact(name, cond, why) { if (cond) ok(name); else fail(name + (why ? ' (' + why + ')' : '')); }
+function near(a, b) { return typeof a === 'number' && Math.abs(a - b) < 1e-9; }
+function rowOf(field) { return lines.filter(function (l) { return l.indexOf('| `' + field + '` |') === 0; })[0] || ''; }
+
+var SK = null;
+try {
+  ['core', 'units', 'hatch', 'annot', 'author', 'parallel'].forEach(function (m) { require(path.join(ROOT, 'sketch', m + '.js')); });
+  SK = globalThis.SK;
+} catch (e) {
+  fail('the pure sketch modules did not load in Node: ' + e.message);
+}
+
+if (SK) {
+  // Fire rating (DEC-007): the codes and labels, the write rule, and the parallel and cloud values.
+  var codes = SK.FIRE_RATINGS.map(function (c) { return c.code; });
+  fact('fire rating: SK.FIRE_RATINGS has the codes unrated, 1hr, 2hr, 3hr, 4hr', codes.join(',') === 'unrated,1hr,2hr,3hr,4hr', codes.join(','));
+  SK.FIRE_RATINGS.forEach(function (c) {
+    if (c.code === 'unrated') return;
+    fact('fire rating: doc names code `' + c.code + '`', docText.indexOf('`' + c.code + '`') >= 0);
+    fact('fire rating: doc names label "' + c.label + '"', docText.indexOf('"' + c.label + '"') >= 0);
+  });
+  fact('fire rating: setFireRating writes the code', SK.setFireRating({}, '3hr').fireRating === '3hr');
+  fact('fire rating: setFireRating removes the field for Unrated', !('fireRating' in SK.setFireRating({ fireRating: '2hr' }, 'unrated')));
+  fact('fire rating: null, missing and unknown values read as unrated', SK.fireRatingCode(undefined) === 'unrated' && SK.fireRatingCode(null) === 'unrated' && SK.fireRatingCode('9hr') === 'unrated');
+  fact('fire rating: the doc says Unrated removes the field', /Unrated removes it/.test(rowOf('fireRating')));
+
+  var base = { id: 'd1', name: 'Fire test', scale: SK.DEFAULT_SCALE, tags: [], parentId: null, items: [], created: 1, modified: 2, rating: 1 };
+  fact('fire rating: parallel detail block writes the code', SK.parallelOf(Object.assign({}, base, { fireRating: '3hr' }), [], 0).detail.fireRating === '3hr');
+  fact('fire rating: parallel detail block writes null when Unrated', SK.parallelOf(base, [], 0).detail.fireRating === null);
+  fact('fire rating: cloud metadata writes fire_rating (null when Unrated)', /fire_rating: SK\.fireRatingCode\(detail\.fireRating\) === 'unrated' \? null/.test(text['sketch/cloud.js']));
+  fact('fire rating: the doc names fire_rating', docText.indexOf('`fire_rating`') >= 0);
+
+  // Schema stamps: the values, the stamp rule in the storage layer, and the read-only rule.
+  var storeSrc = text['sketch/store.js'], parSrc = text['sketch/parallel.js'];
+  var detSchema = /SK\.DETAIL_SCHEMA = '([^']+)'/.exec(storeSrc), parSchema = /SK\.PARALLEL_SCHEMA = '([^']+)'/.exec(parSrc);
+  fact('schema: store.js sets the detail schema, named in the doc', !!detSchema && docText.indexOf('`' + detSchema[1] + '`') >= 0, detSchema ? detSchema[1] : 'not found');
+  fact('schema: parallel.js sets the parallel schema, named in the doc', !!parSchema && docText.indexOf('`' + parSchema[1] + '`') >= 0, parSchema ? parSchema[1] : 'not found');
+  fact('schema: the stamp applies to the details store only', /function stamp\(store, value\)[\s\S]*?store === 'details'/.test(storeSrc));
+  fact('schema: put and putMany both stamp', /value = stamp\(store, value\)/.test(storeSrc) && /stamp\(w\.store, w\.value\)/.test(storeSrc));
+  fact('schema: the doc says only the details store is stamped', /`details` store/.test(rowOf('schema')));
+  fact('schema: a record with no schema is read-only (base.js)', /d\.schema == null\) readOnlyIds\[d\.id\] = true/.test(text['sketch/app/base.js']));
+  fact('schema: the doc says a record with no schema is read-only', /read-only/.test(rowOf('schema')));
+  fact('schema: saveDetail writes nothing for a read-only record', /function saveDetail[\s\S]*?if \(isReadOnly\(d\.id\)\) return Promise\.resolve\(\)/.test(text['sketch/app/details.js']));
+
+  // The parallel: its top-level keys, and the fields the detail block copies as extras.
+  var mkDetail = function (items, extra) { return Object.assign({}, base, { items: items }, extra || {}); };
+  var pe = SK.parallelOf(mkDetail([], { cloudSeen: 5, deletedAt: null }), [], 0);
+  fact('parallel: cloudSeen is copied into the detail block as an extra field', pe.detail.cloudSeen === 5);
+  fact('parallel: deletedAt is copied into the detail block as an extra field', pe.detail.deletedAt === null && 'deletedAt' in pe.detail);
+  fact('parallel: schema is not copied into the detail block', !('schema' in pe.detail));
+  var knownMatch = /var KNOWN_DETAIL_FIELDS = \[([^\]]*)\]/.exec(parSrc);
+  var known = knownMatch ? (knownMatch[1].match(/'[^']+'/g) || []).map(function (s) { return s.slice(1, -1); }) : [];
+  fact('parallel: KNOWN_DETAIL_FIELDS is found in parallel.js', known.length > 0, 'the reader is broken, not the doc');
+  var sec7 = section('7.').join('\n');
+  fieldRows.forEach(function (f) {
+    if (known.indexOf(f) >= 0) return;
+    fact('parallel: doc section 7 names `' + f + '` as a field copied into the parallel as an extra', sec7.indexOf('`' + f + '`') >= 0);
+  });
+  var t1 = { id: 't1', created: 0, duration: 1000, scale: SK.DEFAULT_SCALE, base: [] };
+  var pt = SK.parallelOf(mkDetail([]), [t1], 0);
+  fact('parallel: top-level keys are the ones section 6 lists', Object.keys(pt).sort().join(',') === 'detail,detailId,items,saved,schema,spec,takes', Object.keys(pt).sort().join(','));
+  fact('parallel: a take has the keys section 6 lists', Object.keys(pt.takes[0]).sort().join(',') === 'base,commands,created,duration,id,recording,scale,scenes,speech', Object.keys(pt.takes[0]).sort().join(','));
+
+  // text_scale: parallel.js writes it for note and dim when the size is not the paper size, author.js reads it back.
+  var note = function (id, size) {
+    return { id: id, kind: 'note', text: 'NOTE', c: 'ink', at: [0, 0], width: 3, height: null, size: size, justify: 'auto', leaders: [{ id: id + 'L', tip: [1, 1], bends: [], arrow: 'filled' }] };
+  };
+  var pn = SK.parallelOf(mkDetail([note('n1', SK.PAPER.text * 2), note('n2', SK.PAPER.text)]), [], 0);
+  fact('text_scale: parallel writes 2 for a note at twice the paper size', near(pn.spec.items[0].text_scale, 2));
+  fact('text_scale: parallel writes no text_scale at the paper size', !('text_scale' in pn.spec.items[1]));
+  var dimItem = { id: 'm1', kind: 'dim', mode: 'aligned', p1: [0, 0], p2: [4, 0], at: [0, 1], text: null, size: SK.PAPER.text * 3.5, end: 'tick', roundTo: null, c: 'ink' };
+  var pd = SK.parallelOf(mkDetail([dimItem]), [], 0);
+  fact('text_scale: parallel writes 3.5 for a dim', near(pd.spec.items[0].text_scale, 3.5));
+  var back = SK.authorDetail(pn);
+  fact('text_scale: author.js reads the parallel back to the same sizes', back.skipped.length === 0 && near(back.items[0].size, SK.PAPER.text * 2) && near(back.items[1].size, SK.PAPER.text));
+  var specNum = SK.authorDetail({ scale: SK.DEFAULT_SCALE, text_scale: 3, items: [{ kind: 'note', text: 'A', at: [0, 0], width: 2, tip: [1, 1] }] });
+  fact('text_scale: a spec-level number sets every note', near(specNum.items[0].size, SK.PAPER.text * 3));
+  var specObj = SK.authorDetail({ scale: SK.DEFAULT_SCALE, text_scale: { note: 4, dim: 2 }, items: [
+    { kind: 'note', text: 'A', at: [0, 0], width: 2, tip: [1, 1], text_scale: 5 },
+    { kind: 'note', text: 'B', at: [0, 0], width: 2, tip: [1, 1] }
+  ] });
+  fact('text_scale: an item text_scale wins over the spec-level one', near(specObj.items[0].size, SK.PAPER.text * 5));
+  fact('text_scale: a spec-level object gives a note its class value', near(specObj.items[1].size, SK.PAPER.text * 4));
+  fact('text_scale: the doc names text_scale, text_class and the spec-level form', docText.indexOf('`text_scale`') >= 0 && docText.indexOf('`text_class`') >= 0 && /spec\.text_scale|spec-level/.test(docText));
+
+  // block: the parallel writes a block entry; author.js has no reader for it, and the doc says so.
+  var pb = SK.parallelOf(mkDetail([{ id: 'b1', kind: 'block', sourceId: 'd9', at: [0, 0], k: 1, opacity: 0.4, print: false }]), [], 0);
+  fact('block: the parallel writes a block spec entry', pb.spec.items[0].kind === 'block' && pb.spec.items[0].sourceId === 'd9');
+  var bb = SK.authorDetail(pb);
+  fact('block: author.js skips a block spec entry as an unknown kind', bb.skipped.length === 1 && /unknown kind/.test(bb.skipped[0].reason));
+  fact('block: doc section 7 says author.js skips block entries', /`block`/.test(sec7) && /unknown kind/.test(sec7));
+}
 
 // ---- WAIT: the owner's decisions, from section 8 ----
 

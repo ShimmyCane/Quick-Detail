@@ -1,0 +1,14 @@
+{
+  "schema": "quick-detail/portable-1",
+  "id": "d1000000000004",
+  "name": "Rated 4 hour roof",
+  "scale": "1\"=1'-0\"",
+  "tags": ["roof", "fire"],
+  "parentId": null,
+  "fork": null,
+  "created": 1766100000000,
+  "modified": 1766100300000,
+  "rating": 4,
+  "fireRating": "4hr",
+  "items": []
+}

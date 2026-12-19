@@ -1,0 +1,13 @@
+{
+  "schema": "quick-detail/portable-1",
+  "id": "d1000000000005",
+  "name": "Rating out of range",
+  "scale": "3\"=1'-0\"",
+  "tags": [],
+  "parentId": null,
+  "fork": null,
+  "created": 1766100000000,
+  "modified": 1766100000000,
+  "rating": 7,
+  "items": []
+}

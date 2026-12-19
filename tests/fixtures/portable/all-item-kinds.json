@@ -1,0 +1,75 @@
+{
+  "schema": "quick-detail/portable-1",
+  "id": "d1000000000002",
+  "name": "Every item kind",
+  "scale": "3\"=1'-0\"",
+  "tags": ["wall", "TEMP"],
+  "parentId": null,
+  "fork": null,
+  "created": 1766100000000,
+  "modified": 1766100600000,
+  "rating": 3,
+  "fireRating": "2hr",
+  "items": [
+    {
+      "id": "s100000000001",
+      "kind": "stroke",
+      "c": "blue",
+      "t0": 0,
+      "w": 0.08,
+      "pts": [[0, 0, 0.5, 0], [12, 0, 0.5, 40], [12, 8, 0.5, 80]]
+    },
+    {
+      "id": "n100000000002",
+      "kind": "note",
+      "text": "Gypsum board, 5/8 in",
+      "at": [1, 9],
+      "width": 3,
+      "height": null,
+      "size": 0.09375,
+      "justify": "auto",
+      "leaders": [
+        { "id": "l100000000003", "tip": [6, 4], "bends": [], "arrow": "filled" }
+      ]
+    },
+    {
+      "id": "m100000000004",
+      "kind": "dim",
+      "mode": "ortho",
+      "p1": [0, 0],
+      "p2": [12, 0],
+      "at": [6, -2],
+      "orient": "h",
+      "text": null,
+      "size": 0.09375,
+      "end": "tick",
+      "roundTo": null
+    },
+    {
+      "id": "h100000000005",
+      "kind": "hatch",
+      "pattern": "wood1",
+      "pts": [[0, 0], [4, 0], [4, 2], [0, 2]],
+      "outline": true
+    },
+    {
+      "id": "i100000000006",
+      "kind": "image",
+      "src": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AVN//2Q==",
+      "name": "site-photo",
+      "at": [0, 0],
+      "w": 2,
+      "h": 1.5,
+      "noPrint": true
+    },
+    {
+      "id": "b100000000007",
+      "kind": "block",
+      "sourceId": "d1000000000001",
+      "at": [14, 0],
+      "k": 1,
+      "opacity": 0.4,
+      "print": false
+    }
+  ]
+}

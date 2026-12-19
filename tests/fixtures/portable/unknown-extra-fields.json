@@ -1,0 +1,25 @@
+{
+  "schema": "quick-detail/portable-1",
+  "id": "d1000000000003",
+  "name": "Written by a later version",
+  "scale": "3\"=1'-0\"",
+  "tags": ["door"],
+  "parentId": null,
+  "fork": null,
+  "created": 1766100000000,
+  "modified": 1766100000000,
+  "rating": 2,
+  "futureNote": "This field does not exist in portable-1 and must be kept, not rejected.",
+  "futureList": [1, 2, 3],
+  "futureObject": { "anything": true },
+  "items": [
+    {
+      "id": "s100000000011",
+      "kind": "stroke",
+      "t0": 0,
+      "w": 0.08,
+      "pts": [[0, 0, 0.5, 0], [6, 0, 0.5, 20]],
+      "futureItemField": "kept as-is"
+    }
+  ]
+}

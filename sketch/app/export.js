@@ -15,7 +15,16 @@ function sheetCanvas(items, b, d, opts) {
   var bw = (b.maxx - b.minx) * z, bh = (b.maxy - b.miny) * z;
   var k = Math.min(1, 7000 / Math.max(bw + 2 * margin, bh + 2 * margin + titleH));
   z *= k;
-  var w = Math.ceil(Math.max(bw * k + 2 * margin, 3.2 * dpi)), h = Math.ceil(bh * k + 2 * margin + titleH);
+  // The sheet is at least wide enough for its title lines, so a long name is not cut off at the edge.
+  var probe = document.createElement('canvas').getContext('2d');
+  var name = (d.name || 'Untitled detail').toUpperCase();
+  probe.font = 'bold ' + Math.round(0.16 * dpi) + 'px ' + SK.FONT;
+  var titleW = probe.measureText(name).width;
+  probe.font = Math.round(0.11 * dpi) + 'px ' + SK.FONT;
+  var lines = [d.scale === 'NTS' ? 'NOT TO SCALE' : 'SCALE: ' + SK.scaleOf(d.scale).label];
+  if (d.tags && d.tags.length) lines.push('TAGS: ' + d.tags.join(', ').toUpperCase());
+  lines.forEach(function (t) { titleW = Math.max(titleW, probe.measureText(t).width); });
+  var w = Math.ceil(Math.max(bw * k + 2 * margin, 3.2 * dpi, titleW + 2 * margin)), h = Math.ceil(bh * k + 2 * margin + titleH);
   var cv = document.createElement('canvas');
   cv.width = w;
   cv.height = h;
@@ -26,7 +35,6 @@ function sheetCanvas(items, b, d, opts) {
   c.fillStyle = '#000';
   c.textAlign = 'left';
   c.font = 'bold ' + Math.round(0.16 * dpi) + 'px ' + SK.FONT;
-  var name = (d.name || 'Untitled detail').toUpperCase();
   var ty = h - titleH + 0.3 * dpi;
   c.fillText(name, margin, ty);
   c.fillRect(margin, ty + 0.06 * dpi, Math.max(c.measureText(name).width, 1.5 * dpi), Math.max(2, 0.012 * dpi));
@@ -68,23 +76,40 @@ function tagElements() {
   }).catch(function (e) { fail(e, 'Could not save the tags: '); });
 }
 
+// The metadata to put inside a JPEG. Tries the full record first, then a slim copy (short element records), then
+// the same copy with its element lists halved until it fits, and last with no lists. The picture is always written.
+function jpegMetaBytes(bytes, meta) {
+  var slim = clone(meta);
+  slim.scenes = (slim.scenes || []).map(function (sc) { return { index: sc.index, at: sc.at, said: (sc.said || '').slice(0, 160) }; });
+  slim.elements = (slim.elements || []).map(function (e) { return { type: e.type, label: e.label, tags: e.tags }; });
+  if (slim.elementsOnSheet) slim.elementsOnSheet = slim.elementsOnSheet.map(function (e) { return { type: e.type, label: e.label, tags: e.tags }; });
+  slim.truncated = true;
+  var tries = [meta, slim];
+  var keep = Math.max(slim.elements.length, (slim.elementsOnSheet || []).length);
+  while (keep > 0) {
+    keep = Math.floor(keep / 2);
+    var part = clone(slim);
+    part.elements = part.elements.slice(0, keep);
+    if (part.elementsOnSheet) part.elementsOnSheet = part.elementsOnSheet.slice(0, keep);
+    tries.push(part);
+  }
+  var none = clone(slim);
+  none.elements = [];
+  if (none.elementsOnSheet) none.elementsOnSheet = [];
+  tries.push(none);
+  for (var i = 0; i < tries.length; i++) {
+    try { return SK.jpegWithComment(bytes, JSON.stringify(tries[i])); } catch (err) { /* too long: try the next, smaller copy */ }
+  }
+  throw new Error('metadata too long for a JPEG comment');
+}
+
 // A JPEG with its metadata inside it (a JPEG comment), and the same metadata as a sidecar file.
-// If the metadata is too big for a comment, the image gets the summary and element labels only.
+// If the metadata is too big for a comment, the picture gets a smaller copy of it (see jpegMetaBytes).
 function jpegWithMeta(cv, name, meta, tabs) {
   return new Promise(function (resolve, reject) {
     cv.toBlob(function (blob) {
       blob.arrayBuffer().then(function (buf) {
-        var bytes = new Uint8Array(buf);
-        var tagged;
-        try {
-          tagged = SK.jpegWithComment(bytes, JSON.stringify(meta));
-        } catch (err) {
-          var slim = clone(meta);
-          slim.scenes = (slim.scenes || []).map(function (sc) { return { index: sc.index, at: sc.at, said: (sc.said || '').slice(0, 160) }; });
-          slim.elements = (slim.elements || []).map(function (e) { return { type: e.type, label: e.label, tags: e.tags }; });
-          slim.truncated = true;
-          tagged = SK.jpegWithComment(bytes, JSON.stringify(slim));
-        }
+        var tagged = jpegMetaBytes(new Uint8Array(buf), meta);
         var t = tabs || {};
         showExport(t.image, new Blob([tagged], { type: 'image/jpeg' }), name);
         showExport(t.meta, new Blob([JSON.stringify(meta, null, 1)], { type: 'application/json' }), name.replace(/\.jpg$/, '.metadata.json'));

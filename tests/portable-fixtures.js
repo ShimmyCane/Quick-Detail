@@ -5,8 +5,7 @@
 // The loader is injected: runFixtures(loader) takes a function. It is called with the parsed file and may return a
 // boolean, an object { ok, reason }, or a promise of either. A thrown error counts as a rejection, with its message as the reason.
 // Run from the project folder:  node tests/portable-fixtures.js
-// When run directly, the loader is SK.portable.fromJSON from the global object. If that is not there yet (the import
-// module is not merged), the test prints a WAIT line and exits 0. It does not require any module itself.
+// When run directly, the test loads sketch/units.js and sketch/portable-import.js itself, then uses SK.portable.fromJSON.
 // Prints ok, FAIL and WAIT lines. Exit code 1 when any check FAILs.
 'use strict';
 var fs = require('fs');
@@ -22,6 +21,10 @@ function normalize(result) {
   if (typeof result === 'boolean') return { ok: result, reason: result ? '' : 'rejected without a reason' };
   if (result && typeof result === 'object') {
     var reason = result.reason || result.error || result.message || '';
+    // The import module reports a rejection as { ok: false, errors: [{ path, reason }] }.
+    if (!reason && Array.isArray(result.errors) && result.errors.length) {
+      reason = result.errors.map(function (e) { return e.path + ' ' + e.reason; }).join('; ');
+    }
     if (typeof reason !== 'string') reason = String(reason);
     return { ok: result.ok === true, reason: reason };
   }
@@ -61,14 +64,15 @@ function runFixtures(loader, dir) {
   return names.reduce(function (chain, name) {
     return chain.then(function () {
       var want = files[name];
-      var doc;
+      var raw;
       try {
-        doc = JSON.parse(fs.readFileSync(path.join(folder, name), 'utf8'));
+        raw = fs.readFileSync(path.join(folder, name), 'utf8');
+        JSON.parse(raw);
       } catch (e) {
         bad(name + ': does not parse as JSON: ' + e.message);
         return;
       }
-      return Promise.resolve().then(function () { return loader(doc); }).then(
+      return Promise.resolve().then(function () { return loader(raw); }).then(
         function (res) { return normalize(res); },
         function (err) { return { ok: false, reason: (err && err.message) || String(err) }; }
       ).then(function (got) {
@@ -87,11 +91,14 @@ function runFixtures(loader, dir) {
 module.exports = { runFixtures: runFixtures };
 
 if (require.main === module) {
+  // Load the modules in the same order the page does: units first (SK.SCALES), then the import module.
+  require(path.join(__dirname, '..', 'sketch', 'units.js'));
+  require(path.join(__dirname, '..', 'sketch', 'portable-import.js'));
   var g = typeof globalThis !== 'undefined' ? globalThis : global;
   var loader = g.SK && g.SK.portable && typeof g.SK.portable.fromJSON === 'function' ? g.SK.portable.fromJSON : null;
   if (!loader) {
-    wait('portable-fixtures: waiting for the import module to be merged');
-    process.exit(0);
+    console.log('FAIL portable-fixtures: SK.portable.fromJSON did not load');
+    process.exit(1);
   }
   runFixtures(loader).then(function (c) {
     console.log('portable-fixtures: ' + c.pass + ' passed, ' + c.fail + ' failed');

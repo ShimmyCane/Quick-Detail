@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sketch/dxf-export.js · Quick Detail code map</title>
+<style>
+:root { --bg:#fbf6ea; --ink:#2d2a26; --muted:#6f685f; --mint:#d9f1ea; --peach:#fde3cf; --sky:#dbe7f6; --butter:#fff1b8; --sage:#dfeadf; --lilac:#ece3f6; --rose:#f8dfe4; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 "Avenir Next", "Segoe UI", system-ui, sans-serif; }
+main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 60px; }
+h1 { margin: 0 0 4px; } h1 code { font: inherit; background: none; padding: 0; } h3 { margin: 18px 0 6px; }
+h2 { margin: 32px 0 10px; padding: 6px 12px; border: 2.5px solid var(--ink); border-radius: 12px; background: var(--sage); box-shadow: 0 4px 0 var(--ink); display: inline-block; }
+a { color: inherit; } .muted { color: var(--muted); } .small { font-size: 13px; }
+nav.crumbs { font-size: 14px; margin-bottom: 12px; } nav.crumbs a { margin-right: 10px; }
+.flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; align-items: stretch; }
+.box { border: 2.5px solid var(--ink); border-radius: 14px; padding: 10px 12px; background: #fff; box-shadow: 0 4px 0 var(--ink); }
+.box h3 { margin: 0 0 4px; font-size: 15px; } .box p { margin: 0 0 6px; font-size: 13.5px; } .box ul { margin: 4px 0 0; padding-left: 18px; font-size: 13.5px; }
+.b1 { background: var(--butter); } .b2 { background: var(--peach); } .b3 { background: var(--mint); } .b4 { background: var(--sky); } .b5 { background: var(--lilac); } .b6 { background: var(--rose); }
+.arrow { text-align: center; font-size: 22px; font-weight: 800; margin: 6px 0; }
+table { width: 100%; border-collapse: collapse; background: #fff; border: 2.5px solid var(--ink); border-radius: 12px; overflow: hidden; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1.5px solid #e6dccb; vertical-align: top; font-size: 14px; }
+th { background: var(--mint); position: sticky; top: 0; }
+code { font: 13px ui-monospace, Menlo, Consolas, monospace; background: #f4efe3; padding: 1px 4px; border-radius: 5px; }
+td.n { white-space: nowrap; font: 13px ui-monospace, Menlo, Consolas, monospace; color: var(--muted); }
+td.name { white-space: nowrap; } .tag { display: inline-block; font-size: 11.5px; padding: 0 6px; border: 1.5px solid var(--ink); border-radius: 8px; margin-left: 4px; background: #fff; }
+.wrap { overflow-x: auto; } pre { background: #fff; border: 2.5px solid var(--ink); border-radius: 12px; padding: 12px; overflow-x: auto; font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; }
+input.find { width: 100%; max-width: 420px; padding: 8px 12px; font: inherit; border: 2.5px solid var(--ink); border-radius: 10px; margin: 6px 0 10px; }
+.warn { border: 2.5px solid var(--ink); border-radius: 12px; padding: 10px 14px; background: var(--rose); box-shadow: 0 4px 0 var(--ink); }
+</style>
+</head>
+<body>
+<main>
+<nav class="crumbs"><a href="../index.html">← Code map</a><a href="../review.html">Review notes</a></nav>
+<h1><code>sketch/dxf-export.js</code></h1>
+<p class="muted">308 lines · Library 13 of 25 in the load order.</p>
+<h2>What it does</h2>
+<p>DXF export (QD-PORT-006). Pure: no DOM, no file access, so the same file runs in the page and in Node tests.<br>
+SK.dxf.fromItems(items, options) turns a detail's items into an ASCII DXF file, AutoCAD R12 (AC1009).<br>
+<br>
+What it writes, for each item kind in docs/format/detail-format.md:<br>
+  stroke  -&gt; LINE segments on DETAIL_LINES (a curve is a chain of short segments; no LWPOLYLINE, which R12 does not have)<br>
+  note    -&gt; one TEXT per line of text on DETAIL_TEXT; one LINE chain per leader on DETAIL_LEADERS<br>
+  dim     -&gt; extension lines, a dimension line and a TEXT value on DETAIL_DIMS; an angular dim's arc is 24 segments<br>
+  hatch   -&gt; the closed boundary as LINE segments on DETAIL_HATCH (the pattern itself is not drawn)<br>
+  image   -&gt; the picture's outline box on DETAIL_IMAGES (the picture itself is not exported)<br>
+  block   -&gt; not drawn: its source detail is not in this record. Reported.<br>
+<br>
+Units: real inches. $INSUNITS is 1 (inches). Sheet y grows downward; DXF y grows upward, so y is written negated<br>
+unless options.flipY is false. Numbers are written with up to 10 decimal places, trailing zeros removed.<br>
+Line endings: CRLF on every line, and the file ends with a CRLF after &quot;EOF&quot;. The number of lines is always even.<br>
+<br>
+Invalid input: a coordinate or size that is not a finite number (or is larger than 1e12 in size) is skipped, not written.<br>
+Each skipped value is listed in options.report, which is an array the caller passes in. Nothing is thrown for bad items.</p>
+<h2>Values</h2>
+<div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>
+<tr><td class="n">304</td><td class="name"><code>SK.dxf</code></td><td><span class="muted">—</span></td><td><span class="tag">test: dxf-export.js</span></td></tr>
+</table></div>
+<h2>Private helpers</h2>
+<div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th></tr>
+<tr><td class="n">41</td><td class="name"><code>fmt(n, places)</code></td><td>Writes a number with up to 10 decimal places and no trailing zeros. -0 is written as 0.</td></tr>
+<tr><td class="n">48</td><td class="name"><code>isNum(v)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">50</td><td class="name"><code>makeCtx(item, report)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">53</td><td class="name"><code>push(entry)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">79</td><td class="name"><code>pt(p, flip)</code></td><td>Each entity is a list of [group code, value] pairs. Points are in sheet inches; the writer maps y when flipY is on.</td></tr>
+<tr><td class="n">81</td><td class="name"><code>line(out, layer, a, b, flip)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">89</td><td class="name"><code>chain(out, layer, pts, flip, closed)</code></td><td>A chain of segments through pts, in order. Fewer than two points draws nothing.</td></tr>
+<tr><td class="n">94</td><td class="name"><code>text(out, layer, at, height, str, flip)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">248</td><td class="name"><code>assemble(entities)</code></td><td><span class="muted">—</span></td></tr>
+</table></div>
+
+<p class="muted small">Generated by <code>node tools/codemap.js</code> from the code on 2026-12-19. Line numbers are current as of that run. Do not edit this page by hand: change the code's comments and run the script again.</p>
+</main>
+</body>
+</html>

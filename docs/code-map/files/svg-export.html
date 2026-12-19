@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sketch/svg-export.js · Quick Detail code map</title>
+<style>
+:root { --bg:#fbf6ea; --ink:#2d2a26; --muted:#6f685f; --mint:#d9f1ea; --peach:#fde3cf; --sky:#dbe7f6; --butter:#fff1b8; --sage:#dfeadf; --lilac:#ece3f6; --rose:#f8dfe4; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 "Avenir Next", "Segoe UI", system-ui, sans-serif; }
+main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 60px; }
+h1 { margin: 0 0 4px; } h1 code { font: inherit; background: none; padding: 0; } h3 { margin: 18px 0 6px; }
+h2 { margin: 32px 0 10px; padding: 6px 12px; border: 2.5px solid var(--ink); border-radius: 12px; background: var(--sage); box-shadow: 0 4px 0 var(--ink); display: inline-block; }
+a { color: inherit; } .muted { color: var(--muted); } .small { font-size: 13px; }
+nav.crumbs { font-size: 14px; margin-bottom: 12px; } nav.crumbs a { margin-right: 10px; }
+.flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; align-items: stretch; }
+.box { border: 2.5px solid var(--ink); border-radius: 14px; padding: 10px 12px; background: #fff; box-shadow: 0 4px 0 var(--ink); }
+.box h3 { margin: 0 0 4px; font-size: 15px; } .box p { margin: 0 0 6px; font-size: 13.5px; } .box ul { margin: 4px 0 0; padding-left: 18px; font-size: 13.5px; }
+.b1 { background: var(--butter); } .b2 { background: var(--peach); } .b3 { background: var(--mint); } .b4 { background: var(--sky); } .b5 { background: var(--lilac); } .b6 { background: var(--rose); }
+.arrow { text-align: center; font-size: 22px; font-weight: 800; margin: 6px 0; }
+table { width: 100%; border-collapse: collapse; background: #fff; border: 2.5px solid var(--ink); border-radius: 12px; overflow: hidden; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1.5px solid #e6dccb; vertical-align: top; font-size: 14px; }
+th { background: var(--mint); position: sticky; top: 0; }
+code { font: 13px ui-monospace, Menlo, Consolas, monospace; background: #f4efe3; padding: 1px 4px; border-radius: 5px; }
+td.n { white-space: nowrap; font: 13px ui-monospace, Menlo, Consolas, monospace; color: var(--muted); }
+td.name { white-space: nowrap; } .tag { display: inline-block; font-size: 11.5px; padding: 0 6px; border: 1.5px solid var(--ink); border-radius: 8px; margin-left: 4px; background: #fff; }
+.wrap { overflow-x: auto; } pre { background: #fff; border: 2.5px solid var(--ink); border-radius: 12px; padding: 12px; overflow-x: auto; font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; }
+input.find { width: 100%; max-width: 420px; padding: 8px 12px; font: inherit; border: 2.5px solid var(--ink); border-radius: 10px; margin: 6px 0 10px; }
+.warn { border: 2.5px solid var(--ink); border-radius: 12px; padding: 10px 14px; background: var(--rose); box-shadow: 0 4px 0 var(--ink); }
+</style>
+</head>
+<body>
+<main>
+<nav class="crumbs"><a href="../index.html">← Code map</a><a href="../review.html">Review notes</a></nav>
+<h1><code>sketch/svg-export.js</code></h1>
+<p class="muted">281 lines · Library 12 of 25 in the load order.</p>
+<h2>What it does</h2>
+<p>SVG export of a detail's geometry: vectors in real inches, not a screenshot.<br>
+Pure: runs in the page and in Node. SK.svg.fromItems(items, options) returns one SVG document as a string.<br>
+<br>
+Units: one SVG user unit is one real inch. The root has width and height in inches and a viewBox in the same<br>
+units, so a viewer or CAD import reads 1 unit = 1 inch. The root also carries data-qd-units=&quot;in&quot; and<br>
+data-qd-scale-factor (real inches per paper inch). The y axis grows downward, as on the sheet, so there is no flip.<br>
+<br>
+Options (all optional):<br>
+  factor     real inches per paper inch (default 4, the default scale 3&quot;=1'-0&quot;)<br>
+  scaleKey   the scale's name, written as data-qd-scale<br>
+  margin     inches of space around the drawing (default 0.25). An empty detail is a 1 x 1 inch sheet.<br>
+  ink        colour for ink and for any pen that is not known (default #000000)<br>
+  mono       true: every pen is drawn in ink<br>
+  caps       true: note text in capitals, as the sheet shows it<br>
+  roundTo    rounding for dimension text, as in SK.dimText<br>
+  measure    function(text, size) -&gt; width in inches. Default: half the text height per character.<br>
+  title      text for a &lt;title&gt; element<br>
+  skipped    an array; each item left out is pushed as { id, kind, reason }<br>
+<br>
+What is drawn: stroke (a polyline; curves are already sampled points, and pressure is not used), note (its text<br>
+lines, leaders and arrowheads), dim (extension lines, dimension line, ticks or arrows, text), hatch (pattern lines,<br>
+stipple dots, solid fills, and the outline when set). Not drawn: image (a picture) and block (a reference to<br>
+another detail); both are left out and listed in skipped. Rectangles and circles are not item kinds in the format,<br>
+so there is nothing to draw for them.<br>
+<br>
+Text is written as &lt;text&gt; with every character escaped (&amp;, &lt;, &gt;, quotes). Control characters that XML forbids are<br>
+removed. A number that is not finite is dropped: a bad stroke point is left out, a note leader or hatch with a bad<br>
+point is left out, and an item whose anchor point is bad is skipped.</p>
+<h2>Values</h2>
+<div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>
+<tr><td class="n">33</td><td class="name"><code>SK.svg</code></td><td><span class="muted">—</span></td><td><span class="tag">test: svg-export.js</span></td></tr>
+</table></div>
+<h2>Private helpers</h2>
+<div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th></tr>
+<tr><td class="n">44</td><td class="name"><code>finite(v)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">45</td><td class="name"><code>okPt(p)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">46</td><td class="name"><code>okPts(list)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">50</td><td class="name"><code>num(v)</code></td><td>A number as SVG writes it: up to six decimals, no negative zero.</td></tr>
+<tr><td class="n">53</td><td class="name"><code>esc(s)</code></td><td>Escapes text for an XML text node or a double-quoted attribute.</td></tr>
+<tr><td class="n">59</td><td class="name"><code>cleanText(s)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">61</td><td class="name"><code>defaultMeasure(text, size)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">63</td><td class="name"><code>contextOf(o)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">82</td><td class="name"><code>grow(cx, x, y)</code></td><td>Widens the drawing's box to take in one point.</td></tr>
+<tr><td class="n">91</td><td class="name"><code>colourOf(c, cx)</code></td><td>The pen colour as a colour SVG can use. Names come from SK.PENS, #rrggbb is kept, anything else is the ink.</td></tr>
+<tr><td class="n">99</td><td class="name"><code>pathD(pts, closed)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">104</td><td class="name"><code>growPts(cx, pts, r)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">110</td><td class="name"><code>primSvg(pr, col, width, cx)</code></td><td>A drawing primitive from annot.js or hatch.js (path, dot, text) as one SVG element, or null when it has no usable geometry. A primitive with any bad number is dropped whole, because its shape would be wrong.</td></tr>
+<tr><td class="n">149</td><td class="name"><code>primsOut(prims, col, width, cx)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">159</td><td class="name"><code>strokeOut(it, col, cx)</code></td><td>A polyline of a stroke. Bad points are dropped; one point left is a dot.</td></tr>
+<tr><td class="n">175</td><td class="name"><code>noteOut(it, col, cx)</code></td><td>A note: its layout from annot.js. Leaders with a bad tip or bad bends are cut down, and a bad anchor skips the note.</td></tr>
+<tr><td class="n">195</td><td class="name"><code>dimOut(it, col, cx)</code></td><td>A dimension: its layout from annot.js. Needs its two measured points (and the vertex, when angular).</td></tr>
+<tr><td class="n">217</td><td class="name"><code>hatchOut(it, col, cx)</code></td><td>A hatch: its fill lines from hatch.js inside its polygon, and its outline when set.</td></tr>
+<tr><td class="n">227</td><td class="name"><code>drawItem(it, cx)</code></td><td>Draws one item. Returns { els, reason } where reason says why nothing was drawn.</td></tr>
+</table></div>
+
+<p class="muted small">Generated by <code>node tools/codemap.js</code> from the code on 2026-12-19. Line numbers are current as of that run. Do not edit this page by hand: change the code's comments and run the script again.</p>
+</main>
+</body>
+</html>

@@ -46,7 +46,8 @@
   function num(v, path, errs, o) {
     o = o || {};
     if (typeof v !== 'number' || !isFinite(v)) return fail(errs, path, 'must be a finite number');
-    if (Math.abs(v) > LIMIT) return fail(errs, path, 'is outside the limit of plus or minus 1000000');
+    var lim = o.limit !== undefined ? o.limit : LIMIT;
+    if (Math.abs(v) > lim) return fail(errs, path, 'is outside the limit of plus or minus ' + lim);
     if (o.min !== undefined && v < o.min) return fail(errs, path, 'must be at least ' + o.min);
     if (o.max !== undefined && v > o.max) return fail(errs, path, 'must be at most ' + o.max);
     if (o.above !== undefined && v <= o.above) return fail(errs, path, 'must be more than ' + o.above);
@@ -235,8 +236,8 @@
         return keys.indexOf(v) >= 0 || fail(e, p, 'is not a known scale');
       }, true),
       field(data, 'tags', '', errs, function (v, p, e) { return list(v, p, e, 0, function (t, tp, te) { return str(t, tp, te, true); }); }, false),
-      field(data, 'created', '', errs, function (v, p, e) { return v === null || num(v, p, e, { min: 0 }); }, false),
-      field(data, 'modified', '', errs, function (v, p, e) { return v === null || num(v, p, e, { min: 0 }); }, false),
+      field(data, 'created', '', errs, function (v, p, e) { return v === null || num(v, p, e, { min: 0, limit: 1e15 }); }, false),
+      field(data, 'modified', '', errs, function (v, p, e) { return v === null || num(v, p, e, { min: 0, limit: Infinity }); }, false),
       field(data, 'rating', '', errs, function (v, p, e) {
         if (v === null) return true;
         if (!num(v, p, e, { min: 0, max: 5 })) return false;

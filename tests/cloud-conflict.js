@@ -129,13 +129,13 @@ SK.Cloud.cloudRowOf('d-conflict-1').then(function (row) {
   var up = fnText('uploadToCloud'), now = fnText('uploadNow'), load = fnText('loadCloudCopy');
 
   check('the upload reads the cloud copy before anything is written', up.indexOf('SK.Cloud.cloudRowOf(') >= 0 && up.indexOf('SK.decideSync(') >= 0
-    && up.indexOf('SK.Cloud.cloudRowOf(') < up.indexOf('uploadNow(d)'));
+    && up.indexOf('SK.Cloud.cloudRowOf(') < up.indexOf('uploadNow(d, copy, list)'));
   check('uploadToCloud does not write the cloud itself: uploadNow does, after the rule', up.indexOf('SK.Cloud.upload(') < 0 && now.indexOf('SK.Cloud.upload(') >= 0);
   check('a load of the cloud copy saves this device\'s copy as a version before it replaces it',
     load.indexOf('saveCopyVersion(row, d)') >= 0 && load.indexOf('saveCopyVersion(row, d)') < load.indexOf('d.items = items'));
   check('an upload that replaces a changed cloud copy saves that copy as a version first',
-    up.indexOf('saveCopyVersion(row') >= 0 && up.indexOf('saveCopyVersion(row') < up.indexOf('uploadNow(d)'));
-  check('the upload records the cloud edit time it wrote (cloudSeen)', now.indexOf('d.cloudSeen = Date.parse(u.plan.detail.updated_at)') >= 0);
+    up.indexOf('saveCopyVersion(row') >= 0 && up.indexOf('saveCopyVersion(row') < up.indexOf('uploadNow(d, copy, list)'));
+  check('the upload records the cloud edit time it wrote (cloudSeen)', now.indexOf("written = Date.parse(u.plan.detail.updated_at)") >= 0 && now.indexOf('d.cloudSeen = written') >= 0);
   check('the open of a cloud copy records the cloud edit time it came from (cloudSeen)', app.indexOf('cloudSeen: d.modified') >= 0);
   check('the person is told when a newer cloud copy was loaded, in this exact sentence',
     app.indexOf("'A newer copy from another device was loaded. Your copy is saved as a version.'") >= 0);

@@ -25,14 +25,19 @@ function activity() {
   stopTimer = setTimeout(stopRecording, AUTO_STOP_MS);
 }
 
-// Stops the take and saves it as a recording, unless nothing happened.
+// The take being saved, and how many saves are running. A switch of detail or an upload waits for it, so the
+// recording is in the store before the detail or the upload reads its sessions (owner decision S2).
+var takeSaving = Promise.resolve(), takeSaves = 0;
+// Stops the take and saves it as a recording, unless nothing happened. Resolves when the save has finished.
+// With no take running, it resolves when a take that is still being saved has finished.
 function stopRecording() {
   var r = take;
-  if (!r) return Promise.resolve();
+  if (!r) return takeSaving;
   take = null;
   clearTimeout(stopTimer);
   showRec(false);
-  return SK.stopTake(r).then(function (res) {
+  takeSaves++;
+  takeSaving = SK.stopTake(r).then(function (res) {
     if (!r.events.length && !r.speech.length) { updateScenes(); return; }
     var s = {
       id: uid('r'), detailId: r.detailId, created: Date.now() - res.duration, duration: res.duration,
@@ -44,7 +49,9 @@ function stopRecording() {
       updateScenes();
       if (panelKind === 'log') renderLog();
     });
-  }).catch(function (e) { fail(e, 'Could not save the recording: '); });
+  }).catch(function (e) { fail(e, 'Could not save the recording: '); })
+    .then(function () { takeSaves--; });
+  return takeSaving;
 }
 
 // Marks a new scene (the scene button or N), with a flash.

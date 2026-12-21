@@ -236,12 +236,13 @@ function uniqueItemIds(raw) {
 
 // from: the detail whose block was used to open this one (see openSource), or nothing.
 function openDetail(raw, from) {
+  // A take that is recording or still being saved is saved first, so the switch sees its scenes (owner decision S2).
+  if (take || takeSaves > 0) return stopRecording().then(function () { return openDetail(raw, from); });
   var fixed = withDefaults(raw), ids = uniqueItemIds(fixed.d), d = ids.d;
   var said = [];
   if (fixed.notes.length) said.push('Opened with defaults for ' + fixed.notes.join('; ') + '.');
   if (ids.changed) said.push('Two parts had the same id; one was given a new id.');
   if (said.length) toast(said.join(' ') + ' The saved record is unchanged until you edit it.');
-  if (take) stopRecording();
   if (pb) exitReplay();
   if (detail && detail.id !== d.id) {
     saveUnlessDefaults().catch(function () {});

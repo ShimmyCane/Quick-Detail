@@ -515,10 +515,13 @@ document.addEventListener('visibilitychange', function () {
     stopRecording();
     SK.Mic.close();
     flushUnsaved();   // a change not yet saved goes now (details.js); an untouched damaged record is not rewritten
+    // The take that was just stopped is stored as a scene, which is a change too: once it is stored, the detail goes again.
+    stopRecording().then(flushUnsaved);
   }
 });
-// The page is closed or reloaded: a change not yet saved goes now, not after the 400 ms delay (Q7).
-window.addEventListener('pagehide', flushUnsaved);
+// The page is closed or reloaded: a change not yet saved goes now, not after the 400 ms delay (Q7). A take still
+// recording is stopped first. A pagehide cannot wait for a store write, so a take still being written may be lost (S2).
+window.addEventListener('pagehide', function () { if (take) stopRecording(); flushUnsaved(); });
 // iPad: pinch zooms the sheet, never the page. Safari's own page zoom is blocked.
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (ev) {
   document.addEventListener(ev, function (e) { e.preventDefault(); }, { passive: false });

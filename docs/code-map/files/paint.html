@@ -33,7 +33,7 @@ input.find { width: 100%; max-width: 420px; padding: 8px 12px; font: inherit; bo
 <main>
 <nav class="crumbs"><a href="../index.html">← Code map</a><a href="../review.html">Review notes</a></nav>
 <h1><code>sketch/paint.js</code></h1>
-<p class="muted">Browser services · 332 lines · Library 18 of 25 in the load order.</p>
+<p class="muted">Browser services · 338 lines · Library 18 of 26 in the load order.</p>
 <h2>What it does</h2>
 <p>painting items onto a canvas at a view, for the sheet, thumbnails and exports.<br>
 A view is { x, y, z }: the world point (inches) at the top-left corner, and CSS pixels per world inch.</p>
@@ -50,14 +50,17 @@ A view is { x, y, z }: the world point (inches) at the top-left corner, and CSS 
 <tr><td class="n">187</td><td class="name"><code>SK.toScreen(v, p)</code></td><td><span class="muted">—</span></td><td><a href="app-canvas.html">canvas</a>, <a href="app-tools.html">tools</a>, <a href="app-editor.html">editor</a>, <span class="tag">test: browser-text-dims.js</span>, <span class="tag">test: browser-tools-mouse.js</span>, <span class="tag">test: browser-view-select.js</span>, <span class="tag">test: coordinates.js</span>, <span class="tag">test: visual-regression.js</span></td></tr>
 <tr><td class="n">188</td><td class="name"><code>SK.toWorld(v, s)</code></td><td><span class="muted">—</span></td><td><a href="app-input.html">input</a>, <a href="app-tools.html">tools</a>, <a href="app-panels.html">panels</a>, <a href="app-branches.html">branches</a>, <span class="tag">test: browser-view-select.js</span>, <span class="tag">test: coordinates.js</span></td></tr>
 <tr><td class="n">191</td><td class="name"><code>SK.fitView(b, w, h, pad, maxZ)</code></td><td>A view that fits bounds into w × h CSS pixels with a margin.</td><td><a href="app-input.html">input</a>, <a href="app-log.html">log</a>, <a href="gifs.html">gifs</a>, <a href="viewer.html">viewer</a>, <span class="tag">test: coordinates.js</span></td></tr>
-<tr><td class="n">207</td><td class="name"><code>SK.paint(c, items, v, opts)</code></td><td>Paints items. c is a 2D context whose transform maps CSS pixels to device pixels by <code>ratio</code>. opts: { ac, ink, paper, fill (bool), dim (array of ids drawn faded), w, h }</td><td><a href="app-canvas.html">canvas</a>, <a href="app-export.html">export</a>, <a href="gifs.html">gifs</a>, <a href="viewer.html">viewer</a>, <span class="tag">test: browser-tool-steps.js</span></td></tr>
-<tr><td class="n">321</td><td class="name"><code>SK.picture(items, b, w, h, opts)</code></td><td>A canvas of items fitted to bounds b, for thumbnails and exports.</td><td><a href="app-log.html">log</a>, <a href="app-library.html">library</a>, <a href="app-library-info.html">library-info</a>, <a href="viewer.html">viewer</a></td></tr>
+<tr><td class="n">203</td><td class="name"><code>SK.strokeWidth(s)</code></td><td><span class="muted">—</span></td><td><span class="tag">test: stroke-width.js</span></td></tr>
+<tr><td class="n">209</td><td class="name"><code>SK.strokeLinePx(s, z)</code></td><td>The on-screen line width (CSS pixels) for a stroke at zoom z.</td><td><a href="app-canvas.html">canvas</a>, <span class="tag">test: browser-live-pen-width.js</span>, <span class="tag">test: stroke-width.js</span></td></tr>
+<tr><td class="n">213</td><td class="name"><code>SK.paint(c, items, v, opts)</code></td><td>Paints items. c is a 2D context whose transform maps CSS pixels to device pixels by <code>ratio</code>. opts: { ac, ink, paper, fill (bool), dim (array of ids drawn faded), w, h }</td><td><a href="app-canvas.html">canvas</a>, <a href="app-export.html">export</a>, <a href="gifs.html">gifs</a>, <a href="viewer.html">viewer</a>, <span class="tag">test: browser-live-pen-width.js</span>, <span class="tag">test: browser-tool-steps.js</span></td></tr>
+<tr><td class="n">327</td><td class="name"><code>SK.picture(items, b, w, h, opts)</code></td><td>A canvas of items fitted to bounds b, for thumbnails and exports.</td><td><a href="app-log.html">log</a>, <a href="app-library.html">library</a>, <a href="app-library-info.html">library-info</a>, <a href="viewer.html">viewer</a></td></tr>
 </table></div>
 <h2>Values</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>
 <tr><td class="n">7</td><td class="name"><code>SK.FONT</code></td><td><span class="muted">—</span></td><td><a href="app-export.html">export</a>, <span class="tag">test: browser-export-png-jpeg.js</span></td></tr>
 <tr><td class="n">14</td><td class="name"><code>SK.strokeShape</code></td><td>How a pen stroke is drawn, set from Settings → Drawing. shape: 'curves' = an arc where the stroke runs round a circle, else smooth curves through the midpoints;        'arcs' = a chain of circular arcs, one per run of points that lies on a circle, else straight segments;        'polyline' = straight segments through each kept point;        'sketch' = the polyline with a small, even hand-drawn wobble between its points (see SK.sketchPath). keep: the share of a stroke's points that are drawn (0.5 to 1). Fewer points give coarser, choppier lines.</td><td><a href="app-settings.html">settings</a>, <span class="tag">test: drawing-settings.js</span></td></tr>
 <tr><td class="n">112</td><td class="name"><code>SK.SKETCH</code></td><td>The Sketchy shape: a hand-drawn wobble. Each stretch longer than SK.SKETCH.gap screen pixels gets a control point every gap pixels, pushed sideways by a smooth offset of at most SK.SKETCH.amp pixels. The offset is fixed in screen pixels, so the wobble looks the same at every zoom, and it is seeded from the stroke's id, so a redraw does not change it.</td><td><span class="tag">test: sketchy-line.js</span></td></tr>
+<tr><td class="n">202</td><td class="name"><code>SK.STROKE_MIN_PX</code></td><td>The width rule for a pen stroke, shared by the final stroke and the live preview while the pen is down. The weight is scaled by the average pressure over the stroke's points, so a stroke has one width along its length. The width is never thinner than SK.STROKE_MIN_PX on screen.</td><td><span class="tag">test: stroke-width.js</span></td></tr>
 </table></div>
 <h2>Private helpers</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th></tr>
@@ -65,8 +68,7 @@ A view is { x, y, z }: the world point (inches) at the top-left corner, and CSS 
 <tr><td class="n">72</td><td class="name"><code>chordArc(f, a, b)</code></td><td>The arc through a run's two real end points, with the radius and side of the fitted circle. Its end points are exactly a and b, so the arc meets the next run where that run starts. Returns { cx, cy, r, a0, sweep } in world units.</td></tr>
 <tr><td class="n">140</td><td class="name"><code>imageOf(src)</code></td><td><span class="muted">—</span></td></tr>
 <tr><td class="n">174</td><td class="name"><code>line(k, horizontal)</code></td><td><span class="muted">—</span></td></tr>
-<tr><td class="n">199</td><td class="name"><code>strokeWidth(s)</code></td><td><span class="muted">—</span></td></tr>
-<tr><td class="n">290</td><td class="name"><code>paintPrim(c, pr, v, annoW)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">296</td><td class="name"><code>paintPrim(c, pr, v, annoW)</code></td><td><span class="muted">—</span></td></tr>
 </table></div>
 
 <p class="muted small">Generated by <code>node tools/codemap.js</code> from the code on 2026-12-21. Line numbers are current as of that run. Do not edit this page by hand: change the code's comments and run the script again.</p>

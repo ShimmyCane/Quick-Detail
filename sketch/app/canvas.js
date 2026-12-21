@@ -198,13 +198,16 @@ function drawMarquee(col) {
 }
 
 // Live pen: only the newest piece is painted; the whole stroke is repainted on pen up.
+// The width is the same rule as the final stroke (SK.strokeLinePx), using the average pressure of the points so far.
+// The last piece therefore matches the final stroke exactly. Earlier pieces keep the width they had when painted
+// until pen up, when the whole stroke is repainted.
 function drawPiece(item, a, b) {
   var col = colors();
   var sa = SK.toScreen(view, a), sb = SK.toScreen(view, b);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.strokeStyle = col.ink;
   ctx.lineCap = 'round';
-  ctx.lineWidth = Math.max(item.w * (0.55 + 0.9 * b[2]) * view.z, 0.5);
+  ctx.lineWidth = SK.strokeLinePx(item, view.z);
   ctx.beginPath();
   ctx.moveTo(sa[0], sa[1]);
   ctx.lineTo(sb[0] + 0.01, sb[1]);

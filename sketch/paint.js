@@ -196,11 +196,17 @@
     return { x: b.minx - (w / z - bw) / 2, y: b.miny - (h / z - bh) / 2, z: z };
   };
 
-  function strokeWidth(s) {
+  // The width rule for a pen stroke, shared by the final stroke and the live preview while the pen is down.
+  // The weight is scaled by the average pressure over the stroke's points, so a stroke has one width along its length.
+  // The width is never thinner than SK.STROKE_MIN_PX on screen.
+  SK.STROKE_MIN_PX = 0.9;
+  SK.strokeWidth = function (s) {
     var sum = 0;
     s.pts.forEach(function (p) { sum += p[2]; });
     return s.w * (0.55 + 0.9 * sum / s.pts.length);
-  }
+  };
+  // The on-screen line width (CSS pixels) for a stroke at zoom z.
+  SK.strokeLinePx = function (s, z) { return Math.max(SK.strokeWidth(s) * z, SK.STROKE_MIN_PX); };
 
   // Paints items. c is a 2D context whose transform maps CSS pixels to device pixels by `ratio`.
   // opts: { ac, ink, paper, fill (bool), dim (array of ids drawn faded), w, h }
@@ -245,7 +251,7 @@
       if (it.kind === 'stroke') {
         var p = it.pts;
         if (!p.length) return;
-        c.lineWidth = Math.max(strokeWidth(it) * v.z, 0.9);
+        c.lineWidth = SK.strokeLinePx(it, v.z);
         c.beginPath();
         var s0 = SK.toScreen(v, p[0]);
         c.moveTo(s0[0], s0[1]);

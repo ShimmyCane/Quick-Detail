@@ -221,12 +221,33 @@ check('the roundTo option changes the dimension text', entities(roundOut, 'TEXT'
 var dflt = DX.fromItems([{ id: 'n10', kind: 'note', text: 'Default', at: [0, 0], leaders: [] }], { factor: SK.scaleOf(SK.DEFAULT_SCALE).factor });
 check('at the default scale (3"=1\'-0", factor 4) a note with no size is 3/32 x 4 = 0.375 inch high', entities(dflt, 'TEXT')[0] && entities(dflt, 'TEXT')[0]['40'] === '0.375', entities(dflt, 'TEXT')[0] && entities(dflt, 'TEXT')[0]['40']);
 
-// --- Encoding: UTF-8 bytes, declared in the header ---
+// --- Encoding: single bytes (Windows-1252) with \U+XXXX escapes, as AutoCAD reads pre-2007 DXF (not UTF-8) ---
+// The bytes as a latin1 string, so each byte is one character and a byte check is a string check.
+function asBytes(str) { return Buffer.from(DX.toBytes(str)).toString('latin1'); }
+function nonAscii(str) { return asBytes(str).split('').filter(function (c) { return c.charCodeAt(0) >= 0x80; }).map(function (c) { return c.charCodeAt(0).toString(16).toUpperCase(); }); }
 var uni = DX.fromItems([{ id: 'n9', kind: 'note', text: 'Caf\u00e9 5\u00b0', at: [0, 0], width: 5, size: 1, leaders: [] }]);
-var bytes = Buffer.from(uni, 'utf8');
-check('the header declares $DWGCODEPAGE UTF-8', uni.indexOf('$DWGCODEPAGE\r\n3\r\nUTF-8\r\n') >= 0);
-check('non-ASCII text is written as UTF-8 bytes (e acute is C3 A9)', bytes.indexOf(Buffer.from([0xC3, 0xA9])) >= 0);
-check('the text reads back as the same characters', bytes.toString('utf8').indexOf('Caf\u00e9 5\u00b0') >= 0);
+var ubytes = asBytes(uni);
+check('the header declares $DWGCODEPAGE ANSI_1252', ubytes.indexOf('$DWGCODEPAGE\r\n3\r\nANSI_1252\r\n') >= 0 && ubytes.indexOf('UTF-8') < 0);
+check('e acute (U+00E9) is one byte E9 in the file', ubytes.indexOf('Caf' + String.fromCharCode(0xE9)) >= 0);
+check('degree sign (U+00B0) is one byte B0 in the file', ubytes.indexOf('5' + String.fromCharCode(0xB0)) >= 0);
+check('the only non-ASCII bytes in that file are E9 and B0', nonAscii(uni).join(',') === 'E9,B0', nonAscii(uni).join(','));
+check('the file has no UTF-8 multi-byte sequence for e acute (C3 A9)', ubytes.indexOf(String.fromCharCode(0xC3, 0xA9)) < 0);
+check('Windows-1252 euro sign (U+20AC) is byte 80', asBytes('\u20ac') === String.fromCharCode(0x80));
+check('Windows-1252 curly quote (U+201C) is byte 93', asBytes('\u201c') === String.fromCharCode(0x93));
+check('undefined Windows-1252 byte (U+0081) is written as an escape', asBytes('\u0081') === '\\U+0081');
+var cyr = asBytes('\u0416');
+check('a Cyrillic character (U+0416) is the escape text \\U+0416', cyr === '\\U+0416', cyr);
+var cjk = asBytes('\u4e2d');
+check('a Chinese character (U+4E2D) is the escape text \\U+4E2D', cjk === '\\U+4E2D', cjk);
+check('no UTF-8 sequences: Chinese text has no bytes at or above 0x80', nonAscii('\u4e2d\u6587').length === 0 && asBytes('\u4e2d').indexOf('\\U+4E2D') === 0);
+check('an astral character (U+1F600) is two surrogate escapes', asBytes('\ud83d\ude00') === '\\U+D83D\\U+DE00', asBytes('\ud83d\ude00'));
+check('a literal backslash-U+ in text is escaped as \\U+005C', asBytes('a\\U+0041b') === 'a\\U+005CU+0041b', asBytes('a\\U+0041b'));
+check('a backslash not followed by U+ is written as is', asBytes('a\\b') === 'a\\b');
+check('ASCII text is plain ASCII bytes', asBytes('Wall 2x4 @16"') === 'Wall 2x4 @16"');
+var chinese = DX.fromItems([{ id: 'n11', kind: 'note', text: '\u4e2d', at: [0, 0], width: 5, size: 1, leaders: [] }]);
+check('a Chinese note line is written as an escape in the file', asBytes(chinese).indexOf('\\U+4E2D') >= 0 && nonAscii(chinese).length === 0);
+var escText = DX.fromItems([{ id: 'n12', kind: 'note', text: 'A\\U+0041', at: [0, 0], width: 5, size: 1, leaders: [] }]);
+check('a backslash-U+ note is escaped in the file', asBytes(escText).indexOf('A\\U+005CU+0041') >= 0);
 
 // --- The exporter needs annot.js ---
 check('fromItems needs sketch/annot.js and says so when it is missing', (function () {

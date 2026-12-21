@@ -165,6 +165,32 @@
     return out;
   };
 
+  // ---- purge other branches (owner request, 21 Dec: a deliberate exception to "no branch is ever deleted") ----
+  // The rule. Given the open detail, the records this removes are:
+  //   tree     = SK.familyOf(details, openId): the main line and every branch below it.
+  //   history  = the open detail and every detail above it on its chain (parentId up to the main line). Always kept.
+  //   remove   = tree, minus history, minus read-only records. A read-only record (no schema field, see details.js)
+  //              may be the only copy of its data, so it is never removed. Its ancestors are kept too, so no kept
+  //              record points at a removed one.
+  // A removed detail takes its recordings (takes) and its parallel copy with it: see branchDeletes in sketch/app/settings.js.
+  // Pure: returns { remove, kept, readOnly } as lists of the detail records themselves. Nothing is changed.
+  SK.purgeBranchesPlan = function (details, openId) {
+    var tree = SK.familyOf(details, openId);
+    var byId = {};
+    details.forEach(function (d) { byId[d.id] = d; });
+    var keep = {};
+    function keepChain(d) {
+      var cur = d;
+      while (cur && !keep[cur.id]) { keep[cur.id] = true; cur = cur.parentId ? byId[cur.parentId] : null; }
+    }
+    if (tree.length) keepChain(byId[openId]);
+    var readOnly = tree.filter(function (d) { return d.schema == null; });
+    readOnly.forEach(keepChain);
+    var remove = tree.filter(function (d) { return !keep[d.id] && d.schema != null; });
+    var kept = tree.filter(function (d) { return remove.indexOf(d) < 0; });
+    return { remove: remove, kept: kept, readOnly: readOnly };
+  };
+
   // A version of a lane's card: v1 is the first save, and each later save of a genealogical edit adds one.
   SK.versionLabel = function (n) { return 'v' + (n > 0 ? Math.floor(n) : 1); };
 

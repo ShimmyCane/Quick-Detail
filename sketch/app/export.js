@@ -244,8 +244,9 @@ function exportDxf() {
   var tab = exportTab();
   var report = [];
   var dxf = SK.dxf.fromItems(items, { factor: factorOf(detail), roundTo: settings.roundTo, measure: SK.measure, report: report });
-  // The file is written as UTF-8 bytes; the header declares UTF-8 too (sketch/dxf-export.js).
-  showExport(tab, new Blob([new TextEncoder().encode(dxf)], { type: 'application/dxf' }), slug(detail.name) + '.dxf');
+  // The file is written as single bytes (Windows-1252, with \U+XXXX escapes for other characters) and the header says
+  // ANSI_1252. SK.dxf.toBytes makes the bytes; the Blob takes them as they are. No TextEncoder: that would write UTF-8.
+  showExport(tab, new Blob([SK.dxf.toBytes(dxf)], { type: 'application/dxf' }), slug(detail.name) + '.dxf');
   if (report.length) toast(report.length + ' value(s) could not be written to the DXF and were left out.');
 }
 

@@ -33,10 +33,11 @@ input.find { width: 100%; max-width: 420px; padding: 8px 12px; font: inherit; bo
 <main>
 <nav class="crumbs"><a href="../index.html">← Code map</a><a href="../review.html">Review notes</a></nav>
 <h1><code>sketch/dxf-export.js</code></h1>
-<p class="muted">337 lines · Library 13 of 25 in the load order.</p>
+<p class="muted">370 lines · Library 13 of 26 in the load order.</p>
 <h2>What it does</h2>
 <p>DXF export (QD-PORT-006). Pure: no DOM, no file access, so the same file runs in the page and in Node tests.<br>
-SK.dxf.fromItems(items, options) turns a detail's items into an ASCII DXF file, AutoCAD R12 (AC1009).<br>
+SK.dxf.fromItems(items, options) turns a detail's items into DXF text, AutoCAD R12 (AC1009). The text is Unicode<br>
+in JavaScript; SK.dxf.toBytes(text) turns it into the bytes of the file (see &quot;Text&quot; below).<br>
 <br>
 What it writes, for each item kind in docs/format/detail-format.md:<br>
   stroke  -&gt; LINE segments on DETAIL_LINES (a curve is a chain of short segments; no LWPOLYLINE, which R12 does not have)<br>
@@ -50,8 +51,13 @@ What it writes, for each item kind in docs/format/detail-format.md:<br>
   image   -&gt; the picture's outline box on DETAIL_IMAGES (the picture itself is not exported)<br>
   block   -&gt; not drawn: its source detail is not in this record. Reported.<br>
 <br>
-Text: the file is written as UTF-8 and its header says $DWGCODEPAGE UTF-8. AutoCAD may ignore that code page value.<br>
-Needs sketch/annot.js loaded first (note layout and dimension text come from it).<br>
+Text: this follows AutoCAD's pre-2007 rules (R12 and R2004 and older are single-byte text, not UTF-8; UTF-8 is only<br>
+used from R2007 on). The header says $DWGCODEPAGE ANSI_1252. toBytes writes each character as follows:<br>
+  ASCII (below 0x80)                  -&gt; its one byte<br>
+  Windows-1252 characters             -&gt; their one byte (0x80-0x9F from a small table, 0xA0-0xFF as Latin-1), e.g. e acute is E9<br>
+  any other character, and each half of a surrogate pair -&gt; \U+XXXX (4 hex digits, uppercase), e.g. Cyrillic is \U+0416<br>
+  a backslash followed by U+ in the text -&gt; \U+005C, so it is not read as an escape<br>
+The file contains no UTF-8 sequences. Needs sketch/annot.js loaded first (note layout and dimension text come from it).<br>
 <br>
 Units: real inches. $INSUNITS is 1 (inches). Sheet y grows downward; DXF y grows upward, so y is written negated<br>
 unless options.flipY is false. Numbers are written with up to 10 decimal places, trailing zeros removed.<br>
@@ -64,20 +70,22 @@ Invalid input: a coordinate or size that is not a finite number (or is larger th
 Each skipped value is listed in options.report, which is an array the caller passes in. Nothing is thrown for bad items.</p>
 <h2>Values</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>
-<tr><td class="n">333</td><td class="name"><code>SK.dxf</code></td><td><span class="muted">—</span></td><td><a href="app-export.html">export</a>, <span class="tag">test: dxf-export.js</span></td></tr>
+<tr><td class="n">366</td><td class="name"><code>SK.dxf</code></td><td><span class="muted">—</span></td><td><a href="app-export.html">export</a>, <span class="tag">test: dxf-export.js</span></td></tr>
 </table></div>
 <h2>Private helpers</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th></tr>
-<tr><td class="n">50</td><td class="name"><code>fmt(n, places)</code></td><td>Writes a number with up to 10 decimal places and no trailing zeros. -0 is written as 0.</td></tr>
-<tr><td class="n">57</td><td class="name"><code>isNum(v)</code></td><td><span class="muted">—</span></td></tr>
-<tr><td class="n">59</td><td class="name"><code>defaultMeasure(text, size)</code></td><td>The same default as sketch/svg-export.js when no measure function is given: half a text height per character.</td></tr>
-<tr><td class="n">61</td><td class="name"><code>makeCtx(item, report)</code></td><td><span class="muted">—</span></td></tr>
-<tr><td class="n">64</td><td class="name"><code>push(entry)</code></td><td><span class="muted">—</span></td></tr>
-<tr><td class="n">90</td><td class="name"><code>pt(p, flip)</code></td><td>Each entity is a list of [group code, value] pairs. Points are in sheet inches; the writer maps y when flipY is on.</td></tr>
-<tr><td class="n">92</td><td class="name"><code>line(out, layer, a, b, flip)</code></td><td><span class="muted">—</span></td></tr>
-<tr><td class="n">100</td><td class="name"><code>chain(out, layer, pts, flip, closed)</code></td><td>A chain of segments through pts, in order. Fewer than two points draws nothing.</td></tr>
-<tr><td class="n">107</td><td class="name"><code>text(out, layer, at, height, str, flip, align)</code></td><td>One TEXT entity. align is 'left' (the default), 'center' or 'right'; the second alignment point (11, 21) is then the same point, which R12 needs for a justified TEXT.</td></tr>
-<tr><td class="n">268</td><td class="name"><code>assemble(entities)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">56</td><td class="name"><code>fmt(n, places)</code></td><td>Writes a number with up to 10 decimal places and no trailing zeros. -0 is written as 0.</td></tr>
+<tr><td class="n">70</td><td class="name"><code>cp1252Byte(u)</code></td><td>The byte for one UTF-16 code unit, or null when it is written as a \U+XXXX escape instead.</td></tr>
+<tr><td class="n">80</td><td class="name"><code>pushAscii(str)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">90</td><td class="name"><code>isNum(v)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">92</td><td class="name"><code>defaultMeasure(text, size)</code></td><td>The same default as sketch/svg-export.js when no measure function is given: half a text height per character.</td></tr>
+<tr><td class="n">94</td><td class="name"><code>makeCtx(item, report)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">97</td><td class="name"><code>push(entry)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">123</td><td class="name"><code>pt(p, flip)</code></td><td>Each entity is a list of [group code, value] pairs. Points are in sheet inches; the writer maps y when flipY is on.</td></tr>
+<tr><td class="n">125</td><td class="name"><code>line(out, layer, a, b, flip)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">133</td><td class="name"><code>chain(out, layer, pts, flip, closed)</code></td><td>A chain of segments through pts, in order. Fewer than two points draws nothing.</td></tr>
+<tr><td class="n">140</td><td class="name"><code>text(out, layer, at, height, str, flip, align)</code></td><td>One TEXT entity. align is 'left' (the default), 'center' or 'right'; the second alignment point (11, 21) is then the same point, which R12 needs for a justified TEXT.</td></tr>
+<tr><td class="n">301</td><td class="name"><code>assemble(entities)</code></td><td><span class="muted">—</span></td></tr>
 </table></div>
 
 <p class="muted small">Generated by <code>node tools/codemap.js</code> from the code on 2026-12-21. Line numbers are current as of that run. Do not edit this page by hand: change the code's comments and run the script again.</p>

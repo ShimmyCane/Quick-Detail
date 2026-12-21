@@ -271,9 +271,14 @@ function openCloudDetail(d) {
     return SK.DB.get('details', d.id);
   }).then(function (mine) {
     if (mine && d.modified > mine.modified && cloudReplaceRefused(d.id, mine)) return null;
-    var replace = !!mine && d.modified > mine.modified &&
-      window.confirm('This browser has an older copy of "' + d.name + '". Replace it with the cloud version?');
-    return (replace ? keepLocalCopy(d.id, mine) : Promise.resolve()).then(function () {
+    var newer = !!mine && d.modified > mine.modified;
+    // Both copies changed since they last agreed (a conflict): this browser's copy is kept as a new detail, not replaced.
+    var lost = newer && SK.isConflict(mine.modified, d.cloud, lastSeenOf(mine)) ? mine : null;
+    var replace = newer && (!!lost || window.confirm('This browser has an older copy of "' + d.name + '". Replace it with the cloud version?'));
+    var keep = !replace ? Promise.resolve()
+      : lost ? keepAsConflict(lost, deviceLabel()).then(function (rec) { toast('Both copies changed. This browser\'s copy is in the library as "' + rec.name + '".'); })
+      : keepLocalCopy(d.id, mine);
+    return keep.then(function () {
       var use = mine;
       if (!mine) use = d;
       else if (replace) use = Object.assign({}, mine, d);
@@ -390,18 +395,58 @@ function buildUpload(d, list) {
   });
   return Promise.all(jobs).then(function () { return previewP; }).then(function (url) {
     plan.detail.metadata.preview = url;   // the list shows this picture, so it is read from the row, not the drawing
+    plan.detail.metadata.device = deviceLabel();   // the device that wrote this row: a conflict copy is named after it
+    plan.detail.metadata.syncedModified = Date.parse(plan.detail.updated_at);   // the edit time both sides agree on after this upload
     return { plan: plan, media: media };
   });
 }
 
 // Two devices, one detail (DEC-006, owner answer Q6): the newer copy wins, and the copy that loses is kept as a
-// saved version first, so nothing is lost.
+// saved version first, so nothing is lost. When both copies changed since they last agreed (a conflict), the copy
+// that loses is kept as a new detail instead, named after its device (owner decision), so the two can be split up.
 var CONFLICT_LOADED = 'A newer copy from another device was loaded. Your copy is saved as a version.';
 
+// This browser's storage and device label (sketch/cloud.js). The label is written into cloud rows and names a conflict copy.
+function deviceStorage() { try { return window.localStorage; } catch (e) { return null; } }
+function deviceLabel() { return SK.deviceLabel(deviceStorage()); }
+
 // The cloud edit time this device last saw for a detail: kept on its record (cloudSeen), or else the time of its last upload.
+// cloudSeen is the edit time both sides last agreed on (the "syncedModified" of this record).
 function lastSeenOf(d) {
   if (d.cloudSeen != null) return d.cloudSeen;
   return uploads[d.id] ? uploads[d.id].modified : null;
+}
+
+// Keeps a copy that lost a conflict as a new detail of this browser: named "<name>_<device label>" (SK.conflictName),
+// tagged conflict, with an id of its own, so the library lists it like any other detail. c: { name, scale, tags, items,
+// rating, fireRating, modified }. Resolves to the new record.
+function keepAsConflict(c, label) {
+  return SK.DB.all('details').then(function (all) {
+    var taken = (all || []).map(function (x) { return x.name; });
+    var rec = newDetail(SK.conflictName(c.name, label, taken));
+    rec.scale = c.scale;
+    rec.tags = (c.tags || []).filter(function (t) { return t !== 'conflict'; }).concat('conflict');
+    rec.items = clone(c.items || []);
+    rec.modified = c.modified || Date.now();
+    rec.rating = c.rating == null ? 1 : c.rating;
+    SK.setFireRating(rec, SK.fireRatingCode(c.fireRating));
+    return saveDetail(rec, [], null).then(function () { return rec; });
+  });
+}
+
+// Both copies changed since they last agreed. The newer copy keeps the name and goes on as usual; the other copy is kept
+// as a new detail of this browser (keepAsConflict). No version is written for it. act: the decideSync result, 'upload'
+// when this copy is the newer one, 'load-cloud' when the cloud copy is.
+function resolveConflict(row, d, copy, act, list) {
+  if (act === 'load-cloud') return loadCloudCopy(row, d, copy);
+  // This copy is the newer one: the cloud copy is kept aside first, then this copy goes up over it.
+  return SK.Cloud.itemsOf(row.id).then(function (items) {
+    return keepAsConflict({ name: row.name, scale: row.scale, tags: row.tags, items: items, rating: row.metadata.rating,
+      fireRating: row.metadata.fire_rating, modified: Date.parse(row.updated_at) }, row.metadata.device);
+  }).then(function (rec) {
+    toast('Both copies changed. The cloud copy is kept in the library as "' + rec.name + '". Uploading this copy.');
+    return uploadNow(d, copy, list);
+  });
 }
 
 // Saves a detail record changed here. The open detail goes with its parallel, as on every save; another one only its record.
@@ -455,12 +500,17 @@ function saveCopyVersion(row, copy) {
 }
 
 // The cloud copy is newer: this device's copy is saved as a version, then the cloud copy replaces the drawing, name,
-// scale, tags and rating here. Nothing is uploaded.
-function loadCloudCopy(row, d) {
+// scale, tags and rating here. Nothing is uploaded. lost: set when both copies changed (a conflict). This device's copy
+// is then kept as a new detail (keepAsConflict) instead of a version.
+function loadCloudCopy(row, d, lost) {
   if (cloudReplaceRefused(d.id)) return Promise.resolve();
   var at = Date.parse(row.updated_at);
-  toast('A newer copy from another device is in the cloud. Saving your copy first…');
-  return saveCopyVersion(row, d)
+  var kept = null;
+  toast(lost ? 'Both copies changed. Keeping this browser\'s copy as a new detail…' : 'A newer copy from another device is in the cloud. Saving your copy first…');
+  var first = lost
+    ? keepAsConflict(lost, deviceLabel()).then(function (rec) { kept = rec; })
+    : saveCopyVersion(row, d);
+  return first
     .then(function () { return SK.Cloud.itemsOf(row.id); })
     .then(function (items) {
       d.name = row.name;
@@ -475,7 +525,7 @@ function loadCloudCopy(row, d) {
     }).then(function () {
       markUploaded(d);
       if (detail === d) openDetail(d).catch(function (e) { fail(e, 'Could not show the loaded copy: '); });
-      toast(CONFLICT_LOADED);
+      toast(kept ? 'The cloud copy is loaded here. This browser\'s copy is in the library as "' + kept.name + '".' : CONFLICT_LOADED);
     });
 }
 
@@ -519,6 +569,8 @@ function uploadToCloud() {
         // A cloud copy that was not finished (an upload stopped part way, S4) is never loaded: this copy finishes it.
         var unfinished = !!(row && row.metadata && row.metadata.incomplete);
         if (unfinished && act === 'load-cloud') act = 'upload';
+        // Both copies changed since they last agreed: a conflict. An unfinished cloud copy is not one (S4).
+        if (!unfinished && SK.isConflict(copy.modified || Date.now(), row, seen)) return resolveConflict(row, d, copy, act, list);
         if (act === 'load-cloud') return loadCloudCopy(row, d);
         // The cloud copy changed since this device last saw it, and this device's copy is the newer one. The cloud copy
         // loses, so it is saved as a version before the upload replaces it. An unfinished one is kept the same way, unless

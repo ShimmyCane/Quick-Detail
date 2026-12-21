@@ -29,7 +29,7 @@ var SECTORS = [
   { name: 'Export and GIF', files: ['parallel', 'gif', 'export-files', 'export-png-jpeg', 'pdf-export', 'portable-export', 'portable-import', 'portable-fixtures', 'svg-export', 'dxf-export', 'roundtrip-compare'] },
   { name: 'Notes, analysis and author', files: ['analyze', 'author', 'annotation'] },
   { name: 'Interface and help', files: ['app-parts', 'help-toggle', 'version-log', 'testing-guide', 'repeat-runs', 'regression-index', 'width-log', 'phase4-ui-plan'] },
-  { name: 'Browser (real page)', files: ['browser-phase4-export', 'browser-finger-rule', 'browser-live-pen-width', 'browser-ids', 'browser-readonly', 'browser-unsaved', 'browser-fire-rating', 'browser-smoke', 'browser-touch', 'browser-pen-priority', 'browser-tools-mouse', 'browser-text-dims', 'browser-view-select', 'browser-offline', 'browser-bin', 'browser-malformed', 'browser-perf', 'visual-regression', 'browser-screens', 'browser-refresh', 'browser-duplicate', 'leader-copy', 'browser-tool-steps', 'browser-playback-export', 'browser-snapshot-branch', 'browser-export-png-jpeg'] }
+  { name: 'Browser (real page)', files: ['browser-phase4-export', 'browser-storage-settings', 'browser-finger-rule', 'browser-live-pen-width', 'browser-ids', 'browser-readonly', 'browser-unsaved', 'browser-fire-rating', 'browser-smoke', 'browser-touch', 'browser-pen-priority', 'browser-tools-mouse', 'browser-text-dims', 'browser-view-select', 'browser-offline', 'browser-bin', 'browser-malformed', 'browser-perf', 'visual-regression', 'browser-screens', 'browser-refresh', 'browser-duplicate', 'leader-copy', 'browser-tool-steps', 'browser-playback-export', 'browser-snapshot-branch', 'browser-export-png-jpeg'] }
 ];
 
 var args = process.argv.slice(2);

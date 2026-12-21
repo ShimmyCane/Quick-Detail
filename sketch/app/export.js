@@ -210,3 +210,47 @@ function exportParallel() {
     showExport(tab, new Blob([JSON.stringify(p, null, 1)], { type: 'application/json' }), slug(detail.name) + '.parallel.json');
   }).catch(function (e) { fail(e, 'Could not export: '); });
 }
+
+// Info → PDF: the printable sheet as one picture on one page (a PDF for review and Bluebeam). Picture-based, by decision.
+function exportPdf() {
+  var b = SK.itemsBounds(visible(SK.printable(detail.items)), ac());
+  if (!b) { toast('Nothing to export yet.'); return; }
+  var tab = exportTab();
+  var cv = sheetCanvas(detail.items, b, detail);
+  cv.toBlob(function (blob) {
+    blob.arrayBuffer().then(function (buf) {
+      // The sheet is 150 dpi; a PDF page is 72 points to the inch.
+      var pdf = SK.pdf.build([{ width: cv.width * 72 / 150, height: cv.height * 72 / 150, image: new Uint8Array(buf) }]);
+      showExport(tab, new Blob([pdf], { type: 'application/pdf' }), slug(detail.name) + '.pdf');
+    }).catch(fail);
+  }, 'image/jpeg', 0.92);
+}
+
+// Info → SVG: the drawing as vectors, in real inches. Images and block references are left out (by decision).
+function exportSvg() {
+  var items = visible(SK.printable(detail.items));
+  if (!items.length) { toast('Nothing to export yet.'); return; }
+  var tab = exportTab();
+  var skipped = [];
+  var svg = SK.svg.fromItems(items, { factor: factorOf(detail), scaleKey: detail.scale, skipped: skipped });
+  showExport(tab, new Blob([svg], { type: 'image/svg+xml' }), slug(detail.name) + '.svg');
+  if (skipped.length) toast(skipped.length + ' picture or block item(s) were left out of the SVG.');
+}
+
+// Info → DXF: the drawing as an AutoCAD R12 file, inches, lines and text on named layers.
+function exportDxf() {
+  var items = visible(SK.printable(detail.items));
+  if (!items.length) { toast('Nothing to export yet.'); return; }
+  var tab = exportTab();
+  var report = [];
+  var dxf = SK.dxf.fromItems(items, { report: report });
+  showExport(tab, new Blob([dxf], { type: 'application/dxf' }), slug(detail.name) + '.dxf');
+  if (report.length) toast(report.length + ' value(s) could not be written to the DXF and were left out.');
+}
+
+// Info → Portable: the whole detail as a portable JSON file, which Import JSON reads back.
+function exportPortable() {
+  var tab = exportTab();
+  var text = JSON.stringify(SK.portable.toJSON(detail), null, 1);
+  showExport(tab, new Blob([text], { type: 'application/json' }), slug(detail.name) + '.portable.json');
+}

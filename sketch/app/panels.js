@@ -134,6 +134,34 @@ function drawFromSpec(spec, report) {
   });
 }
 
+// Import JSON (a file): a portable or parallel file is read as a whole detail; any other file is read as a drawing spec,
+// the same as the paste box. Messages go to a toast, since the panel may already be closed by then.
+function importJsonFile(file) {
+  return file.text().then(function (text) {
+    var parsed = null;
+    try { parsed = JSON.parse(text); } catch (e) { parsed = null; }
+    var portable = parsed && (parsed.schema === SK.PORTABLE_SCHEMA || parsed.schema === SK.PARALLEL_SCHEMA);
+    if (!portable) {
+      return drawFromSpec(text, function (lines) { toast(lines.join(' ')); }).then(function (d) { toast('Drawn: ' + d.name + '.'); });
+    }
+    var res = SK.portable.fromJSON(text);
+    if (!res.ok) { toast(res.errors.map(function (e) { return (e.path ? e.path + ' ' : '') + e.reason; }).join('; ')); return; }
+    var src = res.detail;
+    var d = newDetail(src.name || 'Untitled detail');
+    d.scale = src.scale;
+    d.tags = src.tags || [];
+    d.items = src.items || [];
+    if (src.rating !== undefined) d.rating = src.rating;
+    if (src.fireRating !== undefined) d.fireRating = src.fireRating;
+    return saveDetail(d, [], null).then(function () {
+      closePanel();
+      return openDetail(d);
+    }).then(function () {
+      toast(res.warnings && res.warnings.length ? 'Imported with ' + res.warnings.length + ' note(s): ' + d.name + '.' : 'Imported: ' + d.name + '.');
+    });
+  }).catch(function (e) { toast(e && e.message ? e.message : String(e)); });
+}
+
 // Paste a drawing as JSON and make it a new detail. Messages show here, under the box: the error, or the parts
 // that did not import.
 function drawBox() {
@@ -284,9 +312,14 @@ function renderProject(body) {
       el('button', { class: 'btn', text: 'PNG', on: { click: exportPng } }),
       el('button', { class: 'btn', text: 'Scenes', on: { click: exportSeries } }),
       el('button', { class: 'btn', text: 'Data', on: { click: exportData } }),
-      el('button', { class: 'btn', text: 'Parallel', on: { click: exportParallel } })
+      el('button', { class: 'btn', text: 'Parallel', on: { click: exportParallel } }),
+      el('button', { class: 'btn', text: 'PDF', on: { click: exportPdf } }),
+      el('button', { class: 'btn', text: 'SVG', on: { click: exportSvg } }),
+      el('button', { class: 'btn', text: 'DXF', on: { click: exportDxf } }),
+      el('button', { class: 'btn', text: 'Portable', on: { click: exportPortable } })
     ])]),
-    el('details', { open: jsonOpen }, [el('summary', { text: 'JSON' }), drawBox(), liveBox()]),
+    el('details', { open: jsonOpen }, [el('summary', { text: 'JSON' }), drawBox(), liveBox(),
+      el('div', { class: 'row' }, [el('button', { class: 'btn', text: 'Import JSON', on: { click: function () { $('jsonFile').click(); } } })])]),
     el('div', { class: 'row' }, [el('button', { class: 'btn danger', text: 'Delete', on: { click: deleteDetail } })])
   ].forEach(function (s) { if (s) body.appendChild(s); });
 }

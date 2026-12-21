@@ -10,6 +10,7 @@
   SK.portable = SK.portable || {};
 
   var SCHEMA = 'quick-detail/portable-1';
+  var PARALLEL_SCHEMA = 'quick-detail/parallel-1';
   var LIMIT = 1e6;
   var KINDS = ['stroke', 'note', 'dim', 'hatch', 'image', 'block'];
   var PREFIX = { stroke: 's', note: 'n', dim: 'm', hatch: 'h', image: 'i', block: 'b', leader: 'l' };
@@ -224,20 +225,25 @@
     }
     if (!isObj(data)) return { ok: false, errors: [{ path: '', reason: 'the top level must be an object' }] };
 
+    // A parallel file (quick-detail/parallel-1) keeps the detail under a detail key. Read that part as the detail.
+    if (data.schema === PARALLEL_SCHEMA && isObj(data.detail)) data = Object.assign({}, data.detail, { schema: SCHEMA });
+
     if (!has(data, 'schema')) return { ok: false, errors: [{ path: 'schema', reason: 'is missing; expected "' + SCHEMA + '"' }] };
     if (data.schema !== SCHEMA) return { ok: false, errors: [{ path: 'schema', reason: 'must be "' + SCHEMA + '"' }] };
 
     var detail = {};
     var fieldsOk = all([
       field(data, 'name', '', errs, function (v, p, e) { return str(v, p, e); }, true),
+      // The scale is written as an object { key, factor, note } (docs/format/portable.md); a plain key string is also accepted.
       field(data, 'scale', '', errs, function (v, p, e) {
-        if (!str(v, p, e)) return false;
+        var key = v !== null && typeof v === 'object' && !Array.isArray(v) ? v.key : v;
+        if (!str(key, p, e)) return false;
         var keys = (SK.SCALES || []).map(function (s) { return s.key; });
-        return keys.indexOf(v) >= 0 || fail(e, p, 'is not a known scale');
+        return keys.indexOf(key) >= 0 || fail(e, p, 'is not a known scale');
       }, true),
       field(data, 'tags', '', errs, function (v, p, e) { return list(v, p, e, 0, function (t, tp, te) { return str(t, tp, te, true); }); }, false),
       field(data, 'created', '', errs, function (v, p, e) { return v === null || num(v, p, e, { min: 0, limit: 1e15 }); }, false),
-      field(data, 'modified', '', errs, function (v, p, e) { return v === null || num(v, p, e, { min: 0, limit: Infinity }); }, false),
+      field(data, 'modified', '', errs, function (v, p, e) { return v === null || num(v, p, e, { min: 0, limit: 1e15 }); }, false),
       field(data, 'rating', '', errs, function (v, p, e) {
         if (v === null) return true;
         if (!num(v, p, e, { min: 0, max: 5 })) return false;
@@ -264,7 +270,7 @@
     if (!fieldsOk || errs.length) return { ok: false, errors: errs };
 
     detail.name = data.name;
-    detail.scale = data.scale;
+    detail.scale = data.scale !== null && typeof data.scale === 'object' ? data.scale.key : data.scale;
     detail.tags = has(data, 'tags') ? data.tags.slice() : [];
     detail.items = items;
     if (has(data, 'created') && data.created !== null) detail.created = data.created;

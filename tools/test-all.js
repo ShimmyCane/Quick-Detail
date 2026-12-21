@@ -25,7 +25,7 @@ var SECTORS = [
   { name: 'Sheet and drawing', files: ['stroke-arc', 'sketchy-line', 'line-readout', 'box-select', 'group-select', 'hatch', 'blocks', 'image', 'drawing-settings', 'units-scale', 'dimension-math', 'coordinates', 'object-creation', 'geometry'] },
   { name: 'Pen and tablet', files: ['pen-calibration', 'pen-calibration-ui', 'tablet-tools'] },
   { name: 'Recording, scenes and history', files: ['sketch', 'lanes', 'playback-bar', 'undo-redo', 'snapshots-branches', 'playback-events'] },
-  { name: 'Saving, versions and cloud', files: ['versions', 'serialization', 'version-old-format', 'versioning-doc', 'format-doc', 'fire-rating', 'usability-checklist', 'cloud-conflict', 'cloud', 'library-cloud', 'detail-reopen', 'detail-schema', 'unknown-fields', 'livefile', 'save-recovery', 'migrate-details', 'cloud-sync-manual', 'json-import', 'object-references'] },
+  { name: 'Saving, versions and cloud', files: ['versions', 'serialization', 'version-old-format', 'versioning-doc', 'format-doc', 'fire-rating', 'usability-checklist', 'cloud-conflict', 'cloud', 'library-cloud', 'detail-reopen', 'detail-schema', 'unknown-fields', 'livefile', 'save-recovery', 'save-marks', 'migrate-details', 'cloud-sync-manual', 'json-import', 'object-references'] },
   { name: 'Export and GIF', files: ['parallel', 'gif', 'export-files', 'export-png-jpeg', 'pdf-export', 'portable-export', 'portable-import', 'portable-fixtures', 'svg-export', 'dxf-export', 'roundtrip-compare'] },
   { name: 'Notes, analysis and author', files: ['analyze', 'author', 'annotation'] },
   { name: 'Interface and help', files: ['app-parts', 'help-toggle', 'version-log', 'testing-guide', 'repeat-runs', 'regression-index', 'width-log', 'phase4-ui-plan'] },

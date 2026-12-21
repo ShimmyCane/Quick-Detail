@@ -3,15 +3,25 @@
 //
 // What it writes, for each item kind in docs/format/detail-format.md:
 //   stroke  -> LINE segments on DETAIL_LINES (a curve is a chain of short segments; no LWPOLYLINE, which R12 does not have)
-//   note    -> one TEXT per line of text on DETAIL_TEXT; one LINE chain per leader on DETAIL_LEADERS
-//   dim     -> extension lines, a dimension line and a TEXT value on DETAIL_DIMS; an angular dim's arc is 24 segments
-//   hatch   -> the closed boundary as LINE segments on DETAIL_HATCH (the pattern itself is not drawn)
+//   note    -> the text laid out as the sheet lays it out (SK.noteLayout in sketch/annot.js: the same wrap, lines and
+//              justify), one TEXT per line on DETAIL_TEXT; one LINE chain per leader on DETAIL_LEADERS
+//   dim     -> extension lines, a dimension line and a TEXT value on DETAIL_DIMS; the value is the sheet's text
+//              (SK.dimText: the measured value, rounded as the app rounds it, with <> standing for it); an angular
+//              dim's arc is 24 segments
+//   hatch   -> the closed boundary as LINE segments on DETAIL_HATCH, only when the outline is set (as in the SVG).
+//              The pattern itself is not drawn
 //   image   -> the picture's outline box on DETAIL_IMAGES (the picture itself is not exported)
 //   block   -> not drawn: its source detail is not in this record. Reported.
+//
+// Text: the file is written as UTF-8 and its header says $DWGCODEPAGE UTF-8. AutoCAD may ignore that code page value.
+// Needs sketch/annot.js loaded first (note layout and dimension text come from it).
 //
 // Units: real inches. $INSUNITS is 1 (inches). Sheet y grows downward; DXF y grows upward, so y is written negated
 // unless options.flipY is false. Numbers are written with up to 10 decimal places, trailing zeros removed.
 // Line endings: CRLF on every line, and the file ends with a CRLF after "EOF". The number of lines is always even.
+//
+// Options: factor (real inches per paper inch), flipY, roundTo (dimension rounding, as settings.roundTo), measure
+// (function(text, size) -> width in inches, for note wrap; the page passes SK.measure), report.
 //
 // Invalid input: a coordinate or size that is not a finite number (or is larger than 1e12 in size) is skipped, not written.
 // Each skipped value is listed in options.report, which is an array the caller passes in. Nothing is thrown for bad items.
@@ -23,7 +33,6 @@
 
   // Text height used when an item has no size. Paper inches, as SK.PAPER.text in sketch/units.js.
   var PAPER_TEXT = 3 / 32;
-  var LINE_SPACING = 1.5;      // line pitch of a note, as a multiple of its text height (sketch/annot.js)
   var ARC_SEGMENTS = 24;
   var MAX_ABS = 1e12;
 
@@ -46,6 +55,8 @@
   }
 
   function isNum(v) { return typeof v === 'number' && isFinite(v) && Math.abs(v) <= MAX_ABS; }
+  // The same default as sketch/svg-export.js when no measure function is given: half a text height per character.
+  function defaultMeasure(text, size) { return String(text).length * size * 0.5; }
 
   function makeCtx(item, report) {
     var id = item && item.id != null ? item.id : null;
@@ -91,12 +102,17 @@
     if (closed && pts.length > 2) line(out, layer, pts[pts.length - 1], pts[0], flip);
   }
 
-  function text(out, layer, at, height, str, flip) {
+  // One TEXT entity. align is 'left' (the default), 'center' or 'right'; the second alignment point (11, 21) is then
+  // the same point, which R12 needs for a justified TEXT.
+  function text(out, layer, at, height, str, flip, align) {
     var P = pt(at, flip);
     var clean = String(str).replace(/[\x00-\x1f]/g, ' ');
-    out.push([0, 'TEXT'], [8, layer],
+    var just = align === 'center' ? 1 : align === 'right' ? 2 : 0;
+    var e = [[0, 'TEXT'], [8, layer],
       [10, fmt(P[0])], [20, fmt(P[1])], [30, '0'],
-      [40, fmt(height)], [1, clean], [50, '0']);
+      [40, fmt(height)], [1, clean], [50, '0']];
+    if (just) e.push([72, String(just)], [11, fmt(P[0])], [21, fmt(P[1])], [31, '0']);
+    out.push.apply(out, e);
   }
 
   // ---------------------------------------------------------------
@@ -116,16 +132,20 @@
     chain(out, LAYERS.lines, pts, flip, false);
   };
 
-  KINDS.note = function (out, item, ctx, factor, flip) {
+  KINDS.note = function (out, item, ctx, factor, flip, ac) {
     var at = ctx.point(item.at, 'at');
     var h = ctx.size(item.size, factor);
     if (at && h) {
-      var raw = item.text == null ? '' : String(item.text);
-      raw.replace(/\r/g, '').split('\n').forEach(function (str, i) {
-        if (str === '') return;
-        // The baseline of the first line sits one text height below the top of the box (y grows downward).
-        var base = [at[0], at[1] + h + i * LINE_SPACING * h];
-        text(out, LAYERS.text, base, h, str, flip);
+      // The lines come from the sheet's own layout: the same wrap, width, box height and justify (SK.noteLayout).
+      var lay = SK.noteLayout({
+        id: item.id, kind: 'note', text: item.text == null ? '' : String(item.text), at: at,
+        width: isNum(item.width) && item.width > 0 ? item.width : 0,
+        height: isNum(item.height) ? item.height : null,
+        size: item.size, justify: item.justify, leaders: []
+      }, ac);
+      lay.prims.forEach(function (pr) {
+        if (pr.k !== 'text') return;
+        text(out, LAYERS.text, pr.at, h, pr.text, flip, pr.align);
       });
     }
     var leaders = Array.isArray(item.leaders) ? item.leaders : [];
@@ -144,13 +164,13 @@
     });
   };
 
-  KINDS.dim = function (out, item, ctx, factor, flip) {
+  KINDS.dim = function (out, item, ctx, factor, flip, ac) {
     var p1 = ctx.point(item.p1, 'p1');
     var p2 = ctx.point(item.p2, 'p2');
     var at = ctx.point(item.at, 'at');
     var h = ctx.size(item.size, factor);
     var mode = item.mode;
-    var ext = [], dimLine = [], measured, mid, valueText;
+    var ext = [], dimLine = [], mid, valueText;
 
     if (mode === 'ortho') {
       if (!p1 || !p2 || !at) return;
@@ -158,10 +178,8 @@
       var a, b;
       if (item.orient === 'v') {
         a = [at[0], p1[1]]; b = [at[0], p2[1]];
-        measured = Math.abs(p2[1] - p1[1]);
       } else {
         a = [p1[0], at[1]]; b = [p2[0], at[1]];
-        measured = Math.abs(p2[0] - p1[0]);
       }
       ext = [[p1, a], [p2, b]];
       dimLine = [a, b];
@@ -175,7 +193,6 @@
       var B = [p2[0] + nx * off, p2[1] + ny * off];
       ext = [[p1, A], [p2, B]];
       dimLine = [A, B];
-      measured = L;
     } else if (mode === 'angular') {
       var v = ctx.point(item.vertex, 'vertex');
       if (!p1 || !p2 || !at || !v) return;
@@ -194,8 +211,6 @@
       ext = [[p1, arc[0]], [p2, arc[ARC_SEGMENTS]]];
       dimLine = arc;
       mid = [v[0] + r * Math.cos(a1 + sweep / 2), v[1] + r * Math.sin(a1 + sweep / 2)];
-      measured = Math.abs(sweep) * 180 / Math.PI;
-      valueText = fmt(measured, 4) + ' deg';
     } else {
       ctx.skip('mode is not ortho, aligned or angular');
       return;
@@ -205,10 +220,14 @@
     chain(out, LAYERS.dims, dimLine, flip, false);
 
     if (!mid) mid = [(dimLine[0][0] + dimLine[dimLine.length - 1][0]) / 2, (dimLine[0][1] + dimLine[dimLine.length - 1][1]) / 2];
-    if (typeof item.text === 'string') valueText = item.text;
-    else if (valueText == null) valueText = fmt(measured, 4);
+    // The value text is the sheet's: SK.dimText measures, rounds and applies any <> override, as the app does.
+    valueText = SK.dimText({
+      id: item.id, kind: 'dim', mode: mode, p1: p1, p2: p2, vertex: v || null, at: at,
+      orient: item.orient, text: item.text == null ? null : String(item.text), roundTo: item.roundTo
+    }, ac);
     if (h && valueText !== '') text(out, LAYERS.dims, mid, h, valueText, flip);
   };
+
 
   KINDS.hatch = function (out, item, ctx, factor, flip) {
     if (!Array.isArray(item.pts)) { ctx.skip('pts is not a list'); return; }
@@ -218,7 +237,8 @@
       if (q) pts.push(q);
     });
     if (pts.length < 3) { ctx.skip('fewer than 3 valid points'); return; }
-    chain(out, LAYERS.hatch, pts, flip, true);
+    // The boundary is drawn only when the outline is set, as the SVG does. Without it the hatch draws nothing.
+    if (item.outline === true) chain(out, LAYERS.hatch, pts, flip, true);
   };
 
   KINDS.image = function (out, item, ctx, factor, flip) {
@@ -249,6 +269,7 @@
     var head = [
       [0, 'SECTION'], [2, 'HEADER'],
       [9, '$ACADVER'], [1, 'AC1009'],
+      [9, '$DWGCODEPAGE'], [3, 'UTF-8'],
       [9, '$INSUNITS'], [70, '1'],
       [9, '$MEASUREMENT'], [70, '0'],
       [0, 'ENDSEC']
@@ -278,8 +299,16 @@
     if (!(typeof factor === 'number' && isFinite(factor) && factor > 0)) {
       throw new Error('DXF export: factor must be a positive number');
     }
+    if (!SK.noteLayout || !SK.dimText) throw new Error('DXF export: sketch/annot.js must be loaded first');
     var flip = opt.flipY !== false;
     var report = Array.isArray(opt.report) ? opt.report : null;
+    // The layout context for note wrap and dimension text: the factor, the rounding and the measure, as the sheet has them.
+    var ac = {
+      factor: factor,
+      caps: false,
+      roundTo: opt.roundTo,
+      measure: typeof opt.measure === 'function' ? opt.measure : defaultMeasure
+    };
     if (items != null && !Array.isArray(items)) {
       if (report) report.push({ id: null, kind: null, reason: 'items is not a list' });
     }
@@ -292,7 +321,7 @@
         ctx.skip('unknown kind');
         return;
       }
-      KINDS[kind](out, item, ctx, factor, flip);
+      KINDS[kind](out, item, ctx, factor, flip, ac);
     });
     return assemble(out);
   };

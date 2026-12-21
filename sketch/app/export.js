@@ -243,8 +243,9 @@ function exportDxf() {
   if (!items.length) { toast('Nothing to export yet.'); return; }
   var tab = exportTab();
   var report = [];
-  var dxf = SK.dxf.fromItems(items, { report: report });
-  showExport(tab, new Blob([dxf], { type: 'application/dxf' }), slug(detail.name) + '.dxf');
+  var dxf = SK.dxf.fromItems(items, { factor: factorOf(detail), roundTo: settings.roundTo, measure: SK.measure, report: report });
+  // The file is written as UTF-8 bytes; the header declares UTF-8 too (sketch/dxf-export.js).
+  showExport(tab, new Blob([new TextEncoder().encode(dxf)], { type: 'application/dxf' }), slug(detail.name) + '.dxf');
   if (report.length) toast(report.length + ' value(s) could not be written to the DXF and were left out.');
 }
 

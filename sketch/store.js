@@ -73,6 +73,20 @@
         });
       });
     },
+    // Several deletes, from any stores, in ONE transaction: all are removed, or none. deletes: [{ store, key }].
+    delMany: function (deletes) {
+      return open().then(function (db) {
+        return new Promise(function (resolve, reject) {
+          var names = [];
+          deletes.forEach(function (d) { if (names.indexOf(d.store) < 0) names.push(d.store); });
+          if (!names.length) { resolve(); return; }
+          var t = db.transaction(names, 'readwrite');
+          t.oncomplete = function () { resolve(); };
+          t.onerror = t.onabort = function () { reject(t.error || new Error('Storage failed')); };
+          deletes.forEach(function (d) { t.objectStore(d.store).delete(d.key); });
+        });
+      });
+    },
     get: function (store, key) { return run(store, 'readonly', function (s) { return s.get(key); }); },
     all: function (store) { return run(store, 'readonly', function (s) { return s.getAll(); }); },
     del: function (store, key) { return run(store, 'readwrite', function (s) { return s.delete(key); }); },

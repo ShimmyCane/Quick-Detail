@@ -544,7 +544,11 @@ function calibratePick(w) {
   var typed = window.prompt('Real length between the two points, for example 2\'-0" or 24" or 2 ft:', '');
   if (typed == null) { redraw(); toast('Calibration cancelled.'); return; }
   var real = SK.parseLength(typed);
-  if (!real) { redraw(); toast('Could not read that length. Start again.'); return; }
+  if (!real) {
+    redraw();
+    toast(/\/\s*0(?!\d)/.test(typed) ? 'A fraction cannot have 0 on the bottom. The picture keeps its size. Start again.' : 'Could not read that length. Start again.');
+    return;
+  }
   if (measured < 1e-6) { redraw(); toast('Those two points are the same. Start again.'); return; }
   var k = real / measured;
   var c = SK.imageCentre(it);

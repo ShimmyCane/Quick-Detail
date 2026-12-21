@@ -170,6 +170,10 @@ eq('a negative length reads as null', SK.parseLength('-5"'), null);
 eq('a negative length in feet reads as null', SK.parseLength('-2\'-0"'), null);
 eq('words read as null', SK.parseLength('two feet'), null);
 eq('a typed length reads back to its printed form', SK.formatLength(SK.parseLength('1\'-6 1/2"')), '1\'-6 1/2"');
+eq('a fraction with 0 on the bottom reads as null, not Infinity', SK.parseLength('1/0'), null);
+eq('a mixed number with 0 on the bottom reads as null', SK.parseLength('2 1/0"'), null);
+eq('a fraction with 0 on the bottom in feet reads as null', SK.parseLength('1\'-0 3/0"'), null);
+eq('a fraction with a 1 on the bottom still reads', SK.parseLength('3/1'), 3);
 
 // ---------------- 8. Scale bar label text (formatScaleLabel) ----------------
 eq('scale label for 1 1/2" is 1 1/2 with a half sign', SK.formatScaleLabel(1.5), '1\u00bd"');

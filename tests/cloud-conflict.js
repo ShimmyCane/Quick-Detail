@@ -68,8 +68,9 @@ var src = fs.readFileSync(path.join(__dirname, '..', 'sketch', 'cloud.js'), 'utf
 var uploadSrc = src.slice(src.indexOf('upload: function'), src.indexOf('// The cloud row of one detail'));
 check('SK.Cloud.upload writes the detail with an upsert keyed by local_id', uploadSrc.indexOf('.upsert(') >= 0 && uploadSrc.indexOf("onConflict: 'local_id'") >= 0);
 var beforeWrite = uploadSrc.slice(0, uploadSrc.indexOf('.upsert('));
-check('SK.Cloud.upload reads nothing before its write (the cloud compare is made by uploadToCloud, before it calls upload)', beforeWrite.indexOf('.eq(') < 0 && beforeWrite.indexOf('.maybeSingle(') < 0 && beforeWrite.indexOf('.single(') < 0,
-  'the first call on the table is the upsert');
+check('SK.Cloud.upload reads only the row metadata before its write (the merge), never the edit time (the compare is made by uploadToCloud)',
+  beforeWrite.indexOf("select('metadata')") >= 0 && beforeWrite.indexOf('updated_at') < 0 && beforeWrite.indexOf('.single(') < 0,
+  'the reads before the upsert: ' + (beforeWrite.match(/select\([^)]*\)/g) || []).join(' '));
 check('SK.Cloud.upload does not compare updated_at, and cloud.js filters by no time (no .gt/.lt/.gte/.lte)', uploadSrc.indexOf('updated_at') < 0 && src.indexOf('.gt(') < 0 && src.indexOf('.lt(') < 0 && src.indexOf('.gte(') < 0 && src.indexOf('.lte(') < 0);
 
 var log = [];

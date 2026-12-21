@@ -306,8 +306,19 @@ function renderSettings(body) {
   }));
   penRefresh();
 
+  // This device: the name shown in cloud rows and in conflict copies. Kept in this browser only.
+  var deviceName = el('input', { type: 'text', class: 'field', value: deviceLabel(), maxlength: 40, 'aria-label': 'This device name', on: { change: function (e) {
+    var label = SK.setDeviceLabel(deviceStorage(), e.target.value);
+    e.target.value = label;
+    toast('This device is named "' + label + '".');
+  } } });
+
   [
     appearanceSection(),
+    section('This device', [
+      el('p', { class: 'muted small', text: 'A conflict copy is named after the device that made it, so name this one (for example, Office laptop).' }),
+      el('label', { class: 'check' }, ['Name ', deviceName])
+    ]),
     drawingSection(),
     section('Help', [el('label', { class: 'check' }, [helpIcons, ' Show helper icon (the eye on bars and cards)'])]),
     section('Pen', [el('label', { class: 'check' }, ['Pointer profile ', penChoice]), penText, el('div', {}, [penRecal, ' ', penClear]), el('p', { text: 'Each profile is one way of holding a pen that has no tilt sensor. The sensor drifts more as the pen tilts, so calibrate each profile holding the pen the way that profile is for.' })]),

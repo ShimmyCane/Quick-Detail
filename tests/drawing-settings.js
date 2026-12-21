@@ -92,9 +92,10 @@ async function until(page, fn, arg) {
 
   await page.click('#rail [data-act="settings"]');
   await page.$eval('#panelBody input[aria-label="Points kept"]', function (x) { x.value = '60'; x.dispatchEvent(new Event('input', { bubbles: true })); });
+  var defaultBefore = await page.evaluate(function () { return SK.strokeShape.keep; });
   await page.click('#panelBody button:has-text("Apply to last line")');
   check('apply to last line sets only the last stroke', (await page.evaluate(strokes)).join() === 'default,60', (await page.evaluate(strokes)).join());
-  check('the default follows the applied value', (await page.evaluate(function () { return SK.strokeShape.keep; })) === 0.6);
+  check('apply to last line leaves the default alone (other lines keep it)', (await page.evaluate(function () { return SK.strokeShape.keep; })) === defaultBefore, 'default ' + defaultBefore);
 
   await page.$eval('#panelBody input[aria-label="Points kept"]', function (x) { x.value = '30'; x.dispatchEvent(new Event('input', { bubbles: true })); });
   await page.click('#panelBody button:has-text("Apply to all lines")');

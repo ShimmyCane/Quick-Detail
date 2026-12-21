@@ -77,5 +77,17 @@ var manifest = JSON.parse(dec.decode(files['manifest.json']));
 check('state.json carries the schema, version and embedded sources', state.schema === SK.VERSION_SCHEMA && state.version === 3 && state.embeds.srcA.version === 100);
 check('manifest.json carries the tree and the points', manifest.lanes[0].label === '0' && manifest.lanes[0].points[0].file === 'points/0-3.png');
 
+// A manifest or state that is JSON null is refused with the 'Not a version file' message, not a TypeError.
+function zipWithJson(stateText, manifestText) {
+  return SK.makeZip([{ name: 'state.json', data: enc.encode(stateText) }, { name: 'manifest.json', data: enc.encode(manifestText) }]);
+}
+function refusalOf(bytes) { try { SK.openVersionFiles(bytes); return 'no error'; } catch (e) { return e.constructor.name + ': ' + e.message; } }
+var nullManifest = refusalOf(zipWithJson('{"schema":"' + SK.VERSION_SCHEMA + '"}', 'null'));
+check('a null manifest is refused as "Not a version file", not a TypeError', /^Error: Not a version file: "manifest\.json"/.test(nullManifest), nullManifest);
+var nullState = refusalOf(zipWithJson('null', '{"schema":"' + SK.VERSION_SCHEMA + '"}'));
+check('a null state is refused as "Not a version file", not a TypeError', /^Error: Not a version file: "state\.json"/.test(nullState), nullState);
+var numberManifest = refusalOf(zipWithJson('{}', '42'));
+check('a number manifest is refused the same way', /^Error: Not a version file: "manifest\.json"/.test(numberManifest), numberManifest);
+
 console.log(failures ? failures + ' failed' : 'all version checks passed');
 process.exitCode = failures ? 1 : 0;

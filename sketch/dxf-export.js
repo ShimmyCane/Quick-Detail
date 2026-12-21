@@ -1,5 +1,6 @@
 // Quick Detail — DXF export (QD-PORT-006). Pure: no DOM, no file access, so the same file runs in the page and in Node tests.
-// SK.dxf.fromItems(items, options) turns a detail's items into an ASCII DXF file, AutoCAD R12 (AC1009).
+// SK.dxf.fromItems(items, options) turns a detail's items into DXF text, AutoCAD R12 (AC1009). The text is Unicode
+// in JavaScript; SK.dxf.toBytes(text) turns it into the bytes of the file (see "Text" below).
 //
 // What it writes, for each item kind in docs/format/detail-format.md:
 //   stroke  -> LINE segments on DETAIL_LINES (a curve is a chain of short segments; no LWPOLYLINE, which R12 does not have)
@@ -13,8 +14,13 @@
 //   image   -> the picture's outline box on DETAIL_IMAGES (the picture itself is not exported)
 //   block   -> not drawn: its source detail is not in this record. Reported.
 //
-// Text: the file is written as UTF-8 and its header says $DWGCODEPAGE UTF-8. AutoCAD may ignore that code page value.
-// Needs sketch/annot.js loaded first (note layout and dimension text come from it).
+// Text: this follows AutoCAD's pre-2007 rules (R12 and R2004 and older are single-byte text, not UTF-8; UTF-8 is only
+// used from R2007 on). The header says $DWGCODEPAGE ANSI_1252. toBytes writes each character as follows:
+//   ASCII (below 0x80)                  -> its one byte
+//   Windows-1252 characters             -> their one byte (0x80-0x9F from a small table, 0xA0-0xFF as Latin-1), e.g. e acute is E9
+//   any other character, and each half of a surrogate pair -> \U+XXXX (4 hex digits, uppercase), e.g. Cyrillic is \U+0416
+//   a backslash followed by U+ in the text -> \U+005C, so it is not read as an escape
+// The file contains no UTF-8 sequences. Needs sketch/annot.js loaded first (note layout and dimension text come from it).
 //
 // Units: real inches. $INSUNITS is 1 (inches). Sheet y grows downward; DXF y grows upward, so y is written negated
 // unless options.flipY is false. Numbers are written with up to 10 decimal places, trailing zeros removed.
@@ -53,6 +59,33 @@
     if (s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, '');
     return s === '-0' ? '0' : s;
   }
+
+  // Windows-1252 bytes 0x80-0x9F, as the Unicode code point each one stands for (null: not assigned in Windows-1252).
+  var CP1252_HIGH = [0x20AC, null, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, 0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, null, 0x017D, null,
+    null, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014, 0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, null, 0x017E, 0x0178];
+  var CP1252_BYTE = {};
+  CP1252_HIGH.forEach(function (cp, i) { if (cp != null) CP1252_BYTE[cp] = 0x80 + i; });
+
+  // The byte for one UTF-16 code unit, or null when it is written as a \U+XXXX escape instead.
+  function cp1252Byte(u) {
+    if (u < 0x80) return u;
+    if (u >= 0xA0 && u <= 0xFF) return u;
+    return Object.prototype.hasOwnProperty.call(CP1252_BYTE, u) ? CP1252_BYTE[u] : null;
+  }
+
+  // The file's bytes from its text (see "Text" at the top). Every character is one byte or one escape; no UTF-8.
+  DXF.toBytes = function (text) {
+    var s = String(text).replace(/\\(?=U\+)/g, '\\U+005C');
+    var out = [];
+    function pushAscii(str) { for (var k = 0; k < str.length; k++) out.push(str.charCodeAt(k)); }
+    for (var i = 0; i < s.length; i++) {
+      var u = s.charCodeAt(i);   // a UTF-16 code unit: an astral character arrives as two units, so two escapes
+      var b = cp1252Byte(u);
+      if (b != null) out.push(b);
+      else pushAscii('\\U+' + ('000' + u.toString(16).toUpperCase()).slice(-4));
+    }
+    return new Uint8Array(out);
+  };
 
   function isNum(v) { return typeof v === 'number' && isFinite(v) && Math.abs(v) <= MAX_ABS; }
   // The same default as sketch/svg-export.js when no measure function is given: half a text height per character.
@@ -269,7 +302,7 @@
     var head = [
       [0, 'SECTION'], [2, 'HEADER'],
       [9, '$ACADVER'], [1, 'AC1009'],
-      [9, '$DWGCODEPAGE'], [3, 'UTF-8'],
+      [9, '$DWGCODEPAGE'], [3, 'ANSI_1252'],
       [9, '$INSUNITS'], [70, '1'],
       [9, '$MEASUREMENT'], [70, '0'],
       [0, 'ENDSEC']

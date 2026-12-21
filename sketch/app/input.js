@@ -11,9 +11,11 @@
 canvas.addEventListener('pointerdown', function (e) {
   e.preventDefault();
   SK.Mic.resume();
+  // Finger rule: once a pen has been seen in this page session, fingers pan and zoom and never draw. Set before anything
+  // else returns, so even a pen tap that only closes a note editor counts.
+  if (e.pointerType === 'pen') penSeen = true;
   if (editing) { closeEditor(true); return; }
   if (panelKind && panelKind !== 'log' && panelKind !== 'playback') closePanel();   // a Log replay's panel stays while you pan
-  if (e.pointerType === 'pen') penSeen = true;
   // The pen wins (D4): while a pen stroke is in progress, a finger or palm is ignored, so it cannot pan, pinch or abort it.
   if (active && active.pen && e.pointerType !== 'pen') return;
   var sp = penXY(e);
@@ -37,6 +39,7 @@ canvas.addEventListener('pointerdown', function (e) {
 });
 
 canvas.addEventListener('pointermove', function (e) {
+  if (e.pointerType === 'pen') penSeen = true;   // a pen hovering counts as seen too
   var sp = penXY(e);
   if (touches[e.pointerId]) touches[e.pointerId] = sp;
   if (active && e.pointerId === active.id) {

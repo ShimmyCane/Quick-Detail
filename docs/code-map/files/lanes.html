@@ -33,12 +33,16 @@ input.find { width: 100%; max-width: 420px; padding: 8px 12px; font: inherit; bo
 <main>
 <nav class="crumbs"><a href="../index.html">← Code map</a><a href="../review.html">Review notes</a></nav>
 <h1><code>sketch/lanes.js</code></h1>
-<p class="muted">Pure logic · 174 lines · Library 2 of 25 in the load order.</p>
+<p class="muted">Pure logic · 200 lines · Library 2 of 26 in the load order.</p>
 <h2>What it does</h2>
 <p>lanes: the branch genealogy of a detail. A lane is the main line (0) or a branch of it.<br>
 A branch records its fork: { step } is the number of the scene in its parent lane that it branched from.<br>
 Labels are computed from the tree, never stored, so they stay right after a branch is deleted.<br>
 Pure: runs in the page and in Node tests.</p>
+<h2>Sections</h2>
+<div class="wrap"><table><tr><th>Line</th><th>Section</th></tr>
+<tr><td class="n">168</td><td>purge other branches (owner request, 21 Dec: a deliberate exception to &quot;no branch is ever deleted&quot;)</td></tr>
+</table></div>
 <h2>Functions</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>
 <tr><td class="n">12</td><td class="name"><code>SK.laneSteps(sessions)</code></td><td>The steps of one lane: every scene of its recordings, in recording order, numbered from 1 across all of them. sessions: the recordings as stored ({ id, events, speech, voice }).</td><td><span class="tag">test: lanes.js</span>, <span class="tag">test: playback-events.js</span></td></tr>
@@ -50,7 +54,8 @@ Pure: runs in the page and in Node tests.</p>
 <tr><td class="n">126</td><td class="name"><code>SK.removeScene(s, m)</code></td><td>A recording with one scene taken out: its events, speech and voice spans that begin inside the scene, and the notes on it. Times of everything else stay as they were, so the scenes after it keep their starts and notes. Returns a new record; the one passed in is not changed.</td><td><a href="app-log.html">log</a>, <a href="viewer.html">viewer</a>, <span class="tag">test: lanes.js</span></td></tr>
 <tr><td class="n">143</td><td class="name"><code>SK.stepDeleteUpdates(details, laneId, n)</code></td><td>The fork changes that follow from taking step n out of a lane. A branch that forked after step n is promoted to fork from the step before it; a branch after a later step moves up by one, since the steps after n renumber. Returns [{ id, fork }] for the branches that change.</td><td><a href="app-log.html">log</a>, <a href="viewer.html">viewer</a>, <span class="tag">test: lanes.js</span></td></tr>
 <tr><td class="n">156</td><td class="name"><code>SK.promoteUpdates(details, id)</code></td><td>The changes when a branch is deleted: its own branches are promoted to fork from where it forked from its parent. The main line cannot be deleted this way. Returns [{ id, parentId, fork }] for each branch that moves.</td><td><span class="tag">test: lanes.js</span>, <span class="tag">test: snapshots-branches.js</span></td></tr>
-<tr><td class="n">169</td><td class="name"><code>SK.versionLabel(n)</code></td><td>A version of a lane's card: v1 is the first save, and each later save of a genealogical edit adds one.</td><td><span class="tag">test: lanes.js</span></td></tr>
+<tr><td class="n">177</td><td class="name"><code>SK.purgeBranchesPlan(details, openId)</code></td><td>The rule. Given the open detail, the records this removes are:   tree     = SK.familyOf(details, openId): the main line and every branch below it.   history  = the open detail and every detail above it on its chain (parentId up to the main line). Always kept.   remove   = tree, minus history, minus read-only records. A read-only record (no schema field, see details.js)              may be the only copy of its data, so it is never removed. Its ancestors are kept too, so no kept              record points at a removed one. A removed detail takes its recordings (takes) and its parallel copy with it: see branchDeletes in sketch/app/settings.js. Pure: returns { remove, kept, readOnly } as lists of the detail records themselves. Nothing is changed.</td><td><a href="app-settings.html">settings</a>, <span class="tag">test: purge-history.js</span></td></tr>
+<tr><td class="n">195</td><td class="name"><code>SK.versionLabel(n)</code></td><td>A version of a lane's card: v1 is the first save, and each later save of a genealogical edit adds one.</td><td><span class="tag">test: lanes.js</span></td></tr>
 </table></div>
 <h2>Private helpers</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th></tr>
@@ -59,6 +64,7 @@ Pure: runs in the page and in Node tests.</p>
 <tr><td class="n">91</td><td class="name"><code>stepOf(l)</code></td><td><span class="muted">—</span></td></tr>
 <tr><td class="n">92</td><td class="name"><code>walk(l)</code></td><td><span class="muted">—</span></td></tr>
 <tr><td class="n">128</td><td class="name"><code>inside(t)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">182</td><td class="name"><code>keepChain(d)</code></td><td><span class="muted">—</span></td></tr>
 </table></div>
 
 <p class="muted small">Generated by <code>node tools/codemap.js</code> from the code on 2026-12-21. Line numbers are current as of that run. Do not edit this page by hand: change the code's comments and run the script again.</p>

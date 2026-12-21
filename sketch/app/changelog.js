@@ -9,7 +9,8 @@
 'use strict';
 
 var VERSIONS = [
-  { label: 'v6.3 · current', href: null, text: 'File panel exports PDF, SVG, DXF and Portable (JSON) files, and imports Portable files. Portable files hold the drawing only: no pictures or recordings. Importing creates a new, unlinked detail. Pen wins over palm and finger during a pen stroke, pen lines keep their paper thickness when the scale changes, cloud uploads finish or show as not finished, and a legacy read-only detail is refused in the cloud with a message. Text size and DXF hatches are corrected' },
+  { label: 'v6.4 · current', href: null, text: 'Each device has a name (Settings: This device). When two devices change the same detail, the losing copy is kept as a new detail named name_device, so nothing is lost. Settings → Storage can purge other branches or all history, each with a confirm step; cloud copies are not changed. Fingers draw only until a pen is seen in the session. Pen lines keep their paper thickness, and the live pen preview has the same width as the finished stroke. DXF text follows AutoCAD\'s pre-2007 rules: Windows-1252 bytes, \\U+ escapes for other characters, ANSI_1252 code page' },
+  { label: 'v6.3 · archived', href: null, text: 'File panel exports PDF, SVG, DXF and Portable (JSON) files, and imports Portable files. Portable files hold the drawing only: no pictures or recordings. Importing creates a new, unlinked detail. Pen wins over palm and finger during a pen stroke, pen lines keep their paper thickness when the scale changes, cloud uploads finish or show as not finished, and a legacy read-only detail is refused in the cloud with a message. Text size and DXF hatches are corrected' },
   { label: 'v6.2 · archived', href: null, text:'Fire rating on each detail (Unrated, 1 to 4 hour) in the Info panel, separate from the stars. Saves when the page is hidden, with an unsaved mark until the save lands. Cloud keeps the newer copy and saves the other as a version. Versions with no pictures are refused, and old records open read-only. Duplicate copies get their own item ids. Text size is kept in the drawing file' },
   { label: 'v6.1 · archived', major: true, href: null, text: 'Version log: the major milestones and the five latest small bumps. Line shape choice (Curves, Poly arcs, Polyline, Sketchy), a Points kept slider from 10% to 100% that applies to the last line or to every line, pen stroke icon from the Icons sketch, smaller colour circles, playback with its own button and palette, one-column tablet palette, toolbars start minimized, zoom-aware grid, sketch icons, calibration Calculate and Done, wider Settings panel' },
   { label: 'v5.5 · archived', href: null, text: 'Line shape choice (Curves, Poly arcs, Polyline, Sketchy), a Points kept slider from 10% to 100% that applies to the last line or to every line, pen stroke icon from the Icons sketch, smaller colour circles, playback with its own button and palette, one-column tablet palette, toolbars start minimized, zoom-aware grid, sketch icons, calibration Calculate and Done, wider Settings panel' },
@@ -38,6 +39,11 @@ function visibleVersions(list, recent) {
 
 // Changes, newest first: [date, what changed].
 var CHANGES = [
+  ['21 Dec', 'Settings → Storage: purge other branches or purge all history, each with a confirm step. Cloud copies are not changed'],
+  ['21 Dec', 'Two devices changing the same detail: the losing copy is kept as a new detail named name_device, and each device can be named in Settings'],
+  ['21 Dec', 'DXF text follows AutoCAD\'s pre-2007 rules: single-byte text declared ANSI_1252, and other characters written as \\U+ escapes (this replaces the UTF-8 text in the 21 Dec entry above)'],
+  ['21 Dec', 'Fingers draw only until a pen has been seen in this session, including a pen that only closes a note or hovers'],
+  ['21 Dec', 'The live pen preview has the same width as the finished stroke'],
   ['21 Dec', 'File panel: export PDF, SVG, DXF and Portable (JSON) files, and import a Portable file. Portable files hold the drawing only, with no pictures or recordings'],
   ['21 Dec', 'Importing a Portable file creates a new, unlinked detail with its own dates, and real parallel files import too'],
   ['21 Dec', 'A palm or finger touch during a pen stroke is ignored, so the pen stroke finishes normally'],

@@ -33,10 +33,14 @@ input.find { width: 100%; max-width: 420px; padding: 8px 12px; font: inherit; bo
 <main>
 <nav class="crumbs"><a href="../index.html">← Code map</a><a href="../review.html">Review notes</a></nav>
 <h1><code>sketch/app/settings.js</code></h1>
-<p class="muted">App: right panel · 215 lines · App part 19 of 24 in the load order.</p>
+<p class="muted">App: right panel · 343 lines · App part 19 of 24 in the load order.</p>
 <h2>What it does</h2>
 <p>Settings panel.<br>
 Background, grid, toolbars, note capitals, dimension rounding, the version list and the change log.</p>
+<h2>Sections</h2>
+<div class="wrap"><table><tr><th>Line</th><th>Section</th></tr>
+<tr><td class="n">129</td><td>Storage: two deliberate purges (owner request, 21 Dec). Nothing is removed until the confirm card's button is pressed.</td></tr>
+</table></div>
 <h2>Functions</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>
 <tr><td class="n">16</td><td class="name"><code>saveSettings()</code></td><td>Saves the settings to IndexedDB.</td><td><a href="app-rail.html">rail</a>, <a href="app-start.html">start</a>, <a href="app-pen-cal.html">pen-cal</a></td></tr>
@@ -49,12 +53,22 @@ Background, grid, toolbars, note capitals, dimension rounding, the version list 
 <tr><td class="n">73</td><td class="name"><code>lastLineText()</code></td><td>The note under the buttons: the value the last line drawn has.</td><td><span class="muted">this file only</span></td></tr>
 <tr><td class="n">81</td><td class="name"><code>applyKeep(pct, scope)</code></td><td>Writes a points-kept share onto the last line ('last') or every line ('all'), as one undo step. 'last' changes only that line; 'all' also sets the default that new lines, and lines with no value of their own, take.</td><td><span class="muted">this file only</span></td></tr>
 <tr><td class="n">104</td><td class="name"><code>drawingSection()</code></td><td><span class="muted">—</span></td><td><span class="muted">this file only</span></td></tr>
-<tr><td class="n">130</td><td class="name"><code>renderSettings(body)</code></td><td>The Settings panel.</td><td><a href="app-panels.html">panels</a></td></tr>
+<tr><td class="n">134</td><td class="name"><code>plural(n, one, many)</code></td><td><span class="muted">—</span></td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">137</td><td class="name"><code>readForPurge()</code></td><td>What this device holds, read once for a plan: { details, sessions, parallels }.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">143</td><td class="name"><code>branchPurge(data)</code></td><td>The branch purge for the open detail. The takes and parallel copies that go with each removed detail are included.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">153</td><td class="name"><code>branchDeletes(p)</code></td><td>The deletes for a branch purge: each removed detail, its takes, its parallel copy and its live file handle.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">161</td><td class="name"><code>historyDeletes(h)</code></td><td>The deletes for a history purge: every removed parallel copy and every orphaned take.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">167</td><td class="name"><code>confirmPurge(title, lines, deleteLabel, go)</code></td><td>The confirm card. Cancel is the safe choice, so it has focus. The delete button is shown only when something will go.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">183</td><td class="name"><code>askPurgeBranches()</code></td><td>Settings → Storage → Purge other branches: shows what goes, then asks.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">209</td><td class="name"><code>askPurgeHistory()</code></td><td>Settings → Storage → Purge all history: shows what goes, then asks.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">232</td><td class="name"><code>storageSection()</code></td><td>The Storage section: the two purges, each with a short note on what it keeps.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">246</td><td class="name"><code>renderSettings(body)</code></td><td>The Settings panel.</td><td><a href="app-panels.html">panels</a></td></tr>
 </table></div>
 <h2>Values</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>
 <tr><td class="n">7</td><td class="name"><code>BACKGROUNDS</code></td><td><span class="muted">—</span></td><td><span class="muted">this file only</span></td></tr>
 <tr><td class="n">51</td><td class="name"><code>LINE_SHAPES</code></td><td>Settings → Drawing: how pen strokes are drawn, and how many of their points are kept. Applies to the sheet, thumbnails, exports and replays.</td><td><span class="muted">this file only</span></td></tr>
+<tr><td class="n">132</td><td class="name"><code>purging</code><span class="tag">state</span></td><td>true while a purge is being written, so a second press does nothing</td><td><span class="muted">this file only</span></td></tr>
 </table></div>
 
 <p class="muted small">Generated by <code>node tools/codemap.js</code> from the code on 2026-12-21. Line numbers are current as of that run. Do not edit this page by hand: change the code's comments and run the script again.</p>

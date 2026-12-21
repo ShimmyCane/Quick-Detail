@@ -33,8 +33,7 @@ input.find { width: 100%; max-width: 420px; padding: 8px 12px; font: inherit; bo
 <main>
 <nav class="crumbs"><a href="../index.html">← Code map</a><a href="../review.html">Review notes</a></nav>
 <h1><code>sketch/versions.js</code></h1>
-<p class="muted">252 lines · Not loaded by index.html. Used by the Node tests only.</p>
-<p class="warn">This file is not in the page's &lt;script&gt; list, so the app does not use it yet.</p>
+<p class="muted">299 lines · Library 20 of 26 in the load order.</p>
 <h2>What it does</h2>
 <p>saved versions: the files one cloud version holds, and the checks on them. A version is one ZIP:<br>
   state.json     the editable drawing at each restore point of every lane, and the copies of the sources its blocks use<br>
@@ -48,6 +47,7 @@ Pure: runs in the page and in Node tests. Drawing the PNGs is in the page, not h
 <tr><td class="n">153</td><td>sources a drawing uses: a block or underlay is a copy of its source, kept in the version</td></tr>
 <tr><td class="n">188</td><td>restore points: the state of each lane at each fork it has, and at its end</td></tr>
 <tr><td class="n">211</td><td>the two JSON files</td></tr>
+<tr><td class="n">249</td><td>sizes and purge all history (owner request, 21 Dec)</td></tr>
 </table></div>
 <h2>Functions</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>
@@ -62,6 +62,9 @@ Pure: runs in the page and in Node tests. Drawing the PNGs is in the page, not h
 <tr><td class="n">193</td><td class="name"><code>SK.pointPlan(steps, forks)</code></td><td>The points of one lane: one per child fork (the scene the child was made from), and its last scene. steps: SK.laneSteps(sessions) for the lane, in order. forks: the fork steps of the lane's children. Returns [{ step, kind: 'fork' | 'end', sessionId, T }] where T is the time in that session at the end of the step.</td><td><a href="viewer.html">viewer</a>, <span class="tag">test: versions.js</span></td></tr>
 <tr><td class="n">207</td><td class="name"><code>SK.pointName(label, step)</code></td><td>The file name of one point's picture, from its lane's address and its step: points/0-3-2.png for 0.3.2, step 2.</td><td><a href="app-cloud-ui.html">cloud-ui</a>, <a href="viewer.html">viewer</a>, <span class="tag">test: versions.js</span></td></tr>
 <tr><td class="n">215</td><td class="name"><code>SK.versionFiles(opts)</code></td><td>state: { lanes: [{ id, label, parentId, fork, name, points: [{ step, kind, items }] }], embeds } manifest: the tree in words and numbers, with the notes and what was said at each step.</td><td><a href="app-cloud-ui.html">cloud-ui</a>, <a href="viewer.html">viewer</a>, <span class="tag">test: json-import.js</span>, <span class="tag">test: object-references.js</span>, <span class="tag">test: serialization.js</span>, <span class="tag">test: versions.js</span></td></tr>
+<tr><td class="n">252</td><td class="name"><code>SK.recordBytes(rec)</code></td><td>Approximate bytes one stored record takes: its JSON, plus the size of its audio when it has a Blob.</td><td><a href="app-settings.html">settings</a>, <span class="tag">test: purge-history.js</span></td></tr>
+<tr><td class="n">262</td><td class="name"><code>SK.megabytes(bytes)</code></td><td>A byte count as megabytes for a person: &quot;0.0 MB&quot; and up.</td><td><a href="app-settings.html">settings</a>, <span class="tag">test: purge-history.js</span></td></tr>
+<tr><td class="n">276</td><td class="name"><code>SK.purgeHistoryPlan(details, sessions, parallels)</code></td><td>What &quot;history&quot; means on this device, and the rule for purging it.   Saved versions are cloud ZIPs (sketch_versions and the bucket). They are not on this device and are never changed.   The local copy of history is the parallel: one JSON per detail, holding its drawing again, every take's commands,   speech and scenes, and its parent and fork links. The app rebuilds it on every open and save.   Takes (sessions) hold the recorded events and audio. They are kept for every current detail. The rule (purgeHistoryPlan): remove   1. the parallel of every current detail that is not read-only (its drawing and takes stay);   2. every parallel whose detail no longer exists;   3. every take whose detail no longer exists. Read-only records keep their parallels. Nothing else is removed: no detail, drawing, picture, take or note. details: every detail record. sessions: every take. parallels: every parallel record (each has detailId). Returns { parallels, takes, parallelBytes, takeBytes, bytes } with the records to remove, not copies.</td><td><a href="app-settings.html">settings</a>, <span class="tag">test: purge-history.js</span></td></tr>
 </table></div>
 <h2>Values</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>

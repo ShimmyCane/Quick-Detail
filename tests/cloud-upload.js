@@ -24,6 +24,7 @@ var cloudRows = {};      // the cloud rows by local id
 var uploadCalls = [];    // every SK.Cloud.upload: { plan, media }
 var uploadHook = function () { return Promise.resolve(); };   // what an upload does (tests replace it)
 var signedIn = true;
+var lastOpened = null;   // the detail the app last opened
 
 function el(tag, attrs, kids) {
   attrs = attrs || {};
@@ -50,9 +51,9 @@ var ctx = {
   openLibrary: function () { log.push('openLibrary'); },
   closeLibrary: function () { log.push('closeLibrary'); },
   renderCloud: function () {}, renderLibrary: function () {}, renderBin: function () {},
-  openDetail: function (d) { log.push('openDetail ' + d.id); return Promise.resolve(); },
+  openDetail: function (d) { log.push('openDetail ' + d.id); lastOpened = d; return Promise.resolve(); },
   saveNow: function () { log.push('saveNow ' + (ctx.detail && ctx.detail.id)); return Promise.resolve(); },
-  saveDetail: function (d) { log.push('saveDetail ' + d.id); return Promise.resolve(); },
+  saveDetail: function (d) { log.push('saveDetail ' + d.id); store.details[d.id] = JSON.parse(JSON.stringify(d)); return Promise.resolve(); },
   cacheDetail: function (d) { log.push('cacheDetail ' + d.id); },
   stopRecording: function () { return Promise.resolve(); },
   readOnlyIds: {},
@@ -95,6 +96,7 @@ ctx.SK.Cloud = {
   itemsOf: function (rowId) { log.push('itemsOf ' + rowId); return Promise.resolve([]); },
   saveVersion: function (rowId, localId, version) { log.push('saveVersion ' + localId + ' v' + version); return Promise.resolve(version); },
   setPreview: function () { return Promise.resolve(); },
+  localIdOf: function (rowId) { log.push('localIdOf ' + rowId); return Promise.resolve(rowId === 'uuid-parent' ? 'dParent' : null); },
   details: function () { return Promise.resolve([]); }
 };
 load('sketch/app/cloud-ui.js');
@@ -180,6 +182,34 @@ function kvUploads() { return store.kv.uploads || {}; }
   ctx.stopRecording = function () { return Promise.resolve(); };
 
   // S5 and issue 2: a legacy record (no schema, read-only here) is never replaced from the cloud, and never written.
+  // S3: the branch link (parent and fork step) survives a download, a local copy and the row read.
+  reset();
+  var row = { id: 'uuid-child', local_id: 'dChild', name: 'Branch', scale: '3"=1\'-0"', tags: [], items: [], metadata: {}, version: 1,
+    updated_at: new Date(4000).toISOString(), parent_id: 'uuid-parent', fork_step: 3 };
+  var fromRow = ctx.fromCloudRow(row);
+  check('a cloud row keeps its fork step and its parent row id', fromRow.fork && fromRow.fork.step === 3 && fromRow.parentCloudId === 'uuid-parent', JSON.stringify([fromRow.fork, fromRow.parentCloudId]));
+  check('a cloud row with no fork step has no fork', ctx.fromCloudRow(Object.assign({}, row, { fork_step: null, parent_id: null })).fork === null);
+  await ctx.openCloudDetail(fromRow);
+  await delay(10);
+  check('a copy opened here is branched from the same local detail as in the cloud', store.details.dChild && store.details.dChild.parentId === 'dParent', JSON.stringify(store.details.dChild));
+  check('a copy opened here keeps the step it branched at', store.details.dChild && store.details.dChild.fork && store.details.dChild.fork.step === 3);
+  reset();
+  // localCopyOf is read from sketch/app/library.js (that file is not loaded whole here: it draws the page when it starts).
+  var libSrc = fs.readFileSync(path.join(ROOT, 'sketch', 'app', 'library.js'), 'utf8');
+  var from = libSrc.indexOf('function localCopyOf(');
+  vm.runInContext(libSrc.slice(from, libSrc.indexOf('\n}\n', from) + 3), ctx);
+  var localCopy = await ctx.localCopyOf(ctx.fromCloudRow(row));
+  check('a local copy of a cloud branch keeps its parent and fork step', localCopy.parentId === 'dParent' && localCopy.fork.step === 3, JSON.stringify(localCopy));
+  reset();
+  var keepA = detailOf('dKeep', 1000);
+  keepA.parentId = 'dParent'; keepA.fork = { step: 3 };
+  ctx.detail = keepA; ctx.sessions = [];
+  ctx.uploadToCloud();
+  await delay(20);
+  check('an upload of a branch sends its parent and fork step', uploadCalls.length === 1 && uploadCalls[0].plan.detail.parent_local_id === 'dParent' && uploadCalls[0].plan.detail.fork_step === 3,
+    uploadCalls.length ? JSON.stringify([uploadCalls[0].plan.detail.parent_local_id, uploadCalls[0].plan.detail.fork_step]) : 'no upload');
+
+  // A legacy record (no schema) is never replaced from the cloud, with the S5 message.
   var LEGACY = "This detail was saved by an older version and can't be replaced from the cloud here. Rename it, save it as new, then try again.";
   reset();
   A = detailOf('dA', 1000);

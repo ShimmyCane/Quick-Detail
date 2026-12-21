@@ -242,8 +242,11 @@ function cloudCard(d) { return catalogueCard(d, true); }
 function localCopyOf(d) {
   return SK.DB.get('details', d.id).then(function (mine) {
     if (mine) return mine;
-    var copy = { id: d.id, name: d.name, scale: d.scale, tags: d.tags || [], items: d.items || [], parentId: null, created: d.created, modified: d.modified, rating: d.rating };
-    return saveDetail(copy, [], null).then(function () { return copy; });
+    return cloudParentLocalId(d).then(function (parentId) {
+      var copy = { id: d.id, name: d.name, scale: d.scale, tags: d.tags || [], items: d.items || [], parentId: parentId, fork: d.fork || null,
+        created: d.created, modified: d.modified, rating: d.rating };
+      return saveDetail(copy, [], null).then(function () { return copy; });
+    });
   });
 }
 

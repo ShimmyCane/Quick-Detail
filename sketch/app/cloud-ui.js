@@ -128,11 +128,13 @@ function renderCloud() {
   });
 }
 
-// A cloud row as a detail, keyed by the id it has on the device it came from.
+// A cloud row as a detail, keyed by the id it has on the device it came from. The branch link is kept: parentCloudId is the
+// parent's row id, turned into a local id when the copy is opened (cloudParentLocalId); fork is the step it branched at.
 function fromCloudRow(r) {
   return {
     id: r.local_id, name: r.name, scale: r.scale, tags: r.tags || [], items: r.items || [],
-    parentId: null, created: Date.parse(r.created_at || r.updated_at), modified: Date.parse(r.updated_at), cloud: r,
+    parentId: null, parentCloudId: r.parent_id || null, fork: r.fork_step != null ? { step: r.fork_step } : null,
+    created: Date.parse(r.created_at || r.updated_at), modified: Date.parse(r.updated_at), cloud: r,
     rating: r.metadata && r.metadata.rating != null ? r.metadata.rating : null,
     fireRating: SK.fireRatingCode(r.metadata && r.metadata.fire_rating),
     preview: r.metadata && r.metadata.preview || null, itemsLoaded: r.items !== undefined
@@ -229,14 +231,24 @@ function renderCloudBin(body) {
   }).catch(function (e) { fail(e, 'Could not read the cloud bin: '); });
 }
 
+// The local id of the detail a cloud copy was branched from, or null when it has none or it is not in the cloud.
+function cloudParentLocalId(d) {
+  if (!d.parentCloudId) return Promise.resolve(null);
+  return SK.Cloud.localIdOf(d.parentCloudId).catch(function () { return null; });
+}
+
 // Open a cloud detail on this device. A copy already here is kept unless the cloud one is newer and you agree.
+// The copy keeps the branch link it has in the cloud (its parent and fork step, S3).
 function openCloudDetail(d) {
-  SK.DB.get('details', d.id).then(function (mine) {
+  return cloudParentLocalId(d).then(function (parentId) {
+    d.parentId = parentId;
+    return SK.DB.get('details', d.id);
+  }).then(function (mine) {
     if (mine && d.modified > mine.modified && cloudReplaceRefused(d.id, mine)) return null;
     var use = mine;
     if (!mine) use = d;
     else if (d.modified > mine.modified && window.confirm('This browser has an older copy of "' + d.name + '". Replace it with the cloud version?')) use = Object.assign({}, mine, d);
-    var copy = { id: use.id, name: use.name, scale: use.scale, tags: use.tags, items: use.items, parentId: use.parentId || null, created: use.created, modified: use.modified,
+    var copy = { id: use.id, name: use.name, scale: use.scale, tags: use.tags, items: use.items, parentId: use.parentId || null, fork: use.fork || null, created: use.created, modified: use.modified,
       rating: use.rating == null && mine ? mine.rating : use.rating,   // the cloud's rating, else this browser's
       cloudSeen: d.modified };   // the cloud edit time this copy came from (DEC-006)
     SK.setFireRating(copy, SK.fireRatingCode(use.fireRating));   // the fire rating comes with the copy (DEC-007)
@@ -255,7 +267,7 @@ function importCloudLink(localId) {
   return SK.Cloud.session().then(function (s) {
     if (!s) { toast('Sign in to the cloud library (Library, then Cloud) to open this copy from the Detail Library.'); return null; }
     return SK.Cloud.init().from('sketch_details')
-      .select('id, local_id, name, scale, tags, items, metadata, created_at, updated_at')
+      .select('id, local_id, name, scale, tags, items, metadata, created_at, updated_at, parent_id, fork_step')
       .eq('local_id', localId).maybeSingle()
       .then(function (r) {
         if (r.error) throw r.error;

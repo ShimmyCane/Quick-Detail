@@ -1,0 +1,111 @@
+// Node checks for the cloud writes in sketch/cloud.js, against a fake client that records every call: what an upload
+// writes to each table, the branch link (parent and fork step), the metadata merge, and the rating. No network.
+// Run from the project folder:  node tests/cloud-write.js
+'use strict';
+var fs = require('fs');
+var path = require('path');
+var vm = require('vm');
+
+var ROOT = path.join(__dirname, '..');
+var failures = 0;
+function check(name, ok, info) {
+  console.log((ok ? 'ok   ' : 'FAIL ') + name + (info ? '  ' + info : ''));
+  if (!ok) failures++;
+}
+
+var ctx = { console: console, Promise: Promise, JSON: JSON, Object: Object, Array: Array, Date: Date, Math: Math, Set: Set,
+  String: String, Number: Number, Error: Error, Blob: Blob, Uint8Array: Uint8Array, TextEncoder: TextEncoder, TextDecoder: TextDecoder,
+  RegExp: RegExp, Symbol: Symbol, setTimeout: setTimeout, clearTimeout: clearTimeout, SK: {} };
+ctx.window = ctx;
+vm.createContext(ctx);
+['sketch/core.js', 'sketch/units.js', 'sketch/annot.js', 'sketch/analyze.js', 'sketch/cloud.js'].forEach(function (rel) {
+  vm.runInContext(fs.readFileSync(path.join(ROOT, rel), 'utf8'), ctx, { filename: rel });
+});
+var SK = ctx.SK;
+var ac = { factor: 4, caps: true, roundTo: 1 / 16, measure: function (t, s) { return t.length * s * 0.6; } };
+
+// ---- the fake client ----
+// Every query is recorded as one line. respond(q) gives its answer: { data, error }. Tests set respond.
+var calls = [];
+var respond = function () { return { data: null, error: null }; };
+function query(table) {
+  var q = { table: table, method: 'select', cols: null, filters: [], row: null, opts: null, patch: null, single: false, maybe: false };
+  var api = {
+    select: function (cols) { if (q.method === 'select') q.cols = cols; else q.returning = cols; return api; },
+    eq: function (col, val) { q.filters.push(col + '=' + val); return api; },
+    upsert: function (row, opts) { q.method = 'upsert'; q.row = row; q.opts = opts; return api; },
+    update: function (patch) { q.method = 'update'; q.patch = patch; return api; },
+    delete: function () { q.method = 'delete'; return api; },
+    single: function () { q.single = true; return api; },
+    maybeSingle: function () { q.maybe = true; return api; },
+    then: function (ok, err) {
+      var line = q.table + ' ' + q.method + (q.filters.length ? ' where ' + q.filters.join(',') : '');
+      calls.push({ line: line, q: q });
+      return Promise.resolve(respond(q)).then(ok, err);
+    }
+  };
+  return api;
+}
+var fakeClient = {
+  from: query,
+  storage: { from: function (bucket) {
+    return { upload: function (p, blob, opts) { calls.push({ line: 'storage ' + bucket + ' upload ' + p, q: { path: p, opts: opts } }); return Promise.resolve({ error: null }); } };
+  } }
+};
+// The real client (cloud.js) is used as it is; only its connection is the fake.
+ctx.SK.Cloud.client = fakeClient;
+
+// ---- fixtures ----
+function detailOf(id) {
+  var wall = { id: 'w1', kind: 'stroke', t0: 0, w: 0.1, pts: [[0, 0, 0.5, 0], [0, 10, 0.5, 1000]] };
+  return { id: id, name: 'Sill', scale: '3"=1\'-0"', tags: ['door'], items: [wall], parentId: null, modified: 1000, rating: 2 };
+}
+function planFor(d) {
+  var an = SK.analyze(d, [], ac);
+  var plan = SK.cloudPlan(d, [], an);
+  var media = {};
+  plan.files.forEach(function (f) { media[f.path] = new Blob(['x'], { type: 'application/json' }); });
+  return { plan: plan, media: media };
+}
+function uploadOf(d, responder) {
+  calls = [];
+  respond = responder || function () { return { data: null, error: null }; };
+  var u = planFor(d);
+  return SK.Cloud.upload(u.plan, u.media).then(function () { return calls; });
+}
+// The answer for the first write of sketch_details: the row with the cloud's id.
+function detailsAnswer(q) {
+  if (q.table === 'sketch_details' && q.method === 'upsert') return { data: { id: 'uuid-self', local_id: q.row.local_id }, error: null };
+  return null;
+}
+function answer(q) {
+  var d = detailsAnswer(q);
+  if (d) return d;
+  if (q.table === 'sketch_recordings') return { data: [], error: null };
+  return { data: null, error: null };
+}
+
+(async function run() {
+  // The fork step and parent of a branch: an upload of a copy with no fork step does not write the cloud's fork step as null.
+  var upsertOf = function (cs) { return cs.filter(function (c) { return c.q && c.q.method === 'upsert' && c.q.table === 'sketch_details'; })[0]; };
+
+  var plain = detailOf('dPlain');
+  var cs = await uploadOf(plain, answer);
+  var row = upsertOf(cs).q.row;
+  check('an upload with no fork step does not send fork_step (the cloud keeps its own)', !('fork_step' in row), JSON.stringify(Object.keys(row)));
+  check('an upload with no parent does not send parent_local_id or parent_id', !('parent_local_id' in row) && !cs.some(function (c) { return c.q && c.q.patch && 'parent_id' in c.q.patch; }));
+
+  var branch = Object.assign(detailOf('dBranch'), { parentId: 'dParent', fork: { step: 3 } });
+  cs = await uploadOf(branch, function (q) {
+    if (q.table === 'sketch_details' && q.method === 'select') return { data: { id: 'uuid-parent' }, error: null };
+    return answer(q);
+  });
+  row = upsertOf(cs).q.row;
+  check('a branch sends its fork step', row.fork_step === 3, String(row.fork_step));
+  check('a branch sends its parent by local id, and the parent row id is written to the copy', !('parent_local_id' in row) && cs.some(function (c) {
+    return c.q && c.q.patch && c.q.patch.parent_id === 'uuid-parent' && c.q.filters && c.q.filters.indexOf('id=uuid-self') >= 0;
+  }), cs.map(function (c) { return c.line; }).join(' | '));
+
+  console.log(failures ? failures + ' failed' : 'all cloud write checks passed');
+  process.exitCode = failures ? 1 : 0;
+})().catch(function (e) { console.log('FAIL cloud write checks threw: ' + (e && e.stack || e)); process.exitCode = 1; });

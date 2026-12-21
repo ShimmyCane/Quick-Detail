@@ -162,8 +162,13 @@
       var note = function (msg) { if (progress) progress(msg); };
       var detailId, recMap = {};
 
+      // A copy with no fork step leaves the cloud's fork step as it is (fork_step is not written as null). The parent
+      // link is kept the same way: parent_id is set below only when this copy names a parent.
+      var row = Object.assign({}, plan.detail);
+      delete row.parent_local_id;   // a local id, not a column: the parent row id is set below
+      if (row.fork_step == null) delete row.fork_step;
       return c.from('sketch_details')
-        .upsert(Object.assign({}, plan.detail, { parent_local_id: undefined }), { onConflict: 'local_id' })
+        .upsert(row, { onConflict: 'local_id' })
         .select('id, local_id').single()
         .then(function (r) {
           if (r.error) throw r.error;
@@ -218,7 +223,7 @@
     // Resolves to null when the detail is not in the cloud. No items: the drawing is read by itemsOf, and only when a copy is loaded or kept.
     cloudRowOf: function (localId) {
       return this.init().from('sketch_details')
-        .select('id, local_id, name, scale, tags, metadata, version, updated_at')
+        .select('id, local_id, name, scale, tags, metadata, version, updated_at, parent_id, fork_step')
         .eq('local_id', localId).maybeSingle()
         .then(function (r) { if (r.error) throw r.error; return r.data; });
     },
@@ -241,11 +246,17 @@
     // The library list: details that are not in the cloud recycle bin. Without `full`, rows carry no items (the drawing
     // is large); the list shows metadata.preview instead, and itemsOf() reads the drawing when a detail is opened.
     details: function (full) {
-      var cols = 'id, local_id, name, scale, tags, metadata, created_at, updated_at, parent_id' + (full ? ', items' : '');
+      var cols = 'id, local_id, name, scale, tags, metadata, created_at, updated_at, parent_id, fork_step' + (full ? ', items' : '');
       return this.init().from('sketch_details').select(cols)
         .is('deleted_at', null)
         .order('updated_at', { ascending: false })
         .then(function (r) { if (r.error) throw r.error; return r.data; });
+    },
+
+    // The local id of a cloud row, by its row id (the branch a copy was made from, as this device names it). Null when none.
+    localIdOf: function (rowId) {
+      return this.init().from('sketch_details').select('local_id').eq('id', rowId).maybeSingle()
+        .then(function (r) { if (r.error) throw r.error; return r.data ? r.data.local_id : null; });
     },
 
     // The items (the drawing) of one cloud detail, by its row id.

@@ -102,7 +102,7 @@ SK.Cloud.client = {
 
 SK.Cloud.cloudRowOf('d-conflict-1').then(function (row) {
   check('the cloud read asks for the row by local_id, with updated_at and version (no items)',
-    log[0] === 'select sketch_details id, local_id, name, scale, tags, metadata, version, updated_at' && log[1] === 'eq local_id=d-conflict-1', log.join(' | '));
+    log[0] === 'select sketch_details id, local_id, name, scale, tags, metadata, version, updated_at, parent_id, fork_step' && log[1] === 'eq local_id=d-conflict-1', log.join(' | '));
   check('the cloud read returns the cloud row, with its updated_at and version', !!row && row.version === 3 && row.updated_at === cloudRow.updated_at);
   missing = true;
   log = [];

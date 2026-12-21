@@ -213,7 +213,7 @@ function catalogueCard(d, fromCloud) {
     } } });
   var card = el('article', { class: 'lib-card' + (d.id === detail.id ? ' on' : ''), role: 'button', tabindex: '0' }, [
     del,
-    fromCloud ? null : uploadDot(d),
+    fromCloud ? cloudMarkOf(d) : uploadDot(d),
     pic,
     el('span', { class: 'flip-label' }),
     el('b', { text: d.name }),

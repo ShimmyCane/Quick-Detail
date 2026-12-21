@@ -46,10 +46,14 @@ function query(table) {
   };
   return api;
 }
+var storageFail = false;   // when set, every file upload fails (a stopped upload)
 var fakeClient = {
   from: query,
   storage: { from: function (bucket) {
-    return { upload: function (p, blob, opts) { calls.push({ line: 'storage ' + bucket + ' upload ' + p, q: { path: p, opts: opts } }); return Promise.resolve({ error: null }); } };
+    return { upload: function (p, blob, opts) {
+      calls.push({ line: 'storage ' + bucket + ' upload ' + p, q: { path: p, opts: opts } });
+      return storageFail ? Promise.reject(new Error('connection lost')) : Promise.resolve({ error: null });
+    } };
   } }
 };
 // The real client (cloud.js) is used as it is; only its connection is the fake.
@@ -130,6 +134,26 @@ function answer(q) {
   check('a rating write moves the row edit time to the time of the rating', upd && upd.q.patch.updated_at === new Date(at).toISOString(), upd ? JSON.stringify(upd.q.patch) : 'no update');
   check('a rating write keeps the other metadata and sets the rating', upd && upd.q.patch.metadata.rating === 4 && upd.q.patch.metadata.source === 'x', upd ? JSON.stringify(upd.q.patch.metadata) : '');
   check('a rating write on the row it names', upd && upd.q.filters.indexOf('id=uuid-r') >= 0);
+
+  // S4: the copy is marked incomplete from its first write, and is complete only when the last part has landed.
+  var markOf = function (cs) { return cs.filter(function (c) { return c.q && c.q.patch && 'metadata' in c.q.patch && c.q.table === 'sketch_details'; }); };
+  cs = await uploadOf(detailOf('dMark'), answer);
+  var first = upsertOf(cs).q.row;
+  var lastPatch = markOf(cs).slice(-1)[0];
+  check('the first write of an upload marks the copy incomplete', first.metadata.incomplete === true, JSON.stringify(first.metadata.incomplete));
+  check('the copy is marked complete at the end, after every part', lastPatch && lastPatch.q.patch.metadata.incomplete === false && cs.indexOf(lastPatch) === cs.length - 1,
+    cs.map(function (c) { return c.line; }).join(' | '));
+
+  storageFail = true;
+  cs = [];
+  var failed = false;
+  try { cs = await uploadOf(detailOf('dStopped'), answer); } catch (e) { failed = true; }
+  storageFail = false;
+  var stopped = calls.filter(function (c) { return c.q && c.q.table === 'sketch_details' && c.q.method === 'upsert'; });
+  check('a stopped upload reports the failure', failed === true);
+  check('a stopped upload leaves the copy marked incomplete (no completing write after it)',
+    stopped.length === 1 && stopped[0].q.row.metadata.incomplete === true && !calls.some(function (c) { return c.q && c.q.patch && c.q.patch.metadata && c.q.patch.metadata.incomplete === false; }),
+    calls.map(function (c) { return c.line; }).join(' | '));
 
   console.log(failures ? failures + ' failed' : 'all cloud write checks passed');
   process.exitCode = failures ? 1 : 0;

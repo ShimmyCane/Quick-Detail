@@ -265,6 +265,38 @@ function kvUploads() { return store.kv.uploads || {}; }
     iSave >= 0 && iSave < iRow && iRow < iVersion && iVersion < iStore, log.join(' | '));
   check('the cloud copy then replaces the local one', store.details.dA && store.details.dA.name === 'Cloud name', JSON.stringify(store.details.dA && store.details.dA.name));
 
+  // S4: an upload that stops part way leaves the detail not finished here; the next upload that completes clears it.
+  reset();
+  A = detailOf('dA', 1000);
+  ctx.detail = A; ctx.sessions = [];
+  uploadHook = function () { return Promise.reject(new Error('connection lost')); };
+  ctx.uploadToCloud();
+  await delay(20);
+  check('a stopped upload marks the detail not finished on this device', kvUploads().dA && kvUploads().dA.unfinished === true, JSON.stringify(kvUploads().dA));
+  var stoppedDot = ctx.uploadDot(A);
+  check('the card shows the stopped upload as not finished', stoppedDot && /^Not finished/.test(stoppedDot.title), stoppedDot && stoppedDot.title);
+  check('the failure is reported', fails.some(function (f) { return /connection lost/.test(f); }), fails.join(' | '));
+  uploadHook = function () { return Promise.resolve(); };
+  ctx.uploadToCloud();
+  await delay(20);
+  check('the next upload that completes clears the mark', kvUploads().dA && kvUploads().dA.unfinished === undefined && typeof kvUploads().dA.modified === 'number', JSON.stringify(kvUploads().dA));
+
+  // S4: a cloud copy that was not finished is never loaded, and this device's copy finishes it.
+  reset();
+  A = detailOf('dA', 1000);
+  ctx.detail = A; ctx.sessions = [];
+  cloudRows.dA = { id: 'u-a', local_id: 'dA', name: 'Half written', scale: A.scale, tags: [], metadata: { incomplete: true }, version: 1, updated_at: new Date(3000).toISOString() };
+  ctx.uploadToCloud();
+  await delay(30);
+  check('an unfinished cloud copy newer than this device is not loaded', !log.some(function (l) { return l === 'itemsOf u-a'; }) || log.indexOf('upload dA') >= 0, log.join(' | '));
+  check('the unfinished cloud copy is kept as a version, then this copy is uploaded', log.indexOf('saveCopyVersion dA') >= 0 && log.indexOf('upload dA') > log.indexOf('saveCopyVersion dA'), log.join(' | '));
+  check('the detail keeps its name (the half copy did not replace it)', A.name === 'Detail dA');
+
+  // The cloud copy's mark, in the list.
+  var cardRow = ctx.fromCloudRow({ local_id: 'dX', name: 'X', updated_at: new Date(1).toISOString(), metadata: { incomplete: true } });
+  check('a cloud card of an unfinished copy is marked not finished', cardRow.notFinished === true && ctx.cloudMarkOf(cardRow).title === ctx.NOT_FINISHED_TITLE);
+  check('a finished cloud card has no mark', ctx.cloudMarkOf(ctx.fromCloudRow({ local_id: 'dY', name: 'Y', updated_at: new Date(1).toISOString(), metadata: {} })) === null);
+
   // A download with no change to keep (this copy is not older) writes no version.
   reset();
   store.details.dA = Object.assign({}, mineA, { modified: 5000, schema: 'quick-detail/detail-1' });

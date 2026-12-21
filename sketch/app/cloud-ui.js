@@ -44,10 +44,18 @@ function markUploaded(d, modified) {
   uploads[d.id] = { at: Date.now(), modified: modified === undefined ? d.modified : modified };
   SK.DB.put('kv', uploads, 'uploads').catch(function () {});
 }
+// Set before an upload writes anything, and cleared only by markUploaded when every part has landed (owner decision S4).
+// A stopped upload leaves it set: the detail shows as not finished, and the next upload finishes it.
+function markUnfinished(d) {
+  uploads[d.id] = Object.assign({}, uploads[d.id] || {}, { unfinished: true });
+  SK.DB.put('kv', uploads, 'uploads').catch(function () {});
+}
+var NOT_FINISHED_TITLE = 'Not finished: an upload stopped part way. Upload it again to finish it.';
 // A small dot on a local card: green when the cloud copy is current, orange when it has changed since the upload.
 function uploadDot(d) {
   var up = uploads[d.id];
   if (!up) return null;
+  if (up.unfinished) return el('span', { class: 'up-dot changed', title: NOT_FINISHED_TITLE });
   var changed = d.modified > up.modified;
   return el('span', { class: 'up-dot ' + (changed ? 'changed' : 'ok'),
     title: changed ? 'Changed since it was uploaded on ' + dateOf(up.at) : 'In the cloud, uploaded ' + dateOf(up.at) });
@@ -128,6 +136,11 @@ function renderCloud() {
   });
 }
 
+// A cloud card's dot: orange when the cloud copy is not finished (an upload stopped part way, S4), else nothing.
+function cloudMarkOf(d) {
+  return d.notFinished ? el('span', { class: 'up-dot changed', title: NOT_FINISHED_TITLE }) : null;
+}
+
 // A cloud row as a detail, keyed by the id it has on the device it came from. The branch link is kept: parentCloudId is the
 // parent's row id, turned into a local id when the copy is opened (cloudParentLocalId); fork is the step it branched at.
 function fromCloudRow(r) {
@@ -137,7 +150,8 @@ function fromCloudRow(r) {
     created: Date.parse(r.created_at || r.updated_at), modified: Date.parse(r.updated_at), cloud: r,
     rating: r.metadata && r.metadata.rating != null ? r.metadata.rating : null,
     fireRating: SK.fireRatingCode(r.metadata && r.metadata.fire_rating),
-    preview: r.metadata && r.metadata.preview || null, itemsLoaded: r.items !== undefined
+    preview: r.metadata && r.metadata.preview || null, itemsLoaded: r.items !== undefined,
+    notFinished: !!(r.metadata && r.metadata.incomplete)
   };
 }
 
@@ -471,6 +485,7 @@ function uploadNow(d, copy, list) {
   toast('Preparing the upload…');
   return buildUpload(copy, list).then(function (u) {
     var written = Date.parse(u.plan.detail.updated_at);   // the edit time of the copy that goes up
+    markUnfinished(d);   // until every part has landed (S4)
     return SK.Cloud.upload(u.plan, u.media, toast).then(function (res) {
       markUploaded(d, written);   // the green dot on the card says it is in the cloud
       d.cloudSeen = written;
@@ -501,14 +516,20 @@ function uploadToCloud() {
         var at = row && row.updated_at ? Date.parse(row.updated_at) : null;
         var seen = lastSeenOf(d);
         var act = SK.decideSync(copy.modified || Date.now(), at, seen);
+        // A cloud copy that was not finished (an upload stopped part way, S4) is never loaded: this copy finishes it.
+        var unfinished = !!(row && row.metadata && row.metadata.incomplete);
+        if (unfinished && act === 'load-cloud') act = 'upload';
         if (act === 'load-cloud') return loadCloudCopy(row, d);
         // The cloud copy changed since this device last saw it, and this device's copy is the newer one. The cloud copy
-        // loses, so it is saved as a version before the upload replaces it.
-        var keep = row && act === 'upload' && (seen == null || at > seen);
+        // loses, so it is saved as a version before the upload replaces it. An unfinished one is kept the same way, unless
+        // this device wrote it itself (its edit time is the one this device last saw).
+        var keep = row && (unfinished ? at !== seen : act === 'upload' && (seen == null || at > seen));
         var first = keep
           ? SK.Cloud.itemsOf(row.id)
             .then(function (items) { return saveCopyVersion(row, { id: d.id, name: row.name, scale: row.scale, tags: row.tags, items: items }); })
-            .then(function () { toast('The cloud copy from another device is saved as a version. Uploading your newer copy.'); })
+            .then(function () { toast(unfinished
+              ? 'An unfinished copy from the cloud is saved as a version. Uploading this copy.'
+              : 'The cloud copy from another device is saved as a version. Uploading your newer copy.'); })
           : Promise.resolve();
         return first.then(function () { return uploadNow(d, copy, list); });
       });

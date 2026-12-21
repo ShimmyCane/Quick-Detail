@@ -157,17 +157,21 @@
 
     // Writes one detail with its recordings, scene snapshots and media. Re-running updates the same rows.
     // media: { [path]: Blob } for every path in plan.files.
+    // The copy is marked incomplete (metadata.incomplete) from its first write until the last part has landed, so a
+    // stopped upload shows as not finished in the cloud, and the next upload finishes it (owner decision S4).
     upload: function (plan, media, progress) {
       var c = this.init();
       var note = function (msg) { if (progress) progress(msg); };
-      var detailId, recMap = {};
+      var detailId, recMap = {}, doneMeta = null;
 
       // The row's metadata is merged with what the cloud holds: a key this upload does not carry (the source of a
       // detail-library copy, for one) is kept, and the keys it does carry are the new values (as setPreview does).
       return c.from('sketch_details').select('metadata').eq('local_id', plan.detail.local_id).maybeSingle()
         .then(function (cur) {
           if (cur.error) throw cur.error;
-          var row = Object.assign({}, plan.detail, { metadata: Object.assign({}, cur.data && cur.data.metadata || {}, plan.detail.metadata) });
+          var merged = Object.assign({}, cur.data && cur.data.metadata || {}, plan.detail.metadata);
+          doneMeta = Object.assign({}, merged, { incomplete: false });
+          var row = Object.assign({}, plan.detail, { metadata: Object.assign({}, merged, { incomplete: true }) });
           // A copy with no fork step leaves the cloud's fork step as it is (fork_step is not written as null). The parent
           // link is kept the same way: parent_id is set below only when this copy names a parent.
           delete row.parent_local_id;   // a local id, not a column: the parent row id is set below
@@ -219,6 +223,11 @@
           }).filter(function (row) { return row.recording_id; });
           if (!rows.length) return;
           return c.from('sketch_snapshots').upsert(rows, { onConflict: 'local_id' }).then(function (r) { if (r.error) throw r.error; });
+        })
+        .then(function () {
+          // Every part has landed: the copy is complete.
+          return c.from('sketch_details').update({ metadata: doneMeta }).eq('id', detailId)
+            .then(function (r) { if (r.error) throw r.error; });
         })
         .then(function () { note('Uploaded.'); return { detailId: detailId, recordings: Object.keys(recMap).length }; });
     },

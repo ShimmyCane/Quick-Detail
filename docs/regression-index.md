@@ -69,4 +69,4 @@ The owner decided on 17 December that branches are never deleted, so the rule ab
 
 - QD-TEST-006: an accented name loses its accented letters in the file name (`Café wall` becomes `caf-wall`). The test pins the current rule.
 - QD-TEST-010: a soft-deleted branch can still show in the Log. Found by reading the code, not tested.
-- QD-TEST-012: the box select does not count the stroke width. The test pins the current behaviour, and no WAIT line is printed.
+- QD-TEST-012: the box select counts the stroke width. A stroke is picked by its drawn outline: half its width on each side of its centre line (`finishMarquee` in `sketch/app/selection.js`). No test pins this yet.

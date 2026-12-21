@@ -57,24 +57,27 @@ function penStartCalibration(kind) {
   penSetButtons([{ label: 'Start over', fn: penRestartCalibration }, { label: 'Cancel', fn: penEndCalibration }, { label: 'Calculate', fn: penCalculate }]);
   document.body.appendChild(ov);
 
+  // Only the pen records. A finger, a palm or the mouse is ignored, and once a pen line has started, only that pen's
+  // moves and its lift count (penCal.pid), so a palm resting on the screen cannot add points or end the line.
   ov.addEventListener('pointerdown', function (e) {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (penCal.cur || e.pointerType !== 'pen') return;
     ov.setPointerCapture(e.pointerId);
+    penCal.pid = e.pointerId;
     penCal.cur = [];
     penCal.strokes.push(penCal.cur);
     penAddSample(e);
   });
   ov.addEventListener('pointermove', function (e) {
-    if (!penCal || !penCal.cur) return;
+    if (!penCal || !penCal.cur || e.pointerId !== penCal.pid) return;
     var events = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
     if (!events.length) events = [e];
     events.forEach(penAddSample);
   });
-  ov.addEventListener('pointerup', function () { if (penCal) penCal.cur = null; });
-  ov.addEventListener('pointercancel', function () { if (penCal) penCal.cur = null; });
+  ov.addEventListener('pointerup', function (e) { if (penCal && e.pointerId === penCal.pid) penCal.cur = null; });
+  ov.addEventListener('pointercancel', function (e) { if (penCal && e.pointerId === penCal.pid) penCal.cur = null; });
 }
 
-// Records one raw pencil or mouse position. Tilt is not recorded: most styluses report none, and a fixed default would be wrong.
+// Records one raw pen position. Tilt is not recorded: most styluses report none, and a fixed default would be wrong.
 function penAddSample(e) {
   if (!penCal || !penCal.cur) return;
   var p = [e.clientX, e.clientY];

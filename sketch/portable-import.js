@@ -1,7 +1,9 @@
 // Quick Detail — JSON import with validation (QD-PORT-004). SK.portable.fromJSON reads a portable detail file
-// (schema quick-detail/portable-1) and checks it. The file is a detail record with a schema field at the top, the same
-// fields as the record (docs/format/detail-format.md, sections 2 and 3). Item ids in the file are replaced with fresh
-// ones. Pure: no page, no storage. It never throws; bad input comes back as { ok: false, errors: [{ path, reason }] }.
+// (schema quick-detail/portable-1, written by sketch/portable.js, see docs/format/portable.md) and checks it. It also
+// reads a parallel file (quick-detail/parallel-1, sketch/parallel.js). Item ids are replaced with fresh ones. Pictures
+// are never imported (each is skipped with a warning), recordings are not imported, and a branch link is not kept.
+// Pure: no page, no storage. It never throws; bad input comes back as { ok: false, errors: [{ path, reason }] }.
+// The result's warnings list every field or item that was not imported, or kept as an unknown field.
 // Needs sketch/units.js loaded first (the known scales come from SK.SCALES). Pen colours come from SK.PENS when it is loaded.
 (function (root) {
   'use strict';
@@ -12,17 +14,19 @@
   var SCHEMA = 'quick-detail/portable-1';
   var PARALLEL_SCHEMA = 'quick-detail/parallel-1';
   var LIMIT = 1e6;
-  var KINDS = ['stroke', 'note', 'dim', 'hatch', 'image', 'block'];
-  var PREFIX = { stroke: 's', note: 'n', dim: 'm', hatch: 'h', image: 'i', block: 'b', leader: 'l' };
+  var KINDS = ['stroke', 'note', 'dim', 'hatch', 'block'];
+  var PREFIX = { stroke: 's', note: 'n', dim: 'm', hatch: 'h', block: 'b', leader: 'l' };
   var TOP_FIELDS = ['schema', 'name', 'scale', 'tags', 'items', 'created', 'modified', 'rating', 'fireRating'];
-  var NOT_IMPORTED = ['id', 'parentId', 'fork'];
+  // Written by the export or the parallel file, and read on purpose: units is a note for people, and the lane fields
+  // are reported (see fromJSONText) rather than kept.
+  var READ_NOT_KEPT = ['units', 'id', 'lane', 'parentId', 'fork', 'takes', 'saved', 'detailId', 'spec'];
+  var DEFAULT_NAME = 'Untitled detail';
   var COMMON_FIELDS = ['c', 'grp'];
   var KIND_FIELDS = {
     stroke: ['t0', 'w', 'pts'],
-    note: ['text', 'at', 'width', 'height', 'size', 'justify', 'leaders'],
-    dim: ['mode', 'p1', 'p2', 'vertex', 'at', 'orient', 'text', 'size', 'end', 'roundTo'],
+    note: ['text', 'at', 'width', 'height', 'size', 'textHeight', 'justify', 'leaders'],
+    dim: ['mode', 'p1', 'p2', 'vertex', 'at', 'orient', 'text', 'size', 'textHeight', 'end', 'roundTo'],
     hatch: ['pattern', 'pts', 'outline'],
-    image: ['src', 'name', 'at', 'w', 'h', 'noPrint', 'rot'],
     block: ['sourceId', 'at', 'k', 'opacity', 'print']
   };
   var LEADER_FIELDS = ['id', 'tip', 'bends', 'arrow'];
@@ -112,6 +116,7 @@
         field(raw, 'width', path, errs, function (v, p, e) { return num(v, p, e, { above: 0 }); }, true),
         field(raw, 'height', path, errs, function (v, p, e) { return v === null || num(v, p, e, { above: 0 }); }, false),
         field(raw, 'size', path, errs, function (v, p, e) { return num(v, p, e, { above: 0 }); }, false),
+        field(raw, 'textHeight', path, errs, TEXT_HEIGHT, false),
         field(raw, 'justify', path, errs, function (v, p, e) { return str(v, p, e); }, false),
         field(raw, 'leaders', path, errs, function (v, p, e) {
           if (!Array.isArray(v)) return fail(e, p, 'must be a list');
@@ -129,6 +134,7 @@
         field(raw, 'orient', path, errs, function (v, p, e) { return str(v, p, e); }, false),
         field(raw, 'text', path, errs, function (v, p, e) { return v === null || str(v, p, e, true); }, false),
         field(raw, 'size', path, errs, function (v, p, e) { return num(v, p, e, { above: 0 }); }, false),
+        field(raw, 'textHeight', path, errs, TEXT_HEIGHT, false),
         field(raw, 'end', path, errs, function (v, p, e) { return str(v, p, e); }, false),
         field(raw, 'roundTo', path, errs, function (v, p, e) { return v === null || num(v, p, e, { above: 0 }); }, false)
       ]);
@@ -141,20 +147,6 @@
         field(raw, 'outline', path, errs, bool, false)
       ]);
     },
-    image: function (raw, path, errs) {
-      return all([
-        field(raw, 'src', path, errs, function (v, p, e) {
-          if (!str(v, p, e)) return false;
-          return v.indexOf('data:image/') === 0 || fail(e, p, 'must be a picture as a data:image address');
-        }, true),
-        field(raw, 'name', path, errs, function (v, p, e) { return str(v, p, e, true); }, false),
-        field(raw, 'at', path, errs, point, true),
-        field(raw, 'w', path, errs, function (v, p, e) { return num(v, p, e, { above: 0 }); }, true),
-        field(raw, 'h', path, errs, function (v, p, e) { return num(v, p, e, { above: 0 }); }, true),
-        field(raw, 'noPrint', path, errs, bool, false),
-        field(raw, 'rot', path, errs, function (v, p, e) { return num(v, p, e); }, false)
-      ]);
-    },
     block: function (raw, path, errs) {
       return all([
         field(raw, 'sourceId', path, errs, function (v, p, e) { return str(v, p, e); }, true),
@@ -165,6 +157,8 @@
       ]);
     }
   };
+  // A text height in real inches (portable-1 textHeight). Only read when the scale factor is known.
+  var TEXT_HEIGHT = function (v, p, e) { return num(v, p, e, { above: 0 }); };
 
   function leaderOk(ld, path, errs) {
     if (!isObj(ld)) return fail(errs, path, 'must be an object');
@@ -176,20 +170,22 @@
   }
 
   // Keeps every field the importer does not know, as an own property (so a name such as __proto__ stays data),
-  // and reports each one as a warning.
-  function keepUnknown(raw, known, path, target, warns) {
+  // and reports each one as a warning. where says where it is kept: 'the detail' or 'the item'.
+  function keepUnknown(raw, known, path, target, warns, where) {
     Object.keys(raw).forEach(function (k) {
       if (known.indexOf(k) >= 0) return;
       Object.defineProperty(target, k, { value: raw[k], enumerable: true, writable: true, configurable: true });
-      warns.push({ path: joinPath(path, k), reason: 'unknown field, kept as it is' });
+      warns.push({ path: joinPath(path, k), reason: 'unknown field, kept on ' + where + ' as it is' });
     });
   }
   function copyKnown(raw, target, names) {
     names.forEach(function (k) { if (has(raw, k) && raw[k] !== undefined) target[k] = raw[k]; });
   }
 
-  // One item of the file. Returns the new item, or null when it has an error (the error is in errs).
-  function importItem(raw, path, errs, warns) {
+  // One item of the file. Returns the new item, or null when it has an error (the error is in errs). f is the scale's
+  // factor (real inches per paper inch): a textHeight, which the file holds in real inches, is turned back into the
+  // paper size the app stores, the same way the export turned it into real inches.
+  function importItem(raw, path, errs, warns, f) {
     if (!isObj(raw)) { fail(errs, path, 'must be an object'); return null; }
     if (!has(raw, 'kind')) { fail(errs, path + '.kind', 'is missing'); return null; }
     if (KINDS.indexOf(raw.kind) < 0) { fail(errs, path + '.kind', 'is not a known item type'); return null; }
@@ -201,15 +197,31 @@
 
     var out = { id: freshId(PREFIX[kind]), kind: kind };
     copyKnown(raw, out, COMMON_FIELDS.concat(KIND_FIELDS[kind]));
+    if ((kind === 'note' || kind === 'dim') && has(raw, 'textHeight')) {
+      out.size = raw.textHeight / f;
+      delete out.textHeight;
+    }
     if (kind === 'note') {
       out.leaders = raw.leaders.map(function (ld, j) {
         var l = { id: freshId(PREFIX.leader) };
         copyKnown(ld, l, ['tip', 'bends', 'arrow']);
-        keepUnknown(ld, LEADER_FIELDS, path + '.leaders[' + j + ']', l, warns);
+        keepUnknown(ld, LEADER_FIELDS, path + '.leaders[' + j + ']', l, warns, 'the item');
         return l;
       });
     }
-    keepUnknown(raw, ['id', 'kind'].concat(COMMON_FIELDS, KIND_FIELDS[kind]), path, out, warns);
+    keepUnknown(raw, ['id', 'kind'].concat(COMMON_FIELDS, KIND_FIELDS[kind]), path, out, warns, 'the item');
+    return out;
+  }
+
+  // A parallel file (sketch/parallel.js) keeps the detail's fields in its detail block and its items at the top level.
+  // Reads it as a portable-1 record, so the same checks and rules apply. Takes are passed on only to be reported.
+  function fromParallel(p) {
+    var out = Object.assign({}, p.detail, { schema: SCHEMA, items: p.items });
+    var spec = isObj(p.spec) ? p.spec : {};
+    ['name', 'scale', 'tags'].forEach(function (k) {
+      if (!has(out, k) && has(spec, k)) out[k] = spec[k];
+    });
+    if (has(p, 'takes')) out.takes = p.takes;
     return out;
   }
 
@@ -225,15 +237,18 @@
     }
     if (!isObj(data)) return { ok: false, errors: [{ path: '', reason: 'the top level must be an object' }] };
 
-    // A parallel file (quick-detail/parallel-1) keeps the detail under a detail key. Read that part as the detail.
-    if (data.schema === PARALLEL_SCHEMA && isObj(data.detail)) data = Object.assign({}, data.detail, { schema: SCHEMA });
+    if (data.schema === PARALLEL_SCHEMA) {
+      if (!isObj(data.detail)) return { ok: false, errors: [{ path: 'detail', reason: 'is missing; a parallel file keeps the detail fields under detail' }] };
+      data = fromParallel(data);
+    }
 
     if (!has(data, 'schema')) return { ok: false, errors: [{ path: 'schema', reason: 'is missing; expected "' + SCHEMA + '"' }] };
     if (data.schema !== SCHEMA) return { ok: false, errors: [{ path: 'schema', reason: 'must be "' + SCHEMA + '"' }] };
 
     var detail = {};
     var fieldsOk = all([
-      field(data, 'name', '', errs, function (v, p, e) { return str(v, p, e); }, true),
+      // An empty name is allowed here; the detail is then called DEFAULT_NAME (see below).
+      field(data, 'name', '', errs, function (v, p, e) { return typeof v === 'string' || fail(e, p, 'must be text'); }, true),
       // The scale is written as an object { key, factor, note } (docs/format/portable.md); a plain key string is also accepted.
       field(data, 'scale', '', errs, function (v, p, e) {
         var key = v !== null && typeof v === 'object' && !Array.isArray(v) ? v.key : v;
@@ -255,29 +270,48 @@
       field(data, 'items', '', errs, function (v, p, e) { return Array.isArray(v) || fail(e, p, 'must be a list'); }, true)
     ]);
 
-    NOT_IMPORTED.forEach(function (k) {
-      if (has(data, k)) warns.push({ path: k, reason: 'not imported; the detail is made as a new detail with a new id' });
-    });
+    // Fields the import does not use, reported so the person knows. An id is replaced by a new one.
+    if (data.id !== undefined && data.id !== null) {
+      warns.push({ path: 'id', reason: 'not imported; the detail is made as a new detail with a new id' });
+    }
+    // The branch link is never kept: the detail is a new, unlinked detail. Reported only when the file had one.
+    var lane = isObj(data.lane) ? data.lane : {};
+    var linked = [data.parentId, data.fork, lane.parentId, lane.fork].some(function (v) { return v !== undefined && v !== null; });
+    if (linked) {
+      warns.push({ path: has(data, 'lane') ? 'lane' : 'parentId', reason: 'branch link not imported; the detail is a new, unlinked detail' });
+    }
+    if (has(data, 'takes') && data.takes !== null && !(Array.isArray(data.takes) && data.takes.length === 0)) {
+      warns.push({ path: 'takes', reason: 'recordings not imported; a portable file holds the drawing only' });
+    }
 
+    // Each item is read with the scale's factor, so a textHeight can become a paper size.
+    var key = data.scale !== null && typeof data.scale === 'object' ? data.scale.key : data.scale;
+    var factor = SK.scaleOf(typeof key === 'string' ? key : SK.DEFAULT_SCALE).factor;
     var items = [];
     if (Array.isArray(data.items)) {
       data.items.forEach(function (raw, i) {
-        var it = importItem(raw, 'items[' + i + ']', errs, warns);
+        var where = 'items[' + i + ']';
+        // A picture is never imported: a portable file holds no pictures. The file is not rejected for it.
+        if (isObj(raw) && raw.kind === 'image') {
+          warns.push({ path: where, reason: 'picture not imported; a portable file holds no pictures' });
+          return;
+        }
+        var it = importItem(raw, where, errs, warns, factor);
         if (it) items.push(it);
       });
     }
 
     if (!fieldsOk || errs.length) return { ok: false, errors: errs };
 
-    detail.name = data.name;
-    detail.scale = data.scale !== null && typeof data.scale === 'object' ? data.scale.key : data.scale;
+    detail.name = data.name.trim() === '' ? DEFAULT_NAME : data.name;
+    detail.scale = key;
     detail.tags = has(data, 'tags') ? data.tags.slice() : [];
     detail.items = items;
     if (has(data, 'created') && data.created !== null) detail.created = data.created;
     if (has(data, 'modified') && data.modified !== null) detail.modified = data.modified;
     if (has(data, 'rating')) detail.rating = data.rating;
     if (has(data, 'fireRating') && data.fireRating !== null && data.fireRating !== 'unrated') detail.fireRating = data.fireRating;
-    keepUnknown(data, TOP_FIELDS.concat(NOT_IMPORTED), '', detail, warns);
+    keepUnknown(data, TOP_FIELDS.concat(READ_NOT_KEPT), '', detail, warns, 'the detail');
     return { ok: true, detail: detail, warnings: warns };
   }
 

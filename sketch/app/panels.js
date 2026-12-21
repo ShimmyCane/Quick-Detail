@@ -134,6 +134,9 @@ function drawFromSpec(spec, report) {
   });
 }
 
+// The fields of a portable detail that the import sets by name (the rest are unknown fields, kept as they are).
+var IMPORT_FIELDS = ['name', 'scale', 'tags', 'items', 'created', 'modified', 'rating', 'fireRating'];
+
 // Import JSON (a file): a portable or parallel file is read as a whole detail; any other file is read as a drawing spec,
 // the same as the paste box. Messages go to a toast, since the panel may already be closed by then.
 function importJsonFile(file) {
@@ -147,17 +150,27 @@ function importJsonFile(file) {
     var res = SK.portable.fromJSON(text);
     if (!res.ok) { toast(res.errors.map(function (e) { return (e.path ? e.path + ' ' : '') + e.reason; }).join('; ')); return; }
     var src = res.detail;
+    // A new detail, not linked to any branch (no parentId or fork), made now: its created and modified are the import time.
     var d = newDetail(src.name || 'Untitled detail');
+    var now = Date.now();
+    d.created = now;
+    d.modified = now;
     d.scale = src.scale;
     d.tags = src.tags || [];
     d.items = src.items || [];
     if (src.rating !== undefined) d.rating = src.rating;
     if (src.fireRating !== undefined) d.fireRating = src.fireRating;
+    // Unknown top-level fields are kept on the detail, as the import warning says. The known ones are set above.
+    Object.keys(src).forEach(function (k) {
+      if (IMPORT_FIELDS.indexOf(k) >= 0) return;
+      Object.defineProperty(d, k, { value: src[k], enumerable: true, writable: true, configurable: true });
+    });
     return saveDetail(d, [], null).then(function () {
       closePanel();
       return openDetail(d);
     }).then(function () {
-      toast(res.warnings && res.warnings.length ? 'Imported with ' + res.warnings.length + ' note(s): ' + d.name + '.' : 'Imported: ' + d.name + '.');
+      var n = res.warnings ? res.warnings.length : 0;
+      toast('Imported as a new, unlinked detail: ' + d.name + '.' + (n ? ' ' + n + ' note(s) on the import.' : ''));
     });
   }).catch(function (e) { toast(e && e.message ? e.message : String(e)); });
 }

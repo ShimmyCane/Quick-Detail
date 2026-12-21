@@ -172,7 +172,7 @@
   //   remove   = tree, minus history, minus read-only records. A read-only record (no schema field, see details.js)
   //              may be the only copy of its data, so it is never removed. Its ancestors are kept too, so no kept
   //              record points at a removed one.
-  // A removed detail takes its recordings (takes) and its parallel copy with it: see purgeBranchWrites in the app.
+  // A removed detail takes its recordings (takes) and its parallel copy with it: see branchDeletes in sketch/app/settings.js.
   // Pure: returns { remove, kept, readOnly } as lists of the detail records themselves. Nothing is changed.
   SK.purgeBranchesPlan = function (details, openId) {
     var tree = SK.familyOf(details, openId);

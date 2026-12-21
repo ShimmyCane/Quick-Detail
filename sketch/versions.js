@@ -246,6 +246,53 @@
     };
   };
 
+  // ---- sizes and purge all history (owner request, 21 Dec) ----
+
+  // Approximate bytes one stored record takes: its JSON, plus the size of its audio when it has a Blob.
+  SK.recordBytes = function (rec) {
+    if (!rec || typeof rec !== 'object') return 0;
+    var rest = Object.assign({}, rec);
+    var audio = rest.audio;
+    delete rest.audio;
+    var n = new TextEncoder().encode(JSON.stringify(rest)).length;
+    if (audio && typeof audio.size === 'number') n += audio.size;
+    return n;
+  };
+  // A byte count as megabytes for a person: "0.0 MB" and up.
+  SK.megabytes = function (bytes) { return ((bytes || 0) / 1048576).toFixed(1) + ' MB'; };
+
+  // What "history" means on this device, and the rule for purging it.
+  //   Saved versions are cloud ZIPs (sketch_versions and the bucket). They are not on this device and are never changed.
+  //   The local copy of history is the parallel: one JSON per detail, holding its drawing again, every take's commands,
+  //   speech and scenes, and its parent and fork links. The app rebuilds it on every open and save.
+  //   Takes (sessions) hold the recorded events and audio. They are kept for every current detail.
+  // The rule (purgeHistoryPlan): remove
+  //   1. the parallel of every current detail that is not read-only (its drawing and takes stay);
+  //   2. every parallel whose detail no longer exists;
+  //   3. every take whose detail no longer exists.
+  // Read-only records keep their parallels. Nothing else is removed: no detail, drawing, picture, take or note.
+  // details: every detail record. sessions: every take. parallels: every parallel record (each has detailId).
+  // Returns { parallels, takes, parallelBytes, takeBytes, bytes } with the records to remove, not copies.
+  SK.purgeHistoryPlan = function (details, sessions, parallels) {
+    var byId = {};
+    details.forEach(function (d) { byId[d.id] = d; });
+    var out = { parallels: [], takes: [], parallelBytes: 0, takeBytes: 0, bytes: 0 };
+    (parallels || []).forEach(function (p) {
+      var d = p && p.detailId != null ? byId[p.detailId] : null;
+      if (d && d.schema == null) return;   // read-only: its parallel is kept
+      if (p && p.detailId == null) return;   // no owner to match: not counted
+      out.parallels.push(p);
+      out.parallelBytes += SK.recordBytes(p);
+    });
+    (sessions || []).forEach(function (s) {
+      if (byId[s.detailId]) return;
+      out.takes.push(s);
+      out.takeBytes += SK.recordBytes(s);
+    });
+    out.bytes = out.parallelBytes + out.takeBytes;
+    return out;
+  };
+
   root.SK = SK;
   if (typeof module !== 'undefined' && module.exports) module.exports = SK;
 })(typeof window !== 'undefined' ? window : globalThis);

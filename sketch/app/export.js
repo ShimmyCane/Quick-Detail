@@ -248,9 +248,12 @@ function exportDxf() {
   if (report.length) toast(report.length + ' value(s) could not be written to the DXF and were left out.');
 }
 
-// Info → Portable: the whole detail as a portable JSON file, which Import JSON reads back.
+// Info → Portable: the drawing of the detail as a portable JSON file, which Import JSON reads back. Drawing only: pictures
+// and recordings are left out, and the toast says how many pictures were left out.
 function exportPortable() {
   var tab = exportTab();
-  var text = JSON.stringify(SK.portable.toJSON(detail), null, 1);
+  var skipped = [];
+  var text = JSON.stringify(SK.portable.toJSON(detail, { skipped: skipped }), null, 1);
   showExport(tab, new Blob([text], { type: 'application/json' }), slug(detail.name) + '.portable.json');
+  if (skipped.length) toast(skipped.length + ' picture(s) were left out of the Portable file.');
 }

@@ -71,7 +71,10 @@ function offsetCopy(it, dx, dy) {
   function shift(p) { return [p[0] + dx, p[1] + dy].concat(p.slice(2)); }
   if (c.pts) c.pts = c.pts.map(shift);
   ['at', 'p1', 'p2', 'vertex'].forEach(function (k) { if (c[k]) c[k] = shift(c[k]); });
-  if (c.leaders) c.leaders.forEach(function (ld) { if (ld.tip) ld.tip = shift(ld.tip); });
+  if (c.leaders) c.leaders.forEach(function (ld) {
+    if (ld.tip) ld.tip = shift(ld.tip);
+    if (ld.bends) ld.bends = ld.bends.map(shift);   // the bends move with the tip, so the arrow keeps its shape
+  });
   return c;
 }
 

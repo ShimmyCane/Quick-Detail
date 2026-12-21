@@ -114,9 +114,11 @@ W.record('created-tap'); W.record('handle'); W.record('handle');
 var line = W.settingsText();
 var want = 'Note width changes, last 30 days: 3 created by drag, 1 created by tap, 2 width-handle drags. Kept on this device only; review on 2027-01-16.';
 check('settings line: the exact text, with the review date 30 days on', line === want, line);
-check('review date: 30 days after 17 December 2026 is 16 January 2027', W.reviewDate() === '2027-01-16', W.reviewDate());
-p.setDay(2027, 3, 1);                                  // a later day: review date follows the page's day
-check('review date: follows the clock, not a fixed date', W.reviewDate() === '2027-03-31', W.reviewDate());
+check('review date: fixed at 16 January 2027 on 17 December 2026', W.reviewDate() === '2027-01-16', W.reviewDate());
+p.setDay(2027, 3, 1);                                  // a later day: the review date does not move with the page's day
+check('review date: stays 16 January 2027 on a later day', W.reviewDate() === '2027-01-16', W.reviewDate());
+p.setDay(2026, 12, 21);
+check('review date: the same on 21 December 2026 (today)', W.reviewDate() === '2027-01-16', W.reviewDate());
 p = freshPage(undefined); W = p.SK.WidthLog;
 check('settings line: still shown with no localStorage', /width-handle drags\. Kept on this device only; review on 2027-01-16\.$/.test(W.settingsText()));
 

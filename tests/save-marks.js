@@ -83,6 +83,8 @@ var src = fs.readFileSync(path.join(__dirname, '..', 'sketch', 'app', 'details.j
 vm.runInContext(src, ctx, { filename: 'details.js' });
 // The mark is drawn in the page's title block; here it is recorded instead.
 ctx.showSaveMark = function (text) { marks.push(text || ''); };
+// recording.js is loaded too: its stop, and the wait openDetail makes for a take being saved (section 8).
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'sketch', 'app', 'recording.js'), 'utf8'), ctx, { filename: 'recording.js' });
 
 function detailOf(id, name) {
   return { id: id, name: name, scale: '3"=1\'-0"', tags: [], items: [], parentId: null, created: 1, modified: 1, rating: 1 };
@@ -174,6 +176,29 @@ ctx.sources.dA = A; ctx.sources.dB = B;
   check('opening B writes the live file of A before the sheet switches', liveWrites.some(function (w) { return w[0] === 'dA'; }), liveWrites.map(function (w) { return w[0]; }).join());
   await delay(300);
   check('the old timer does not write A again after the switch', liveWrites.filter(function (w) { return w[0] === 'dA'; }).length === 1);
+
+  // ---- 8. a take that is stopped is stored before a switch of detail (S2): the switch waits for the save ----
+  var storedTakes = [];
+  var slowStop = function (r) {
+    return delay(60).then(function () { return { duration: 2000, audio: null }; });
+  };
+  ctx.SK.stopTake = slowStop;
+  ctx.SK.DB.put = function (store, value) { if (store === 'sessions') { storedTakes.push(value.id); } return delay(5).then(function () { return undefined; }); };
+  ctx.uid = function (p) { return p + 'take'; };
+  ctx.detail = A; ctx.sessions = []; ctx.take = { events: [{ t: 0, type: 'put' }], speech: [], voice: [], detailId: 'dA', scale: A.scale, base: [], audioOffset: 0 };
+  ctx.showRec = function () {};
+  ctx.updateScenes = function () {};
+  ctx.stopTimer = 0;
+  var stopped = ctx.stopRecording();
+  check('a stop returns its save, not an empty result', typeof stopped.then === 'function');
+  check('a stopped take is no longer recording while it is saved', ctx.take === null && ctx.takeSaves === 1);
+  var switched = false;
+  var wait = ctx.openDetail(B).then(function () { switched = true; });
+  await delay(20);
+  check('a switch of detail waits until the stopped take is stored', switched === false && ctx.detail === A, 'detail is ' + (ctx.detail && ctx.detail.id));
+  await wait;
+  check('the take is stored and added to the detail it was made on, before the switch', storedTakes.indexOf('rtake') >= 0 && ctx.detail === B && ctx.takeSaves === 0,
+    'stored: ' + storedTakes.join() + ', detail ' + (ctx.detail && ctx.detail.id));
 
   console.log(failures ? failures + ' failed' : 'all save-mark checks passed');
   process.exitCode = failures ? 1 : 0;

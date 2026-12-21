@@ -232,6 +232,7 @@ function renderCloudBin(body) {
 // Open a cloud detail on this device. A copy already here is kept unless the cloud one is newer and you agree.
 function openCloudDetail(d) {
   SK.DB.get('details', d.id).then(function (mine) {
+    if (mine && d.modified > mine.modified && cloudReplaceRefused(d.id, mine)) return null;
     var use = mine;
     if (!mine) use = d;
     else if (d.modified > mine.modified && window.confirm('This browser has an older copy of "' + d.name + '". Replace it with the cloud version?')) use = Object.assign({}, mine, d);
@@ -362,10 +363,22 @@ function lastSeenOf(d) {
 }
 
 // Saves a detail record changed here. The open detail goes with its parallel, as on every save; another one only its record.
+// A read-only record is never written here: the write would stamp it with the schema, and then it is no longer read-only.
 function saveChanged(d) {
+  if (isReadOnly(d.id)) return Promise.resolve();
   if (detail === d) return saveDetail(d, sessions, take);
   cacheDetail(d);
   return SK.DB.put('details', d);
+}
+
+// A record saved before the format marker existed is read-only here (details.js). A cloud copy never replaces it (owner
+// decision S5): the person is told to rename it and save it as new. stored: the record as it is in the store, when read.
+// Returns true when the replace is refused, after the message is shown.
+var CLOUD_READ_ONLY_MESSAGE = "This detail was saved by an older version and can't be replaced from the cloud here. Rename it, save it as new, then try again.";
+function cloudReplaceRefused(id, stored) {
+  var legacy = isReadOnly(id) || (!!stored && stored.schema == null);
+  if (legacy) toast(CLOUD_READ_ONLY_MESSAGE);
+  return legacy;
 }
 
 // One copy of a detail as a saved version ZIP, built the way the viewer builds one: its drawing and one picture.
@@ -402,6 +415,7 @@ function saveCopyVersion(row, copy) {
 // The cloud copy is newer: this device's copy is saved as a version, then the cloud copy replaces the drawing, name,
 // scale, tags and rating here. Nothing is uploaded.
 function loadCloudCopy(row, d) {
+  if (cloudReplaceRefused(d.id)) return Promise.resolve();
   var at = Date.parse(row.updated_at);
   toast('A newer copy from another device is in the cloud. Saving your copy first…');
   return saveCopyVersion(row, d)

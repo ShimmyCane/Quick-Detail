@@ -159,7 +159,7 @@ function renameDetail(d, name, fromCloud) {
       return saveNow();
     }
     return SK.DB.get('details', d.id).then(function (mine) {
-      if (!mine) return;
+      if (!mine || refuseReadOnly(mine.id)) return;
       mine.name = name;
       mine.modified = Date.now();
       return SK.DB.put('details', mine).then(function () { cacheDetail(mine); });

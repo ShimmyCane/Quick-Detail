@@ -179,6 +179,45 @@ function kvUploads() { return store.kv.uploads || {}; }
     uploadCalls.length ? uploadCalls[0].plan.recordings.map(function (r) { return r.local_id; }).join() : 'no upload');
   ctx.stopRecording = function () { return Promise.resolve(); };
 
+  // S5 and issue 2: a legacy record (no schema, read-only here) is never replaced from the cloud, and never written.
+  var LEGACY = "This detail was saved by an older version and can't be replaced from the cloud here. Rename it, save it as new, then try again.";
+  reset();
+  A = detailOf('dA', 1000);
+  ctx.detail = A; ctx.sessions = [];
+  ctx.readOnlyIds = { dA: true };
+  cloudRows.dA = { id: 'u-a', local_id: 'dA', name: 'Changed in the cloud', scale: A.scale, tags: [], metadata: {}, version: 1, updated_at: new Date(3000).toISOString() };
+  var confirmed = 0;
+  ctx.confirm = function () { confirmed++; return true; };
+  ctx.uploadToCloud();
+  await delay(20);
+  check('a newer cloud copy is refused for a read-only record, with the S5 message', toasts.indexOf(LEGACY) >= 0, toasts.join(' | '));
+  check('the refused load writes nothing: no version, no record write, no upload', !log.some(function (l) { return /^(saveVersion|put details|upload)/.test(l); }), log.join(' | '));
+  check('the refused load does not change the detail', A.name === 'Detail dA' && A.modified === 1000);
+
+  reset();
+  ctx.readOnlyIds = {};
+  store.details.dA = { id: 'dA', name: 'Old record', scale: A.scale, tags: [], items: [], modified: 1000 };   // no schema: legacy
+  var cloudCopy = { id: 'u-a', local_id: 'dA', name: 'Cloud name', scale: A.scale, tags: [], items: [], metadata: {}, version: 1, updated_at: new Date(3000).toISOString() };
+  confirmed = 0;
+  ctx.confirm = function () { confirmed++; return true; };
+  await ctx.openCloudDetail(Object.assign({}, cloudCopy, { id: 'dA', modified: 3000, cloud: cloudCopy }));
+  check('opening a cloud copy over a legacy record refuses before asking, with the S5 message', toasts.indexOf(LEGACY) >= 0 && confirmed === 0, 'confirms asked: ' + confirmed);
+  check('the legacy record is not written by the refused open', !log.some(function (l) { return /^put details/.test(l); }) && store.details.dA.name === 'Old record' && store.details.dA.schema === undefined);
+
+  reset();
+  store.details.dA = { id: 'dA', name: 'Stamped', scale: A.scale, tags: [], items: [], modified: 1000, schema: 'quick-detail/detail-1' };
+  confirmed = 0;
+  await ctx.openCloudDetail({ id: 'dA', name: 'Cloud name', scale: A.scale, tags: [], items: [], modified: 3000, cloud: cloudCopy, parentId: null, created: 1 });
+  check('a record saved by this version can be replaced from the cloud after the question', confirmed === 1 && !toasts.some(function (t) { return t === LEGACY; }), 'confirms asked: ' + confirmed);
+
+  reset();
+  ctx.readOnlyIds = { dB: true };
+  var B2 = detailOf('dB', 2000);
+  ctx.detail = A;
+  await ctx.saveChanged(B2);
+  check('saving a read-only record that is not open writes nothing', !log.some(function (l) { return /^put details dB/.test(l); }), log.join(' | '));
+  ctx.readOnlyIds = {};
+
   console.log(failures ? failures + ' failed' : 'all cloud upload checks passed');
   process.exitCode = failures ? 1 : 0;
 })().catch(function (e) { console.log('FAIL cloud upload checks threw: ' + (e && e.stack || e)); process.exitCode = 1; });

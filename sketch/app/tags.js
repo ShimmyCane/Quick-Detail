@@ -246,7 +246,7 @@ function writeTagEntries(entries, key) {
         return saveNow();
       }
       return SK.DB.get('details', e.id).then(function (mine) {
-        if (!mine) return;
+        if (!mine || refuseReadOnly(mine.id)) return;
         mine.tags = v.tags.slice();
         mine.items = clone(v.items);
         mine.modified = Date.now();

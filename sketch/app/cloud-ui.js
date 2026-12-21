@@ -237,25 +237,41 @@ function cloudParentLocalId(d) {
   return SK.Cloud.localIdOf(d.parentCloudId).catch(function () { return null; });
 }
 
+// This browser's copy of a detail, kept as a saved version in the cloud before a cloud copy replaces it (as a load does).
+function keepLocalCopy(localId, mine) {
+  toast('Saving this browser\'s copy as a version first…');
+  return SK.Cloud.cloudRowOf(localId).then(function (row) {
+    if (!row) throw new Error('the cloud copy is not there any more');
+    return saveCopyVersion(row, mine);
+  });
+}
+
 // Open a cloud detail on this device. A copy already here is kept unless the cloud one is newer and you agree.
-// The copy keeps the branch link it has in the cloud (its parent and fork step, S3).
+// Replacing it saves this browser's copy as a version first, and the open copy's unsaved edits are written before
+// that copy is read. The copy keeps the branch link it has in the cloud (its parent and fork step, S3).
 function openCloudDetail(d) {
   return cloudParentLocalId(d).then(function (parentId) {
     d.parentId = parentId;
+    return detail && detail.id === d.id ? saveNow() : null;   // unsaved edits of the open copy go to the store first
+  }).then(function () {
     return SK.DB.get('details', d.id);
   }).then(function (mine) {
     if (mine && d.modified > mine.modified && cloudReplaceRefused(d.id, mine)) return null;
-    var use = mine;
-    if (!mine) use = d;
-    else if (d.modified > mine.modified && window.confirm('This browser has an older copy of "' + d.name + '". Replace it with the cloud version?')) use = Object.assign({}, mine, d);
-    var copy = { id: use.id, name: use.name, scale: use.scale, tags: use.tags, items: use.items, parentId: use.parentId || null, fork: use.fork || null, created: use.created, modified: use.modified,
-      rating: use.rating == null && mine ? mine.rating : use.rating,   // the cloud's rating, else this browser's
-      cloudSeen: d.modified };   // the cloud edit time this copy came from (DEC-006)
-    SK.setFireRating(copy, SK.fireRatingCode(use.fireRating));   // the fire rating comes with the copy (DEC-007)
-    var save = use === mine ? Promise.resolve() : saveDetail(copy, [], null);
-    return save.then(function () {
-      closeLibrary();
-      return openDetail(use === mine ? mine : copy);
+    var replace = !!mine && d.modified > mine.modified &&
+      window.confirm('This browser has an older copy of "' + d.name + '". Replace it with the cloud version?');
+    return (replace ? keepLocalCopy(d.id, mine) : Promise.resolve()).then(function () {
+      var use = mine;
+      if (!mine) use = d;
+      else if (replace) use = Object.assign({}, mine, d);
+      var copy = { id: use.id, name: use.name, scale: use.scale, tags: use.tags, items: use.items, parentId: use.parentId || null, fork: use.fork || null, created: use.created, modified: use.modified,
+        rating: use.rating == null && mine ? mine.rating : use.rating,   // the cloud's rating, else this browser's
+        cloudSeen: d.modified };   // the cloud edit time this copy came from (DEC-006)
+      SK.setFireRating(copy, SK.fireRatingCode(use.fireRating));   // the fire rating comes with the copy (DEC-007)
+      var save = use === mine ? Promise.resolve() : saveDetail(copy, [], null);
+      return save.then(function () {
+        closeLibrary();
+        return openDetail(use === mine ? mine : copy);
+      });
     });
   }).catch(function (e) { fail(e, 'Could not open: '); });
 }

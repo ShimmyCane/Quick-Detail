@@ -248,6 +248,32 @@ function kvUploads() { return store.kv.uploads || {}; }
   check('saving a read-only record that is not open writes nothing', !log.some(function (l) { return /^put details dB/.test(l); }), log.join(' | '));
   ctx.readOnlyIds = {};
 
+  // #5: a download that replaces this browser's copy saves that copy as a cloud version first, after the open copy's
+  // unsaved edits are written, and before the cloud copy is stored here.
+  reset();
+  var mineA = detailOf('dA', 1000);
+  mineA.items = [{ id: 'local-only', kind: 'stroke', pts: [] }];
+  store.details.dA = JSON.parse(JSON.stringify(Object.assign({}, mineA, { schema: 'quick-detail/detail-1' })));
+  ctx.detail = mineA; ctx.sessions = [];
+  cloudRows.dA = { id: 'u-a', local_id: 'dA', name: 'Cloud name', scale: mineA.scale, tags: [], metadata: {}, version: 4, updated_at: new Date(3000).toISOString() };
+  ctx.confirm = function () { return true; };
+  await ctx.openCloudDetail({ id: 'dA', name: 'Cloud name', scale: mineA.scale, tags: [], items: [], modified: 3000, cloud: cloudRows.dA, parentCloudId: null, fork: null, created: 1 });
+  await delay(20);
+  var order = function (prefix) { return log.findIndex(function (l) { return l.indexOf(prefix) === 0; }); };
+  var iSave = order('saveNow'), iRow = order('cloudRowOf dA'), iVersion = order('saveCopyVersion dA'), iStore = order('saveDetail dA');
+  check('a download over a changed copy writes the open copy first, keeps this browser\'s copy as a version, then stores the cloud copy',
+    iSave >= 0 && iSave < iRow && iRow < iVersion && iVersion < iStore, log.join(' | '));
+  check('the cloud copy then replaces the local one', store.details.dA && store.details.dA.name === 'Cloud name', JSON.stringify(store.details.dA && store.details.dA.name));
+
+  // A download with no change to keep (this copy is not older) writes no version.
+  reset();
+  store.details.dA = Object.assign({}, mineA, { modified: 5000, schema: 'quick-detail/detail-1' });
+  ctx.detail = null;
+  cloudRows.dA = cloudRows.dA;
+  await ctx.openCloudDetail({ id: 'dA', name: 'Cloud name', scale: mineA.scale, tags: [], items: [], modified: 3000, cloud: cloudRows.dA, parentCloudId: null, fork: null, created: 1 });
+  await delay(20);
+  check('a copy that is not older than the cloud one is kept, with no version written', !log.some(function (l) { return /^saveCopyVersion/.test(l); }) && !log.some(function (l) { return /^saveDetail/.test(l); }), log.join(' | '));
+
   console.log(failures ? failures + ' failed' : 'all cloud upload checks passed');
   process.exitCode = failures ? 1 : 0;
 })().catch(function (e) { console.log('FAIL cloud upload checks threw: ' + (e && e.stack || e)); process.exitCode = 1; });

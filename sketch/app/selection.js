@@ -57,6 +57,14 @@ $('micBtn').addEventListener('click', function () {
 });
 renderMic();
 
+// Clears the selection without opening or closing the bars (a tool change keeps the bars as they are).
+function clearSelection() {
+  sel = null;
+  group = null;
+  renderChips();
+  redraw();
+}
+
 // Deletes the selected item.
 function deleteSelected() {
   if (!sel) { if (group) deleteGroup(); return; }
@@ -155,6 +163,7 @@ function renderChips() {
     chips.push(
       el('button', { class: 'chip', text: 'Edit text', on: { click: function () { openEditor(it, false); } } }),
       el('button', { class: 'chip', text: '+ Arrow', on: { click: function () {
+        endDraft();   // back to the draw tool: the next tap is the arrow's point (the select tool never runs a draft step)
         draft = { tool: 'addLeader', id: it.id };
         showHint('Tap where the new arrow points.');
       } } }),

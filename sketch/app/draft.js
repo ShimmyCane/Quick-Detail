@@ -10,7 +10,7 @@
 function setTool(t) {
   var same = tool === t;
   endDraft();
-  select(null);
+  clearSelection();   // not select(null): that would reopen the bars when auto-collapse is on
   if (same && t !== 'select') return;
   tool = t;
   if (t === 'select') showHint('Tap to pick up. Drag to move. Corner: scale. Round handle: turn. Drag empty space: left to right picks what is inside; right to left picks what it touches.');

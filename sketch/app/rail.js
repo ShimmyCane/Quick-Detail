@@ -252,7 +252,7 @@ function toggleUnderlay() {
   settings.underlay = !settings.underlay;
   saveSettings();
   var it = sel && byId(sel.id);
-  if (!settings.underlay && it && it.kind === 'image' && it.noPrint) select(null);
+  if (!settings.underlay && it && SK.isUnderlay(it)) select(null);   // a hidden underlay cannot stay selected
   renderUnderlay();
   redraw();
   toast(settings.underlay ? 'Underlays shown.' : 'Underlays hidden.');

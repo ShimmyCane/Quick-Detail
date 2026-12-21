@@ -109,13 +109,16 @@
   }
 
   // A scale change keeps annotations the same size on paper. Text, arrows, ticks and gaps already follow the factor;
-  // the note's box and a dimension's offset from its points are real inches, so they grow or shrink by ratio
-  // (new factor / old factor). Anchor points stay on the drawing.
+  // the note's box, a dimension's offset from its points and a pen line's width are real inches, so they grow or shrink
+  // by ratio (new factor / old factor). Anchor points stay on the drawing. Saved lines keep their stored width until
+  // the scale changes, so an old detail opens the same.
   SK.rescaleAnnotations = function (items, ratio) {
     if (!ratio || ratio === 1) return items;
     return items.map(function (it) {
       var c = JSON.parse(JSON.stringify(it));
-      if (c.kind === 'note') {
+      if (c.kind === 'stroke' && c.w > 0) {
+        c.w = c.w * ratio;
+      } else if (c.kind === 'note') {
         c.width = c.width * ratio;
         if (c.height != null) c.height = c.height * ratio;
       } else if (c.kind === 'dim' && c.at) {

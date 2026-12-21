@@ -185,6 +185,12 @@ check('scale bar refuses a zoom of zero', SK.scaleBarChoice(0, 1000) === null);
   var alScaled = SK.rescaleAnnotations([al], 3)[0];
   check('an aligned dimension offset scales across its line: (0,10) at ratio 3 goes to (-10,20)', near(alScaled.at[0], -10, 1e-6) && near(alScaled.at[1], 20, 1e-6));
   check('ratio 1 leaves items as they are', SK.rescaleAnnotations([note], 1)[0] === note);
+  var pen = { kind: 'stroke', id: 'ps', w: 0.05, pts: [[0, 0, 0.5, 0], [4, 0, 0.5, 1]], keep: 60 };
+  var penScaled = SK.rescaleAnnotations([pen], 2)[0];
+  check('a pen line doubles its width with the factor, so it keeps its paper thickness', near(penScaled.w, 0.1, 1e-9) && penScaled.pts[1][0] === 4 && penScaled.keep === 60);
+  check('the pen line in the source is not changed by the rescale', pen.w === 0.05);
+  var legacy = { kind: 'stroke', id: 'old', pts: [[0, 0, 0.5, 0], [1, 0, 0.5, 1]] };
+  check('a line with no stored width is left as it is', SK.rescaleAnnotations([legacy], 2)[0].w === undefined);
 })();
 
 console.log(failures ? failures + ' failed' : 'all passed');

@@ -88,7 +88,7 @@ check('a block is not hit away from its line', !SK.blockHit(block('x', 'window',
 // ---------------- scale ----------------
 var scaled = SK.flattenItems([{ id: 'sb', kind: 'block', sourceId: 'window', at: [10, 0], k: 2 }], sourceOf);
 check('a scaled block scales its points about its origin', near(scaled[0].pts[0][0], 10) && near(scaled[0].pts[1][0], 12));
-check('a scaled block scales its line weight', near(scaled[0].w, 0.2));
+check('a scaled block keeps its line weight: a pen line keeps its paper thickness at any block scale', near(scaled[0].w, 0.1), 'w ' + scaled[0].w);
 var nestedK = SK.flattenItems([{ kind: 'block', sourceId: 'nest-outer', at: [0, 0], k: 1 }], function (id) {
   return { 'nest-outer': { id: 'nest-outer', items: [{ kind: 'block', sourceId: 'window', at: [1, 0], k: 2 }] } }[id] || lib[id] || null;
 });
@@ -103,7 +103,8 @@ check('a turned block keeps its origin where it was placed', near(turnedMoved[0]
 var stroke = { id: 's', kind: 'stroke', w: 0.1, pts: [[1, 0, 0.5, 0], [0, 1, 0.5, 1]] };
 var rotated = SK.transformItem(stroke, function (p) { return [-p[1], p[0]]; }, 1, 0);
 check('transformItem applies the point map to strokes', near(rotated.pts[0][0], 0) && near(rotated.pts[0][1], 1) && near(rotated.pts[1][0], -1) && near(rotated.pts[1][1], 0));
-check('transformItem scales stroke widths', near(SK.transformItem(stroke, function (p) { return p; }, 2, 0).w, 0.2));
+check('transformItem keeps a pen line at its paper width when it is resized', near(SK.transformItem(stroke, function (p) { return p; }, 2, 0).w, 0.1));
+
 var turnedBlock = SK.transformItem({ id: 'b', kind: 'block', sourceId: 'window', at: [1, 0], k: 1 }, function (p) { return [-p[1], p[0]]; }, 1, Math.PI / 2);
 check('transformItem turns a block and adds the angle', near(turnedBlock.rot, Math.PI / 2) && near(turnedBlock.at[0], 0) && near(turnedBlock.at[1], 1));
 

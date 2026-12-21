@@ -33,22 +33,21 @@ input.find { width: 100%; max-width: 420px; padding: 8px 12px; font: inherit; bo
 <main>
 <nav class="crumbs"><a href="../index.html">← Code map</a><a href="../review.html">Review notes</a></nav>
 <h1><code>sketch/portable.js</code></h1>
-<p class="muted">113 lines · Library 9 of 25 in the load order.</p>
+<p class="muted">90 lines · Library 9 of 25 in the load order.</p>
 <h2>What it does</h2>
 <p>the portable document of a detail (QD-PORT-003). One self-contained JSON object: the detail's<br>
-metadata, every sheet item with its geometry in real inches, the lane (branch) link, and, when takes are given, the<br>
-recorded commands and scenes. Pictures are carried as base64 when present. Unknown fields are kept.<br>
-Pure: no DOM, no IndexedDB. Runs in the page and in Node tests. The schema is written in docs/format/portable.md.</p>
+metadata, every sheet item with its geometry in real inches, and the lane (branch) link. Drawing only: pictures are<br>
+left out (each one is counted and reported through opts.skipped), and recordings (takes) are not written. Unknown<br>
+fields are kept. Pure: no DOM, no IndexedDB. Runs in the page and in Node tests. The format is in docs/format/portable.md.</p>
 <h2>Values</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>
-<tr><td class="n">10</td><td class="name"><code>SK.PORTABLE_SCHEMA</code></td><td><span class="muted">—</span></td><td><a href="app-panels.html">panels</a>, <a href="portable-import.html">portable-import</a>, <span class="tag">test: portable-export.js</span>, <span class="tag">test: portable-import.js</span></td></tr>
-<tr><td class="n">82</td><td class="name"><code>SK.portable</code></td><td>SK.portable.toJSON(detail, opts) -&gt; a plain object holding the whole detail. opts.takes (optional) is the same list of takes SK.parallelOf takes; when given, the commands and scenes are included. The input is not changed.</td><td><a href="app-panels.html">panels</a>, <a href="app-export.html">export</a>, <a href="portable-import.html">portable-import</a>, <span class="tag">test: portable-export.js</span>, <span class="tag">test: portable-fixtures.js</span>, <span class="tag">test: portable-import.js</span></td></tr>
+<tr><td class="n">10</td><td class="name"><code>SK.PORTABLE_SCHEMA</code></td><td><span class="muted">—</span></td><td><a href="app-panels.html">panels</a>, <a href="portable-import.html">portable-import</a>, <span class="tag">test: json-import.js</span>, <span class="tag">test: portable-export.js</span>, <span class="tag">test: portable-import.js</span></td></tr>
+<tr><td class="n">51</td><td class="name"><code>SK.portable</code></td><td>SK.portable.toJSON(detail, opts) -&gt; a plain object holding the drawing of the detail. The input is not changed. opts.skipped (optional) is an array; each picture left out is pushed as { id, kind, reason }, so the caller can tell the person how many were left out.</td><td><a href="app-panels.html">panels</a>, <a href="app-export.html">export</a>, <a href="portable-import.html">portable-import</a>, <span class="tag">test: json-import.js</span>, <span class="tag">test: portable-export.js</span>, <span class="tag">test: portable-fixtures.js</span>, <span class="tag">test: portable-import.js</span></td></tr>
 </table></div>
 <h2>Private helpers</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th></tr>
-<tr><td class="n">19</td><td class="name"><code>clean(v)</code></td><td>A JSON-safe deep copy. undefined and functions are dropped from objects (and written as null in arrays); a number that is not finite is written as null, so the result never holds undefined and always survives JSON.</td></tr>
-<tr><td class="n">38</td><td class="name"><code>itemOf(it, f)</code></td><td>One sheet item. Geometry is copied exactly: the stored points, widths, positions and sizes are already real inches. Two fields are converted: a note or dim <code>size</code> (paper inches) becomes <code>textHeight</code> (real inches, size times the scale factor, the paper default when the item has no size); a picture <code>src</code> data URL becomes <code>image: { mime, base64 }</code>.</td></tr>
-<tr><td class="n">58</td><td class="name"><code>takeOf(t, detail, f)</code></td><td>The recorded takes, as the parallel file holds them: commands (their items converted as sheet items), speech and scenes. Only used when the caller passes takes.</td></tr>
+<tr><td class="n">18</td><td class="name"><code>clean(v)</code></td><td>A JSON-safe deep copy. undefined and functions are dropped from objects (and written as null in arrays); a number that is not finite is written as null, so the result never holds undefined and always survives JSON.</td></tr>
+<tr><td class="n">37</td><td class="name"><code>itemOf(it, f)</code></td><td>One sheet item. Geometry is copied exactly: the stored points, widths, positions and sizes are already real inches. One field is converted: a note or dim <code>size</code> (paper inches) becomes <code>textHeight</code> (real inches, size times the scale factor, the paper default when the item has no size). The importer reverses this (sketch/portable-import.js).</td></tr>
 </table></div>
 
 <p class="muted small">Generated by <code>node tools/codemap.js</code> from the code on 2026-12-21. Line numbers are current as of that run. Do not edit this page by hand: change the code's comments and run the script again.</p>

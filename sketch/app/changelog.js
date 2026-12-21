@@ -9,7 +9,8 @@
 'use strict';
 
 var VERSIONS = [
-  { label: 'v6.2 · current', href: null, text: 'Fire rating on each detail (Unrated, 1 to 4 hour) in the Info panel, separate from the stars. Saves when the page is hidden, with an unsaved mark until the save lands. Cloud keeps the newer copy and saves the other as a version. Versions with no pictures are refused, and old records open read-only. Duplicate copies get their own item ids. Text size is kept in the drawing file' },
+  { label: 'v6.3 · current', href: null, text: 'File panel exports PDF, SVG, DXF and Portable (JSON) files, and imports Portable files. Portable files hold the drawing only: no pictures or recordings. Importing creates a new, unlinked detail. Pen wins over palm and finger during a pen stroke, pen lines keep their paper thickness when the scale changes, cloud uploads finish or show as not finished, and a legacy read-only detail is refused in the cloud with a message. Text size and DXF hatches are corrected' },
+  { label: 'v6.2 · archived', href: null, text:'Fire rating on each detail (Unrated, 1 to 4 hour) in the Info panel, separate from the stars. Saves when the page is hidden, with an unsaved mark until the save lands. Cloud keeps the newer copy and saves the other as a version. Versions with no pictures are refused, and old records open read-only. Duplicate copies get their own item ids. Text size is kept in the drawing file' },
   { label: 'v6.1 · archived', major: true, href: null, text: 'Version log: the major milestones and the five latest small bumps. Line shape choice (Curves, Poly arcs, Polyline, Sketchy), a Points kept slider from 10% to 100% that applies to the last line or to every line, pen stroke icon from the Icons sketch, smaller colour circles, playback with its own button and palette, one-column tablet palette, toolbars start minimized, zoom-aware grid, sketch icons, calibration Calculate and Done, wider Settings panel' },
   { label: 'v5.5 · archived', href: null, text: 'Line shape choice (Curves, Poly arcs, Polyline, Sketchy), a Points kept slider from 10% to 100% that applies to the last line or to every line, pen stroke icon from the Icons sketch, smaller colour circles, playback with its own button and palette, one-column tablet palette, toolbars start minimized, zoom-aware grid, sketch icons, calibration Calculate and Done, wider Settings panel' },
   { label: 'v5.4 · archived', href: null, text: 'Line shape choice (Curves, Poly arcs, Polyline), a Points kept slider from 50% to 100%, pen stroke icon from the Icons sketch, smaller colour circles, playback with its own button and palette, one-column tablet palette, toolbars start minimized, zoom-aware grid, sketch icons, calibration Calculate and Done' },
@@ -37,6 +38,15 @@ function visibleVersions(list, recent) {
 
 // Changes, newest first: [date, what changed].
 var CHANGES = [
+  ['21 Dec', 'File panel: export PDF, SVG, DXF and Portable (JSON) files, and import a Portable file. Portable files hold the drawing only, with no pictures or recordings'],
+  ['21 Dec', 'Importing a Portable file creates a new, unlinked detail with its own dates, and real parallel files import too'],
+  ['21 Dec', 'A palm or finger touch during a pen stroke is ignored, so the pen stroke finishes normally'],
+  ['21 Dec', 'Pen lines keep their paper thickness when the scale changes, the same as notes and dimensions'],
+  ['21 Dec', 'Apply to last line changes only that line'],
+  ['21 Dec', 'The width counter review date is fixed at 16 January 2027'],
+  ['21 Dec', 'Cloud: an upload finishes for the detail it started with, and a failed upload shows as not finished until it is retried. A legacy read-only detail is refused with a message, and the branch link is kept'],
+  ['21 Dec', 'Copied leaders keep their bends, + Arrow works in select mode, and hiding underlays hides every picture'],
+  ['21 Dec', 'DXF export: text is the right size, hatches draw a boundary only when an outline is set, and text is written as UTF-8'],
   ['18 Dec', 'Info panel: each detail has a fire rating, Unrated, 1 hour, 2 hour, 3 hour or 4 hour. It is separate from the stars, and old details show Unrated'],
   ['18 Dec', 'A detail is saved when the page is hidden or refreshed, and a mark shows while changes are not yet saved'],
   ['18 Dec', 'Cloud: when a detail was changed on two devices, the newer copy wins and the other is kept as a version'],

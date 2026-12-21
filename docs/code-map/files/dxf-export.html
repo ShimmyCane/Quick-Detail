@@ -33,40 +33,51 @@ input.find { width: 100%; max-width: 420px; padding: 8px 12px; font: inherit; bo
 <main>
 <nav class="crumbs"><a href="../index.html">← Code map</a><a href="../review.html">Review notes</a></nav>
 <h1><code>sketch/dxf-export.js</code></h1>
-<p class="muted">308 lines · Library 13 of 25 in the load order.</p>
+<p class="muted">337 lines · Library 13 of 25 in the load order.</p>
 <h2>What it does</h2>
 <p>DXF export (QD-PORT-006). Pure: no DOM, no file access, so the same file runs in the page and in Node tests.<br>
 SK.dxf.fromItems(items, options) turns a detail's items into an ASCII DXF file, AutoCAD R12 (AC1009).<br>
 <br>
 What it writes, for each item kind in docs/format/detail-format.md:<br>
   stroke  -&gt; LINE segments on DETAIL_LINES (a curve is a chain of short segments; no LWPOLYLINE, which R12 does not have)<br>
-  note    -&gt; one TEXT per line of text on DETAIL_TEXT; one LINE chain per leader on DETAIL_LEADERS<br>
-  dim     -&gt; extension lines, a dimension line and a TEXT value on DETAIL_DIMS; an angular dim's arc is 24 segments<br>
-  hatch   -&gt; the closed boundary as LINE segments on DETAIL_HATCH (the pattern itself is not drawn)<br>
+  note    -&gt; the text laid out as the sheet lays it out (SK.noteLayout in sketch/annot.js: the same wrap, lines and<br>
+             justify), one TEXT per line on DETAIL_TEXT; one LINE chain per leader on DETAIL_LEADERS<br>
+  dim     -&gt; extension lines, a dimension line and a TEXT value on DETAIL_DIMS; the value is the sheet's text<br>
+             (SK.dimText: the measured value, rounded as the app rounds it, with &lt;&gt; standing for it); an angular<br>
+             dim's arc is 24 segments<br>
+  hatch   -&gt; the closed boundary as LINE segments on DETAIL_HATCH, only when the outline is set (as in the SVG).<br>
+             The pattern itself is not drawn<br>
   image   -&gt; the picture's outline box on DETAIL_IMAGES (the picture itself is not exported)<br>
   block   -&gt; not drawn: its source detail is not in this record. Reported.<br>
+<br>
+Text: the file is written as UTF-8 and its header says $DWGCODEPAGE UTF-8. AutoCAD may ignore that code page value.<br>
+Needs sketch/annot.js loaded first (note layout and dimension text come from it).<br>
 <br>
 Units: real inches. $INSUNITS is 1 (inches). Sheet y grows downward; DXF y grows upward, so y is written negated<br>
 unless options.flipY is false. Numbers are written with up to 10 decimal places, trailing zeros removed.<br>
 Line endings: CRLF on every line, and the file ends with a CRLF after &quot;EOF&quot;. The number of lines is always even.<br>
 <br>
+Options: factor (real inches per paper inch), flipY, roundTo (dimension rounding, as settings.roundTo), measure<br>
+(function(text, size) -&gt; width in inches, for note wrap; the page passes SK.measure), report.<br>
+<br>
 Invalid input: a coordinate or size that is not a finite number (or is larger than 1e12 in size) is skipped, not written.<br>
 Each skipped value is listed in options.report, which is an array the caller passes in. Nothing is thrown for bad items.</p>
 <h2>Values</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>
-<tr><td class="n">304</td><td class="name"><code>SK.dxf</code></td><td><span class="muted">—</span></td><td><a href="app-export.html">export</a>, <span class="tag">test: dxf-export.js</span></td></tr>
+<tr><td class="n">333</td><td class="name"><code>SK.dxf</code></td><td><span class="muted">—</span></td><td><a href="app-export.html">export</a>, <span class="tag">test: dxf-export.js</span></td></tr>
 </table></div>
 <h2>Private helpers</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th></tr>
-<tr><td class="n">41</td><td class="name"><code>fmt(n, places)</code></td><td>Writes a number with up to 10 decimal places and no trailing zeros. -0 is written as 0.</td></tr>
-<tr><td class="n">48</td><td class="name"><code>isNum(v)</code></td><td><span class="muted">—</span></td></tr>
-<tr><td class="n">50</td><td class="name"><code>makeCtx(item, report)</code></td><td><span class="muted">—</span></td></tr>
-<tr><td class="n">53</td><td class="name"><code>push(entry)</code></td><td><span class="muted">—</span></td></tr>
-<tr><td class="n">79</td><td class="name"><code>pt(p, flip)</code></td><td>Each entity is a list of [group code, value] pairs. Points are in sheet inches; the writer maps y when flipY is on.</td></tr>
-<tr><td class="n">81</td><td class="name"><code>line(out, layer, a, b, flip)</code></td><td><span class="muted">—</span></td></tr>
-<tr><td class="n">89</td><td class="name"><code>chain(out, layer, pts, flip, closed)</code></td><td>A chain of segments through pts, in order. Fewer than two points draws nothing.</td></tr>
-<tr><td class="n">94</td><td class="name"><code>text(out, layer, at, height, str, flip)</code></td><td><span class="muted">—</span></td></tr>
-<tr><td class="n">248</td><td class="name"><code>assemble(entities)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">50</td><td class="name"><code>fmt(n, places)</code></td><td>Writes a number with up to 10 decimal places and no trailing zeros. -0 is written as 0.</td></tr>
+<tr><td class="n">57</td><td class="name"><code>isNum(v)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">59</td><td class="name"><code>defaultMeasure(text, size)</code></td><td>The same default as sketch/svg-export.js when no measure function is given: half a text height per character.</td></tr>
+<tr><td class="n">61</td><td class="name"><code>makeCtx(item, report)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">64</td><td class="name"><code>push(entry)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">90</td><td class="name"><code>pt(p, flip)</code></td><td>Each entity is a list of [group code, value] pairs. Points are in sheet inches; the writer maps y when flipY is on.</td></tr>
+<tr><td class="n">92</td><td class="name"><code>line(out, layer, a, b, flip)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">100</td><td class="name"><code>chain(out, layer, pts, flip, closed)</code></td><td>A chain of segments through pts, in order. Fewer than two points draws nothing.</td></tr>
+<tr><td class="n">107</td><td class="name"><code>text(out, layer, at, height, str, flip, align)</code></td><td>One TEXT entity. align is 'left' (the default), 'center' or 'right'; the second alignment point (11, 21) is then the same point, which R12 needs for a justified TEXT.</td></tr>
+<tr><td class="n">268</td><td class="name"><code>assemble(entities)</code></td><td><span class="muted">—</span></td></tr>
 </table></div>
 
 <p class="muted small">Generated by <code>node tools/codemap.js</code> from the code on 2026-12-21. Line numbers are current as of that run. Do not edit this page by hand: change the code's comments and run the script again.</p>

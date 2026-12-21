@@ -33,39 +33,42 @@ input.find { width: 100%; max-width: 420px; padding: 8px 12px; font: inherit; bo
 <main>
 <nav class="crumbs"><a href="../index.html">← Code map</a><a href="../review.html">Review notes</a></nav>
 <h1><code>sketch/portable-import.js</code></h1>
-<p class="muted">295 lines · Library 10 of 25 in the load order.</p>
+<p class="muted">329 lines · Library 10 of 25 in the load order.</p>
 <h2>What it does</h2>
 <p>JSON import with validation (QD-PORT-004). SK.portable.fromJSON reads a portable detail file<br>
-(schema quick-detail/portable-1) and checks it. The file is a detail record with a schema field at the top, the same<br>
-fields as the record (docs/format/detail-format.md, sections 2 and 3). Item ids in the file are replaced with fresh<br>
-ones. Pure: no page, no storage. It never throws; bad input comes back as { ok: false, errors: [{ path, reason }] }.<br>
+(schema quick-detail/portable-1, written by sketch/portable.js, see docs/format/portable.md) and checks it. It also<br>
+reads a parallel file (quick-detail/parallel-1, sketch/parallel.js). Item ids are replaced with fresh ones. Pictures<br>
+are never imported (each is skipped with a warning), recordings are not imported, and a branch link is not kept.<br>
+Pure: no page, no storage. It never throws; bad input comes back as { ok: false, errors: [{ path, reason }] }.<br>
+The result's warnings list every field or item that was not imported, or kept as an unknown field.<br>
 Needs sketch/units.js loaded first (the known scales come from SK.SCALES). Pen colours come from SK.PENS when it is loaded.</p>
 <h2>Values</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>
-<tr><td class="n">10</td><td class="name"><code>SK.portable</code></td><td><span class="muted">—</span></td><td><a href="app-panels.html">panels</a>, <a href="app-export.html">export</a>, <a href="portable.html">portable</a>, <span class="tag">test: portable-export.js</span>, <span class="tag">test: portable-fixtures.js</span>, <span class="tag">test: portable-import.js</span></td></tr>
-<tr><td class="n">290</td><td class="name"><code>SK.PORTABLE_SCHEMA</code></td><td><span class="muted">—</span></td><td><a href="app-panels.html">panels</a>, <a href="portable.html">portable</a>, <span class="tag">test: portable-export.js</span>, <span class="tag">test: portable-import.js</span></td></tr>
+<tr><td class="n">12</td><td class="name"><code>SK.portable</code></td><td><span class="muted">—</span></td><td><a href="app-panels.html">panels</a>, <a href="app-export.html">export</a>, <a href="portable.html">portable</a>, <span class="tag">test: json-import.js</span>, <span class="tag">test: portable-export.js</span>, <span class="tag">test: portable-fixtures.js</span>, <span class="tag">test: portable-import.js</span></td></tr>
+<tr><td class="n">324</td><td class="name"><code>SK.PORTABLE_SCHEMA</code></td><td><span class="muted">—</span></td><td><a href="app-panels.html">panels</a>, <a href="portable.html">portable</a>, <span class="tag">test: json-import.js</span>, <span class="tag">test: portable-export.js</span>, <span class="tag">test: portable-import.js</span></td></tr>
 </table></div>
 <h2>Private helpers</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th></tr>
-<tr><td class="n">34</td><td class="name"><code>isObj(v)</code></td><td><span class="muted">—</span></td></tr>
-<tr><td class="n">35</td><td class="name"><code>has(obj, k)</code></td><td><span class="muted">—</span></td></tr>
-<tr><td class="n">36</td><td class="name"><code>all(list)</code></td><td><span class="muted">—</span></td></tr>
-<tr><td class="n">37</td><td class="name"><code>fail(errs, path, reason)</code></td><td><span class="muted">—</span></td></tr>
-<tr><td class="n">38</td><td class="name"><code>joinPath(base, k)</code></td><td><span class="muted">—</span></td></tr>
-<tr><td class="n">41</td><td class="name"><code>freshId(prefix)</code></td><td>A fresh id for an item or leader. Same shape as uid in sketch/app/base.js: prefix, time, counter, random.</td></tr>
-<tr><td class="n">47</td><td class="name"><code>num(v, path, errs, o)</code></td><td>Checks a finite number within the sane limit, with optional min, max and above (strictly greater than).</td></tr>
-<tr><td class="n">57</td><td class="name"><code>str(v, path, errs, allowEmpty)</code></td><td><span class="muted">—</span></td></tr>
-<tr><td class="n">62</td><td class="name"><code>bool(v, path, errs)</code></td><td><span class="muted">—</span></td></tr>
-<tr><td class="n">65</td><td class="name"><code>point(v, path, errs)</code></td><td><span class="muted">—</span></td></tr>
-<tr><td class="n">70</td><td class="name"><code>strokePoint(v, path, errs)</code></td><td>A stroke point is [x, y], [x, y, pressure] or [x, y, pressure, dt].</td></tr>
-<tr><td class="n">77</td><td class="name"><code>list(v, path, errs, minCount, each)</code></td><td><span class="muted">—</span></td></tr>
-<tr><td class="n">83</td><td class="name"><code>colour(v, path, errs)</code></td><td><span class="muted">—</span></td></tr>
-<tr><td class="n">90</td><td class="name"><code>field(raw, k, path, errs, check, required)</code></td><td>Checks one field of an item or the top level. A missing required field is reported as missing.</td></tr>
-<tr><td class="n">169</td><td class="name"><code>leaderOk(ld, path, errs)</code></td><td><span class="muted">—</span></td></tr>
-<tr><td class="n">180</td><td class="name"><code>keepUnknown(raw, known, path, target, warns)</code></td><td>Keeps every field the importer does not know, as an own property (so a name such as __proto__ stays data), and reports each one as a warning.</td></tr>
-<tr><td class="n">187</td><td class="name"><code>copyKnown(raw, target, names)</code></td><td><span class="muted">—</span></td></tr>
-<tr><td class="n">192</td><td class="name"><code>importItem(raw, path, errs, warns)</code></td><td>One item of the file. Returns the new item, or null when it has an error (the error is in errs).</td></tr>
-<tr><td class="n">216</td><td class="name"><code>fromJSONText(text)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">38</td><td class="name"><code>isObj(v)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">39</td><td class="name"><code>has(obj, k)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">40</td><td class="name"><code>all(list)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">41</td><td class="name"><code>fail(errs, path, reason)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">42</td><td class="name"><code>joinPath(base, k)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">45</td><td class="name"><code>freshId(prefix)</code></td><td>A fresh id for an item or leader. Same shape as uid in sketch/app/base.js: prefix, time, counter, random.</td></tr>
+<tr><td class="n">51</td><td class="name"><code>num(v, path, errs, o)</code></td><td>Checks a finite number within the sane limit, with optional min, max and above (strictly greater than).</td></tr>
+<tr><td class="n">61</td><td class="name"><code>str(v, path, errs, allowEmpty)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">66</td><td class="name"><code>bool(v, path, errs)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">69</td><td class="name"><code>point(v, path, errs)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">74</td><td class="name"><code>strokePoint(v, path, errs)</code></td><td>A stroke point is [x, y], [x, y, pressure] or [x, y, pressure, dt].</td></tr>
+<tr><td class="n">81</td><td class="name"><code>list(v, path, errs, minCount, each)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">87</td><td class="name"><code>colour(v, path, errs)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">94</td><td class="name"><code>field(raw, k, path, errs, check, required)</code></td><td>Checks one field of an item or the top level. A missing required field is reported as missing.</td></tr>
+<tr><td class="n">163</td><td class="name"><code>leaderOk(ld, path, errs)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">174</td><td class="name"><code>keepUnknown(raw, known, path, target, warns, where)</code></td><td>Keeps every field the importer does not know, as an own property (so a name such as __proto__ stays data), and reports each one as a warning. where says where it is kept: 'the detail' or 'the item'.</td></tr>
+<tr><td class="n">181</td><td class="name"><code>copyKnown(raw, target, names)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">188</td><td class="name"><code>importItem(raw, path, errs, warns, f)</code></td><td>One item of the file. Returns the new item, or null when it has an error (the error is in errs). f is the scale's factor (real inches per paper inch): a textHeight, which the file holds in real inches, is turned back into the paper size the app stores, the same way the export turned it into real inches.</td></tr>
+<tr><td class="n">218</td><td class="name"><code>fromParallel(p)</code></td><td>A parallel file (sketch/parallel.js) keeps the detail's fields in its detail block and its items at the top level. Reads it as a portable-1 record, so the same checks and rules apply. Takes are passed on only to be reported.</td></tr>
+<tr><td class="n">228</td><td class="name"><code>fromJSONText(text)</code></td><td><span class="muted">—</span></td></tr>
 </table></div>
 
 <p class="muted small">Generated by <code>node tools/codemap.js</code> from the code on 2026-12-21. Line numbers are current as of that run. Do not edit this page by hand: change the code's comments and run the script again.</p>

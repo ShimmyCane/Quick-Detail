@@ -42,7 +42,7 @@ Each take gets its own MediaRecorder, speech text, and voice activity spans.</p>
 <h2>Functions</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>
 <tr><td class="n">134</td><td class="name"><code>SK.startTake(base, onVoice)</code></td><td>Start a take now. t0 is set before anything async, so strokes drawn at once are timed correctly. While muted, the take records no audio and no speech until the user unmutes.</td><td><a href="app-recording.html">recording</a>, <span class="tag">test: playback-events.js</span></td></tr>
-<tr><td class="n">180</td><td class="name"><code>SK.stopTake(take)</code></td><td>Stop a take. Resolves to { duration, audio } once the speech and the audio are flushed.</td><td><a href="app-recording.html">recording</a>, <span class="tag">test: playback-events.js</span></td></tr>
+<tr><td class="n">180</td><td class="name"><code>SK.stopTake(take)</code></td><td>Stop a take. Resolves to { duration, audio } once the speech and the audio are flushed.</td><td><a href="app-recording.html">recording</a>, <span class="tag">test: playback-events.js</span>, <span class="tag">test: save-marks.js</span></td></tr>
 </table></div>
 <h2>Values</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>

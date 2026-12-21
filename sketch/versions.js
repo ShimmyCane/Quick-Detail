@@ -129,7 +129,11 @@
     var files = SK.readZip(bytes);
     var parse = function (name) {
       if (!files[name]) throw new Error('Not a version file: "' + name + '" is missing.');
-      try { return JSON.parse(new TextDecoder().decode(files[name])); } catch (e) { throw new Error('Not a version file: "' + name + '" is not readable JSON.'); }
+      var value;
+      try { value = JSON.parse(new TextDecoder().decode(files[name])); } catch (e) { throw new Error('Not a version file: "' + name + '" is not readable JSON.'); }
+      // JSON null (or a bare number or string) is not a file that holds a state or manifest object.
+      if (value === null || typeof value !== 'object') throw new Error('Not a version file: "' + name + '" is not readable JSON.');
+      return value;
     };
     var state = parse('state.json'), manifest = parse('manifest.json');
     // A file saved in another format is not opened for editing: it is shown as its pictures only (see viewer.js).

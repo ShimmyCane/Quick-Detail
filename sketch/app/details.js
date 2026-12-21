@@ -46,8 +46,10 @@ function parallelOf(d, list, live) {
 }
 // Unsaved mark (owner decision Q9): "Not saved yet" under the title while a change is not in the database yet, and
 // "Not saved: <reason>" when a save fails. It stays until a save of the latest change lands.
-// editCount goes up on every change (saveSoon); landedCount is the last change a save has written.
-var editCount = 0, landedCount = 0;
+// The counts are kept per detail id, so a save of one detail can never mark another detail's changes as saved.
+// editCounts goes up on every change to a detail (saveSoon); landedCounts is the last change of that detail a save wrote.
+var editCounts = {}, landedCounts = {};
+var inflightSaves = {};   // detail id -> the promise of its save that has not settled yet
 var saveMark = null;   // made on first use, in the title block (sketch/css/sheet.css: .tb-unsaved)
 function showSaveMark(text) {
   if (!saveMark && text) { saveMark = el('span', { class: 'tb-unsaved', id: 'saveMark', hidden: true }); $('title').appendChild(saveMark); }
@@ -55,7 +57,8 @@ function showSaveMark(text) {
   saveMark.textContent = text || '';
   saveMark.hidden = !text;
 }
-function unsavedNow() { return landedCount < editCount; }
+function unsavedFor(id) { return (landedCounts[id] || 0) < (editCounts[id] || 0); }
+function unsavedNow() { return !!detail && unsavedFor(detail.id); }
 // ---- Read-only records (owner decision Q14, ticket DEC-004) ----
 // A detail record stored with no schema field (saved before the format marker existed) opens READ-ONLY. The sheet shows it,
 // and you can look and zoom, but a change is refused and nothing is written to its stored record. readOnlyIds (base.js) is
@@ -77,23 +80,31 @@ function refuseReadOnly(id) {
 function saveDetail(d, list, live) {
   if (isReadOnly(d.id)) return Promise.resolve();   // read-only: nothing is written, so the stamp is not added
   cacheDetail(d);
-  var seen = editCount;   // the changes this save writes: every change made up to now
-  return SK.DB.putMany([
+  var id = d.id, seen = editCounts[id] || 0;   // the changes of this detail this save writes: every one made up to now
+  var isOpen = function () { return !!detail && detail.id === id; };
+  var run = SK.DB.putMany([
     { store: 'details', value: d },
-    { store: 'parallels', value: parallelOf(d, list, live), key: d.id }
+    { store: 'parallels', value: parallelOf(d, list, live), key: id }
   ]).then(function () {
-    if (seen > landedCount) landedCount = seen;
-    if (!unsavedNow()) { showSaveMark(''); clearPendingCopy(); }
+    if (seen > (landedCounts[id] || 0)) landedCounts[id] = seen;
+    if (!unsavedFor(id)) { if (isOpen()) showSaveMark(''); clearPendingCopy(id); }
   }, function (e) {
-    if (unsavedNow()) showSaveMark('Not saved: ' + (e && e.message ? e.message : e));
+    var msg = e && e.message ? e.message : e;
+    if (isOpen() && unsavedFor(id)) showSaveMark('Not saved: ' + msg);
+    else if (!isOpen()) toast('Could not save "' + d.name + '": ' + msg);   // a detail that is no longer open
     throw e;
   });
+  inflightSaves[id] = run;
+  var settle = function () { if (inflightSaves[id] === run) delete inflightSaves[id]; };
+  run.then(settle, settle);
+  return run;
 }
 // Saves the open detail 400 ms after the last change.
 function saveSoon() {
   clearTimeout(saveTimer);
   defaultsOnly = null;   // an edit: the open copy is saved from now on
-  editCount++;
+  var id = detail.id;
+  editCounts[id] = (editCounts[id] || 0) + 1;
   showSaveMark('Not saved yet');
   var d = detail, list = sessions, live = take;
   saveTimer = setTimeout(function () { saveDetail(d, list, live).catch(function (e) { fail(e, 'Could not save: '); }); }, 400);
@@ -111,11 +122,29 @@ function saveNow() {
 // The copy is removed again when a save lands with nothing left unsaved.
 var PENDING_KEY = 'qd.pendingDetail';
 function flushUnsaved() {
-  if (!detail || !unsavedNow()) return;
-  try { localStorage.setItem(PENDING_KEY, JSON.stringify(detail)); } catch (e) { /* too large or blocked: the save below still runs */ }
-  saveUnlessDefaults().catch(function () {});
+  if (!detail) return;
+  if (unsavedFor(detail.id)) {
+    try { localStorage.setItem(PENDING_KEY, JSON.stringify(detail)); } catch (e) { /* too large or blocked: the save below still runs */ }
+    saveUnlessDefaults().catch(function () {});
+  }
+  // A detail that was switched away from can still have changes whose save has not landed (its save failed, or has not
+  // finished). Its record is saved again from memory, with its sessions read back from the store.
+  Object.keys(editCounts).forEach(function (id) {
+    if (id === detail.id || !unsavedFor(id) || !sources[id]) return;
+    SK.DB.sessionsOf(id).then(function (list) { return saveDetail(sources[id], list, null); }).catch(function () {});
+  });
 }
-function clearPendingCopy() { try { localStorage.removeItem(PENDING_KEY); } catch (e) { /* nothing to clear */ } }
+// Removes the pending copy. With an id, only when the copy is of that detail (another detail's copy stays).
+function clearPendingCopy(id) {
+  try {
+    if (id !== undefined) {
+      var raw = localStorage.getItem(PENDING_KEY);
+      var kept = raw ? JSON.parse(raw) : null;
+      if (!kept || kept.id !== id) return;
+    }
+    localStorage.removeItem(PENDING_KEY);
+  } catch (e) { /* nothing to clear */ }
+}
 // Takes the copy kept by flushUnsaved, once. Returns the detail, or null when there is none or it is not readable.
 function takePendingCopy() {
   var raw = null;
@@ -124,12 +153,22 @@ function takePendingCopy() {
 }
 
 // The live JSON file: rewritten about four times a second while you draw, and after each change.
-var liveTimer = 0, liveChain = Promise.resolve();
+// One timer per detail id, so a pending write of one detail does not hold back another.
+var liveTimers = {}, liveChain = Promise.resolve();
 // Rewrites the live JSON file within 250 ms, when one is linked.
 function scheduleLive() {
-  if (!detail || liveTimer || !SK.LiveFile.linked(detail.id)) return;
+  if (!detail || !SK.LiveFile.linked(detail.id)) return;
   var id = detail.id;
-  liveTimer = setTimeout(function () { liveTimer = 0; writeLive(id); }, 250);
+  if (liveTimers[id]) return;
+  liveTimers[id] = setTimeout(function () { delete liveTimers[id]; writeLive(id); }, 250);
+}
+// Writes the live file of a detail now when a write is waiting for it. Called before the sheet switches away from it,
+// so the last change of the old detail is written with the old detail's state.
+function flushLive(id) {
+  if (!liveTimers[id]) return;
+  clearTimeout(liveTimers[id]);
+  delete liveTimers[id];
+  writeLive(id);
 }
 // Writes the open detail's parallel to its live JSON file.
 function writeLive(id) {
@@ -197,14 +236,18 @@ function uniqueItemIds(raw) {
 
 // from: the detail whose block was used to open this one (see openSource), or nothing.
 function openDetail(raw, from) {
+  // A take that is recording or still being saved is saved first, so the switch sees its scenes (owner decision S2).
+  if (take || takeSaves > 0) return stopRecording().then(function () { return openDetail(raw, from); });
   var fixed = withDefaults(raw), ids = uniqueItemIds(fixed.d), d = ids.d;
   var said = [];
   if (fixed.notes.length) said.push('Opened with defaults for ' + fixed.notes.join('; ') + '.');
   if (ids.changed) said.push('Two parts had the same id; one was given a new id.');
   if (said.length) toast(said.join(' ') + ' The saved record is unchanged until you edit it.');
-  if (take) stopRecording();
   if (pb) exitReplay();
-  if (detail && detail.id !== d.id) saveUnlessDefaults().catch(function () {});
+  if (detail && detail.id !== d.id) {
+    saveUnlessDefaults().catch(function () {});
+    flushLive(detail.id);
+  }
   detail = d;
   defaultsOnly = said.length ? d : null;
   originHost = from || null;

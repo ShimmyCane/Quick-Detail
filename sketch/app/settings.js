@@ -76,7 +76,8 @@ function lastLineText() {
   var it = detail.items[i];
   return 'The last line drawn is at ' + keepPercent(it.keep == null ? settings.pointsKept : it.keep) + '%.';
 }
-// Writes a points-kept share onto the last line ('last') or every line ('all'), as one undo step. New lines take it too.
+// Writes a points-kept share onto the last line ('last') or every line ('all'), as one undo step. 'last' changes only that
+// line; 'all' also sets the default that new lines, and lines with no value of their own, take.
 function applyKeep(pct, scope) {
   if (drawing || pb) return;
   if (scope === 'last') {
@@ -92,9 +93,9 @@ function applyKeep(pct, scope) {
       if (it.kind !== 'stroke') return it;
       var c = clone(it); c.keep = pct; return c;
     }));
+    settings.pointsKept = pct;
+    saveSettings();
   }
-  settings.pointsKept = pct;
-  saveSettings();
   applyStrokeShape();
   redraw();
   var note = document.getElementById('lastLineNote');

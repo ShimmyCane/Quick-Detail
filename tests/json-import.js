@@ -1,14 +1,15 @@
-// Node tests for JSON import, as far as it exists. Run from the project folder:  node tests/json-import.js
-// (1) Searches the app source for a path that imports a detail from a JSON file, and prints the hits.
+// Node tests for JSON import. Run from the project folder:  node tests/json-import.js
+// (1) The File panel's Import JSON reads a portable file through SK.portable.fromJSON, and a minimal portable file imports.
 // (2) Checks that a damaged or wrong version ZIP is refused with a clear message (the restore path in sketch/versions.js).
 // (3) Checks that a detail's items, placed as a library block, keep their ids and fields.
-// (4) Prints one WAIT line: the JSON import of a detail is not built yet; the owner decides when Phase 4 starts.
-// Reads files only. Writes nothing.
+// The import itself is covered in depth by tests/portable-import.js. Reads files only. Writes nothing.
 'use strict';
 var fs = require('fs');
 var path = require('path');
 var ROOT = path.join(__dirname, '..');
 require('../sketch/core.js');
+require('../sketch/units.js');
+require('../sketch/portable-import.js');
 require('../sketch/annot.js');
 require('../sketch/blocks.js');
 require('../sketch/versions.js');
@@ -21,45 +22,13 @@ function check(name, ok, info) {
 var enc = new TextEncoder();
 var dec = new TextDecoder();
 
-// ---- (1) search the app source ----
-function walk(dir, out) {
-  fs.readdirSync(dir, { withFileTypes: true }).forEach(function (e) {
-    var p = path.join(dir, e.name);
-    if (e.isDirectory()) { if (e.name !== 'node_modules') walk(p, out); }
-    else if (/\.(js|html)$/.test(e.name) && !/\.min\./.test(e.name) && p !== __filename) out.push(p);
-  });
-  return out;
-}
-var sources = walk(path.join(ROOT, 'sketch'), []).concat(['index.html', 'files.html', 'viewer.html'].map(function (f) { return path.join(ROOT, f); }));
-var searches = [
-  ['file picker (showOpenFilePicker)', /showOpenFilePicker/],
-  ['file input (type="file")', /type=["']file["']/],
-  ['file reading (FileReader, readAsText)', /FileReader|readAsText/],
-  ['import (word)', /import/i],
-  ['restore (word)', /restore/i],
-  ['open file (words)', /open file|openFile/i],
-  ['JSON paste into a detail (drawFromSpec)', /drawFromSpec/],
-  ['exported detail JSON tag (wall-sketch)', /wall-sketch/],
-  ['version ZIP reader (readZip)', /readZip/]
-];
-console.log('--- search of sketch/, index.html, files.html, viewer.html (excluding *.min.*) ---');
-var hitsBy = {};
-searches.forEach(function (s) {
-  var hits = [];
-  sources.forEach(function (file) {
-    fs.readFileSync(file, 'utf8').split('\n').forEach(function (line, i) {
-      if (s[1].test(line)) hits.push(path.relative(ROOT, file) + ':' + (i + 1) + ': ' + line.trim().slice(0, 150));
-    });
-  });
-  hitsBy[s[0]] = hits;
-  console.log('search: ' + s[0] + ' - ' + hits.length + ' line(s)');
-  hits.forEach(function (h) { console.log('  ' + h); });
-});
-// What the search means. These are findings, not pass/fail checks: the import is not built yet (see the WAIT line).
-var fileHits = hitsBy['file input (type="file")'].concat(hitsBy['file picker (showOpenFilePicker)']);
-var jsonFileHits = fileHits.filter(function (h) { return /json/i.test(h); });
-console.log('finding: file inputs or pickers for a JSON file: ' + jsonFileHits.length + (fileHits.length ? ' (other file inputs: ' + fileHits.join(' | ') + ')' : ''));
-console.log('finding: a detail JSON file import path: ' + (jsonFileHits.length ? 'present' : 'NOT FOUND. The only JSON entry is the paste box (drawFromSpec); the only file input accepts images.'));
+// ---- (1) the File panel's Import JSON reads a portable file through SK.portable.fromJSON ----
+var panelSrc = fs.readFileSync(path.join(ROOT, 'sketch', 'app', 'panels.js'), 'utf8');
+check('the File panel reads a portable or parallel file with SK.portable.fromJSON', /SK\.portable\.fromJSON\(text\)/.test(panelSrc));
+var minimal = SK.portable.fromJSON(JSON.stringify({ schema: SK.PORTABLE_SCHEMA, name: 'Sill', scale: '3"=1\'-0"', items: [] }));
+check('a minimal portable file imports as a detail named as in the file', minimal.ok === true && minimal.detail.name === 'Sill', minimal.ok ? '' : JSON.stringify(minimal.errors));
+var noName = SK.portable.fromJSON(JSON.stringify({ schema: SK.PORTABLE_SCHEMA, name: '', scale: '3"=1\'-0"', items: [] }));
+check('a portable file with an empty name imports as "Untitled detail"', noName.ok === true && noName.detail.name === 'Untitled detail');
 
 // ---- (2) damaged or wrong version ZIP refused with a clear message ----
 // A small valid version, built the way sketch/viewer.js saves one.
@@ -169,7 +138,6 @@ check('the source detail is not changed by placing a block', JSON.stringify(sour
 var copies = SK.copyInBlock({ id: 'b3', kind: 'block', sourceId: 'src1', at: [0, 0], k: 1 }, sourceOf, (function () { var n = 0; return function () { return 'new-' + (++n); }; })());
 check('the duplicate route (copyInBlock) gives every copy a new id, by design', copies.map(function (c) { return c.id; }).join() === 'new-1,new-2,new-3,new-4', copies.map(function (c) { return c.id; }).join());
 
-// ---- summary and the WAIT line ----
+// ---- summary ----
 console.log(failures ? failures + ' failed' : 'all JSON import checks passed');
-console.log('WAIT: the JSON import of a detail is not built yet, the owner decides when Phase 4 starts.');
 process.exitCode = failures ? 1 : 0;

@@ -1,0 +1,13 @@
+{
+  "schema": "quick-detail/portable-1",
+  "id": "d1000000000001",
+  "name": "Minimal wall",
+  "scale": "3\"=1'-0\"",
+  "tags": [],
+  "parentId": null,
+  "fork": null,
+  "created": 1766100000000,
+  "modified": 1766100000000,
+  "rating": null,
+  "items": []
+}

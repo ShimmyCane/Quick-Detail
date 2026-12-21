@@ -49,7 +49,11 @@
     t = t.replace(/"|inches|inch|in\b|-/g, ' ').trim();
     if (t) {
       var f = /^(\d+)\s+(\d+)\/(\d+)$/.exec(t) || /^(\d+)\/(\d+)$/.exec(t);
-      if (f) total += f.length === 4 ? +f[1] + f[2] / f[3] : +f[1] / f[2];
+      if (f) {
+        var den = f.length === 4 ? +f[3] : +f[2];
+        if (!(den > 0)) return null;   // a fraction with 0 on the bottom has no value, so it is not a length
+        total += f.length === 4 ? +f[1] + f[2] / den : +f[1] / den;
+      }
       else if (/^\d+(\.\d+)?$/.test(t)) total += parseFloat(t);
       else return null;
     }

@@ -57,6 +57,14 @@ $('micBtn').addEventListener('click', function () {
 });
 renderMic();
 
+// Clears the selection without opening or closing the bars (a tool change keeps the bars as they are).
+function clearSelection() {
+  sel = null;
+  group = null;
+  renderChips();
+  redraw();
+}
+
 // Deletes the selected item.
 function deleteSelected() {
   if (!sel) { if (group) deleteGroup(); return; }
@@ -71,7 +79,10 @@ function offsetCopy(it, dx, dy) {
   function shift(p) { return [p[0] + dx, p[1] + dy].concat(p.slice(2)); }
   if (c.pts) c.pts = c.pts.map(shift);
   ['at', 'p1', 'p2', 'vertex'].forEach(function (k) { if (c[k]) c[k] = shift(c[k]); });
-  if (c.leaders) c.leaders.forEach(function (ld) { if (ld.tip) ld.tip = shift(ld.tip); });
+  if (c.leaders) c.leaders.forEach(function (ld) {
+    if (ld.tip) ld.tip = shift(ld.tip);
+    if (ld.bends) ld.bends = ld.bends.map(shift);   // the bends move with the tip, so the arrow keeps its shape
+  });
   return c;
 }
 
@@ -152,6 +163,7 @@ function renderChips() {
     chips.push(
       el('button', { class: 'chip', text: 'Edit text', on: { click: function () { openEditor(it, false); } } }),
       el('button', { class: 'chip', text: '+ Arrow', on: { click: function () {
+        endDraft();   // back to the draw tool: the next tap is the arrow's point (the select tool never runs a draft step)
         draft = { tool: 'addLeader', id: it.id };
         showHint('Tap where the new arrow points.');
       } } }),
@@ -541,7 +553,11 @@ function calibratePick(w) {
   var typed = window.prompt('Real length between the two points, for example 2\'-0" or 24" or 2 ft:', '');
   if (typed == null) { redraw(); toast('Calibration cancelled.'); return; }
   var real = SK.parseLength(typed);
-  if (!real) { redraw(); toast('Could not read that length. Start again.'); return; }
+  if (!real) {
+    redraw();
+    toast(/\/\s*0(?!\d)/.test(typed) ? 'A fraction cannot have 0 on the bottom. The picture keeps its size. Start again.' : 'Could not read that length. Start again.');
+    return;
+  }
   if (measured < 1e-6) { redraw(); toast('Those two points are the same. Start again.'); return; }
   var k = real / measured;
   var c = SK.imageCentre(it);

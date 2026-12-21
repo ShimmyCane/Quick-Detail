@@ -68,8 +68,9 @@ var src = fs.readFileSync(path.join(__dirname, '..', 'sketch', 'cloud.js'), 'utf
 var uploadSrc = src.slice(src.indexOf('upload: function'), src.indexOf('// The cloud row of one detail'));
 check('SK.Cloud.upload writes the detail with an upsert keyed by local_id', uploadSrc.indexOf('.upsert(') >= 0 && uploadSrc.indexOf("onConflict: 'local_id'") >= 0);
 var beforeWrite = uploadSrc.slice(0, uploadSrc.indexOf('.upsert('));
-check('SK.Cloud.upload reads nothing before its write (the cloud compare is made by uploadToCloud, before it calls upload)', beforeWrite.indexOf('.eq(') < 0 && beforeWrite.indexOf('.maybeSingle(') < 0 && beforeWrite.indexOf('.single(') < 0,
-  'the first call on the table is the upsert');
+check('SK.Cloud.upload reads only the row metadata before its write (the merge), never the edit time (the compare is made by uploadToCloud)',
+  beforeWrite.indexOf("select('metadata')") >= 0 && beforeWrite.indexOf('updated_at') < 0 && beforeWrite.indexOf('.single(') < 0,
+  'the reads before the upsert: ' + (beforeWrite.match(/select\([^)]*\)/g) || []).join(' '));
 check('SK.Cloud.upload does not compare updated_at, and cloud.js filters by no time (no .gt/.lt/.gte/.lte)', uploadSrc.indexOf('updated_at') < 0 && src.indexOf('.gt(') < 0 && src.indexOf('.lt(') < 0 && src.indexOf('.gte(') < 0 && src.indexOf('.lte(') < 0);
 
 var log = [];
@@ -102,7 +103,7 @@ SK.Cloud.client = {
 
 SK.Cloud.cloudRowOf('d-conflict-1').then(function (row) {
   check('the cloud read asks for the row by local_id, with updated_at and version (no items)',
-    log[0] === 'select sketch_details id, local_id, name, scale, tags, metadata, version, updated_at' && log[1] === 'eq local_id=d-conflict-1', log.join(' | '));
+    log[0] === 'select sketch_details id, local_id, name, scale, tags, metadata, version, updated_at, parent_id, fork_step' && log[1] === 'eq local_id=d-conflict-1', log.join(' | '));
   check('the cloud read returns the cloud row, with its updated_at and version', !!row && row.version === 3 && row.updated_at === cloudRow.updated_at);
   missing = true;
   log = [];
@@ -129,13 +130,13 @@ SK.Cloud.cloudRowOf('d-conflict-1').then(function (row) {
   var up = fnText('uploadToCloud'), now = fnText('uploadNow'), load = fnText('loadCloudCopy');
 
   check('the upload reads the cloud copy before anything is written', up.indexOf('SK.Cloud.cloudRowOf(') >= 0 && up.indexOf('SK.decideSync(') >= 0
-    && up.indexOf('SK.Cloud.cloudRowOf(') < up.indexOf('uploadNow(d)'));
+    && up.indexOf('SK.Cloud.cloudRowOf(') < up.indexOf('uploadNow(d, copy, list)'));
   check('uploadToCloud does not write the cloud itself: uploadNow does, after the rule', up.indexOf('SK.Cloud.upload(') < 0 && now.indexOf('SK.Cloud.upload(') >= 0);
   check('a load of the cloud copy saves this device\'s copy as a version before it replaces it',
     load.indexOf('saveCopyVersion(row, d)') >= 0 && load.indexOf('saveCopyVersion(row, d)') < load.indexOf('d.items = items'));
   check('an upload that replaces a changed cloud copy saves that copy as a version first',
-    up.indexOf('saveCopyVersion(row') >= 0 && up.indexOf('saveCopyVersion(row') < up.indexOf('uploadNow(d)'));
-  check('the upload records the cloud edit time it wrote (cloudSeen)', now.indexOf('d.cloudSeen = Date.parse(u.plan.detail.updated_at)') >= 0);
+    up.indexOf('saveCopyVersion(row') >= 0 && up.indexOf('saveCopyVersion(row') < up.indexOf('uploadNow(d, copy, list)'));
+  check('the upload records the cloud edit time it wrote (cloudSeen)', now.indexOf("written = Date.parse(u.plan.detail.updated_at)") >= 0 && now.indexOf('d.cloudSeen = written') >= 0);
   check('the open of a cloud copy records the cloud edit time it came from (cloudSeen)', app.indexOf('cloudSeen: d.modified') >= 0);
   check('the person is told when a newer cloud copy was loaded, in this exact sentence',
     app.indexOf("'A newer copy from another device was loaded. Your copy is saved as a version.'") >= 0);

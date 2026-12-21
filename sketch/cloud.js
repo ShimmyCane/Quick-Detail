@@ -157,14 +157,27 @@
 
     // Writes one detail with its recordings, scene snapshots and media. Re-running updates the same rows.
     // media: { [path]: Blob } for every path in plan.files.
+    // The copy is marked incomplete (metadata.incomplete) from its first write until the last part has landed, so a
+    // stopped upload shows as not finished in the cloud, and the next upload finishes it (owner decision S4).
     upload: function (plan, media, progress) {
       var c = this.init();
       var note = function (msg) { if (progress) progress(msg); };
-      var detailId, recMap = {};
+      var detailId, recMap = {}, doneMeta = null;
 
-      return c.from('sketch_details')
-        .upsert(Object.assign({}, plan.detail, { parent_local_id: undefined }), { onConflict: 'local_id' })
-        .select('id, local_id').single()
+      // The row's metadata is merged with what the cloud holds: a key this upload does not carry (the source of a
+      // detail-library copy, for one) is kept, and the keys it does carry are the new values (as setPreview does).
+      return c.from('sketch_details').select('metadata').eq('local_id', plan.detail.local_id).maybeSingle()
+        .then(function (cur) {
+          if (cur.error) throw cur.error;
+          var merged = Object.assign({}, cur.data && cur.data.metadata || {}, plan.detail.metadata);
+          doneMeta = Object.assign({}, merged, { incomplete: false });
+          var row = Object.assign({}, plan.detail, { metadata: Object.assign({}, merged, { incomplete: true }) });
+          // A copy with no fork step leaves the cloud's fork step as it is (fork_step is not written as null). The parent
+          // link is kept the same way: parent_id is set below only when this copy names a parent.
+          delete row.parent_local_id;   // a local id, not a column: the parent row id is set below
+          if (row.fork_step == null) delete row.fork_step;
+          return c.from('sketch_details').upsert(row, { onConflict: 'local_id' }).select('id, local_id').single();
+        })
         .then(function (r) {
           if (r.error) throw r.error;
           detailId = r.data.id;
@@ -211,6 +224,11 @@
           if (!rows.length) return;
           return c.from('sketch_snapshots').upsert(rows, { onConflict: 'local_id' }).then(function (r) { if (r.error) throw r.error; });
         })
+        .then(function () {
+          // Every part has landed: the copy is complete.
+          return c.from('sketch_details').update({ metadata: doneMeta }).eq('id', detailId)
+            .then(function (r) { if (r.error) throw r.error; });
+        })
         .then(function () { note('Uploaded.'); return { detailId: detailId, recordings: Object.keys(recMap).length }; });
     },
 
@@ -218,7 +236,7 @@
     // Resolves to null when the detail is not in the cloud. No items: the drawing is read by itemsOf, and only when a copy is loaded or kept.
     cloudRowOf: function (localId) {
       return this.init().from('sketch_details')
-        .select('id, local_id, name, scale, tags, metadata, version, updated_at')
+        .select('id, local_id, name, scale, tags, metadata, version, updated_at, parent_id, fork_step')
         .eq('local_id', localId).maybeSingle()
         .then(function (r) { if (r.error) throw r.error; return r.data; });
     },
@@ -241,11 +259,17 @@
     // The library list: details that are not in the cloud recycle bin. Without `full`, rows carry no items (the drawing
     // is large); the list shows metadata.preview instead, and itemsOf() reads the drawing when a detail is opened.
     details: function (full) {
-      var cols = 'id, local_id, name, scale, tags, metadata, created_at, updated_at, parent_id' + (full ? ', items' : '');
+      var cols = 'id, local_id, name, scale, tags, metadata, created_at, updated_at, parent_id, fork_step' + (full ? ', items' : '');
       return this.init().from('sketch_details').select(cols)
         .is('deleted_at', null)
         .order('updated_at', { ascending: false })
         .then(function (r) { if (r.error) throw r.error; return r.data; });
+    },
+
+    // The local id of a cloud row, by its row id (the branch a copy was made from, as this device names it). Null when none.
+    localIdOf: function (rowId) {
+      return this.init().from('sketch_details').select('local_id').eq('id', rowId).maybeSingle()
+        .then(function (r) { if (r.error) throw r.error; return r.data ? r.data.local_id : null; });
     },
 
     // The items (the drawing) of one cloud detail, by its row id.
@@ -278,13 +302,15 @@
         .then(function (r) { if (r.error) throw r.error; });
     },
 
-    // Sets the 0 to 5 star rating, kept in the row's metadata so no column is needed.
-    setRating: function (rowId, rating) {
-      var c = this.init();
+    // Sets the 0 to 5 star rating, kept in the row's metadata so no column is needed. The row's edit time moves on with
+    // the rating (at: ms, now when omitted), so the next upload from another device sees the rating as a change and does
+    // not write its older rating back over it (DEC-006).
+    setRating: function (rowId, rating, at) {
+      var c = this.init(), when = new Date(at || Date.now()).toISOString();
       return c.from('sketch_details').select('metadata').eq('id', rowId).single().then(function (r) {
         if (r.error) throw r.error;
         var meta = Object.assign({}, r.data.metadata || {}, { rating: rating });
-        return c.from('sketch_details').update({ metadata: meta }).eq('id', rowId).then(function (u) { if (u.error) throw u.error; });
+        return c.from('sketch_details').update({ metadata: meta, updated_at: when }).eq('id', rowId).then(function (u) { if (u.error) throw u.error; });
       });
     },
 

@@ -84,8 +84,9 @@
     return out;
   };
 
-  // The day the owner reviews the counts: WINDOW_DAYS after the clock's day, as YYYY-MM-DD.
-  WidthLog.reviewDate = function () { return dayKey(addDays(WidthLog.clock(), WINDOW_DAYS)); };
+  // The day the owner reviews the counts. Fixed by the owner at 16 January 2027: it does not move with the clock.
+  var REVIEW_DATE = '2027-01-16';
+  WidthLog.reviewDate = function () { return REVIEW_DATE; };
 
   // The one line shown under Settings → Drawing.
   WidthLog.settingsText = function () {

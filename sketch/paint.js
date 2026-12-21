@@ -215,10 +215,10 @@
     c.lineJoin = 'round';
     var annoW = Math.max(SK.PAPER.line * ac.factor * v.z, 0.75);
 
-    // Images sit under the linework. A no-print image (an underlay) shows faintly on screen; it is left out when
-    // opts.print is set, and when opts.hideUnderlay is set (hidden by hand).
+    // Images sit under the linework. A no-print image (an underlay) shows faintly on screen. Every image is left out
+    // when opts.hideUnderlay is set (hidden by hand), and a no-print image is left out when opts.print is set.
     items.forEach(function (it) {
-      if (it.kind !== 'image' || (it.noPrint && (opts.print || opts.hideUnderlay))) return;
+      if (it.kind !== 'image' || opts.hideUnderlay || (it.noPrint && opts.print)) return;
       var im = imageOf(it.src);
       if (!im) return;
       c.globalAlpha = (it.noPrint ? 0.55 : 1) * (opts.alpha == null ? 1 : opts.alpha);

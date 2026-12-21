@@ -1,0 +1,30 @@
+{
+  "schema": "quick-detail/portable-1",
+  "note": "Each key is a fixture file in this folder. ok true means the loader must accept the file; ok false means it must reject it, with a plain reason.",
+  "files": {
+    "minimal-valid.json": {
+      "ok": true,
+      "why": "The smallest valid file: schema, id, name, scale, tags, the optional fields as null, and no items."
+    },
+    "all-item-kinds.json": {
+      "ok": true,
+      "why": "Holds one item of each of the six kinds: stroke, note, dim, hatch, image and block. Also has fireRating 2hr and rating 3."
+    },
+    "unknown-extra-fields.json": {
+      "ok": true,
+      "why": "Has top-level and item-level fields that portable-1 does not define. They must be kept, not rejected."
+    },
+    "fire-rating-and-rating.json": {
+      "ok": true,
+      "why": "rating 4 (an integer 0 to 5) and fireRating 4hr (one of the codes 1hr to 4hr) are both valid."
+    },
+    "bad-number.json": {
+      "ok": false,
+      "why": "rating is 7. A rating must be an integer from 0 to 5, or null when not rated."
+    },
+    "wrong-schema.json": {
+      "ok": false,
+      "why": "schema is quick-detail/detail-1, which is the stored-record schema. A portable file must say quick-detail/portable-1."
+    }
+  }
+}

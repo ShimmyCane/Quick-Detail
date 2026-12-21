@@ -21,11 +21,8 @@
     if (!t.x && !t.y && t.k === 1 && !t.rot) return it;
     var k = t.k;
     function pt(p) { return place(p, t); }
-    if (it.kind === 'stroke' || it.kind === 'hatch') {
-      var s = Object.assign({}, it, { pts: it.pts.map(pt) });
-      if (it.kind === 'stroke') s.w = it.w * k;
-      return s;
-    }
+    // A pen line keeps its paper thickness when its block is scaled: its width is not multiplied by k.
+    if (it.kind === 'stroke' || it.kind === 'hatch') return Object.assign({}, it, { pts: it.pts.map(pt) });
     if (it.kind === 'image') return Object.assign({}, it, { at: pt(it.at), w: it.w * k, h: it.h * k });
     if (it.kind === 'note') {
       var n = Object.assign({}, it, {
@@ -48,12 +45,13 @@
     return it;
   }
 
-  // Moves, scales or rotates an item. f maps each point; sc scales sizes and widths; angle turns a block (in radians).
+  // Moves, scales or rotates an item. f maps each point; sc scales sizes (notes, pictures, blocks); angle turns a block (in radians).
   // Used by the select tool. Note and dimension text stays upright: only their geometry turns.
+  // A pen line keeps its width when it is dragged or resized: its thickness is on paper, not in the drawing.
   SK.transformItem = function (it, f, sc, angle) {
     function P(p) { return f(p).concat(p.slice(2)); }
     var out = Object.assign({}, it);
-    if (it.kind === 'stroke') { out.pts = it.pts.map(P); out.w = it.w * sc; }
+    if (it.kind === 'stroke') out.pts = it.pts.map(P);
     else if (it.kind === 'hatch') out.pts = it.pts.map(P);
     else if (it.kind === 'image') {
       var ic = f(SK.imageCentre(it));

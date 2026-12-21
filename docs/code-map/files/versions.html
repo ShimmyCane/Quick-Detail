@@ -33,7 +33,7 @@ input.find { width: 100%; max-width: 420px; padding: 8px 12px; font: inherit; bo
 <main>
 <nav class="crumbs"><a href="../index.html">← Code map</a><a href="../review.html">Review notes</a></nav>
 <h1><code>sketch/versions.js</code></h1>
-<p class="muted">248 lines · Not loaded by index.html. Used by the Node tests only.</p>
+<p class="muted">252 lines · Not loaded by index.html. Used by the Node tests only.</p>
 <p class="warn">This file is not in the page's &lt;script&gt; list, so the app does not use it yet.</p>
 <h2>What it does</h2>
 <p>saved versions: the files one cloud version holds, and the checks on them. A version is one ZIP:<br>
@@ -45,37 +45,37 @@ Pure: runs in the page and in Node tests. Drawing the PNGs is in the page, not h
 <div class="wrap"><table><tr><th>Line</th><th>Section</th></tr>
 <tr><td class="n">13</td><td>CRC-32, for the ZIP</td></tr>
 <tr><td class="n">30</td><td>ZIP, stored (no compression): the PNGs are already compressed and the JSON is small</td></tr>
-<tr><td class="n">149</td><td>sources a drawing uses: a block or underlay is a copy of its source, kept in the version</td></tr>
-<tr><td class="n">184</td><td>restore points: the state of each lane at each fork it has, and at its end</td></tr>
-<tr><td class="n">207</td><td>the two JSON files</td></tr>
+<tr><td class="n">153</td><td>sources a drawing uses: a block or underlay is a copy of its source, kept in the version</td></tr>
+<tr><td class="n">188</td><td>restore points: the state of each lane at each fork it has, and at its end</td></tr>
+<tr><td class="n">211</td><td>the two JSON files</td></tr>
 </table></div>
 <h2>Functions</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>
 <tr><td class="n">24</td><td class="name"><code>SK.crc32(bytes)</code></td><td><span class="muted">—</span></td><td><span class="tag">test: versions.js</span></td></tr>
 <tr><td class="n">33</td><td class="name"><code>SK.makeZip(files)</code></td><td>files: [{ name, data }] with data as Uint8Array. Returns the whole archive as a Uint8Array.</td><td><a href="app-cloud-ui.html">cloud-ui</a>, <a href="viewer.html">viewer</a>, <span class="tag">test: json-import.js</span>, <span class="tag">test: object-references.js</span>, <span class="tag">test: serialization.js</span>, <span class="tag">test: version-old-format.js</span>, <span class="tag">test: versions.js</span></td></tr>
 <tr><td class="n">91</td><td class="name"><code>SK.readZip(bytes)</code></td><td>Reads a stored ZIP back into { name: Uint8Array }. Throws an Error starting &quot;Not a version file&quot; on anything it cannot read, including a file whose bytes do not match the checksum written for them (a damaged file).</td><td><span class="tag">test: json-import.js</span>, <span class="tag">test: object-references.js</span>, <span class="tag">test: serialization.js</span>, <span class="tag">test: versions.js</span></td></tr>
-<tr><td class="n">128</td><td class="name"><code>SK.openVersionFiles(bytes)</code></td><td>Opens a stored version: the files, and the parsed state and manifest. Each refusal names the file at fault.</td><td><a href="viewer.html">viewer</a>, <span class="tag">test: json-import.js</span>, <span class="tag">test: serialization.js</span>, <span class="tag">test: version-old-format.js</span></td></tr>
-<tr><td class="n">143</td><td class="name"><code>SK.versionPictures(files)</code></td><td>The picture files a version holds, sorted by name.</td><td><a href="viewer.html">viewer</a></td></tr>
-<tr><td class="n">147</td><td class="name"><code>SK.oldVersionRefusal(files)</code></td><td>The refusal text for an old version with no pictures, or null when it has pictures (they are shown, as now).</td><td><a href="viewer.html">viewer</a>, <span class="tag">test: version-old-format.js</span></td></tr>
-<tr><td class="n">154</td><td class="name"><code>SK.embedsOf(items, sourceOf)</code></td><td>The sources the items use, directly or through other sources. Each is kept once, however many blocks use it:   { [sourceId]: { name, version, items } }, where version is the source's last change when it was copied. sourceOf(id) returns a detail record or null. A source that is missing is left out, and reported by missingSources.</td><td><a href="app-cloud-ui.html">cloud-ui</a>, <a href="viewer.html">viewer</a>, <span class="tag">test: object-references.js</span>, <span class="tag">test: versions.js</span></td></tr>
-<tr><td class="n">171</td><td class="name"><code>SK.embedFlags(embeds, sourceOf)</code></td><td>The embedded sources whose copy is no longer the source's current version, or which have been deleted. Each flag is { sourceId, name, status: 'missing' | 'changed', embedded, current }. Nothing changes until someone acts on it.</td><td><span class="tag">test: object-references.js</span>, <span class="tag">test: versions.js</span></td></tr>
-<tr><td class="n">189</td><td class="name"><code>SK.pointPlan(steps, forks)</code></td><td>The points of one lane: one per child fork (the scene the child was made from), and its last scene. steps: SK.laneSteps(sessions) for the lane, in order. forks: the fork steps of the lane's children. Returns [{ step, kind: 'fork' | 'end', sessionId, T }] where T is the time in that session at the end of the step.</td><td><a href="viewer.html">viewer</a>, <span class="tag">test: versions.js</span></td></tr>
-<tr><td class="n">203</td><td class="name"><code>SK.pointName(label, step)</code></td><td>The file name of one point's picture, from its lane's address and its step: points/0-3-2.png for 0.3.2, step 2.</td><td><a href="app-cloud-ui.html">cloud-ui</a>, <a href="viewer.html">viewer</a>, <span class="tag">test: versions.js</span></td></tr>
-<tr><td class="n">211</td><td class="name"><code>SK.versionFiles(opts)</code></td><td>state: { lanes: [{ id, label, parentId, fork, name, points: [{ step, kind, items }] }], embeds } manifest: the tree in words and numbers, with the notes and what was said at each step.</td><td><a href="app-cloud-ui.html">cloud-ui</a>, <a href="viewer.html">viewer</a>, <span class="tag">test: json-import.js</span>, <span class="tag">test: object-references.js</span>, <span class="tag">test: serialization.js</span>, <span class="tag">test: versions.js</span></td></tr>
+<tr><td class="n">128</td><td class="name"><code>SK.openVersionFiles(bytes)</code></td><td>Opens a stored version: the files, and the parsed state and manifest. Each refusal names the file at fault.</td><td><a href="viewer.html">viewer</a>, <span class="tag">test: json-import.js</span>, <span class="tag">test: serialization.js</span>, <span class="tag">test: version-old-format.js</span>, <span class="tag">test: versions.js</span></td></tr>
+<tr><td class="n">147</td><td class="name"><code>SK.versionPictures(files)</code></td><td>The picture files a version holds, sorted by name.</td><td><a href="viewer.html">viewer</a></td></tr>
+<tr><td class="n">151</td><td class="name"><code>SK.oldVersionRefusal(files)</code></td><td>The refusal text for an old version with no pictures, or null when it has pictures (they are shown, as now).</td><td><a href="viewer.html">viewer</a>, <span class="tag">test: version-old-format.js</span></td></tr>
+<tr><td class="n">158</td><td class="name"><code>SK.embedsOf(items, sourceOf)</code></td><td>The sources the items use, directly or through other sources. Each is kept once, however many blocks use it:   { [sourceId]: { name, version, items } }, where version is the source's last change when it was copied. sourceOf(id) returns a detail record or null. A source that is missing is left out, and reported by missingSources.</td><td><a href="app-cloud-ui.html">cloud-ui</a>, <a href="viewer.html">viewer</a>, <span class="tag">test: object-references.js</span>, <span class="tag">test: versions.js</span></td></tr>
+<tr><td class="n">175</td><td class="name"><code>SK.embedFlags(embeds, sourceOf)</code></td><td>The embedded sources whose copy is no longer the source's current version, or which have been deleted. Each flag is { sourceId, name, status: 'missing' | 'changed', embedded, current }. Nothing changes until someone acts on it.</td><td><span class="tag">test: object-references.js</span>, <span class="tag">test: versions.js</span></td></tr>
+<tr><td class="n">193</td><td class="name"><code>SK.pointPlan(steps, forks)</code></td><td>The points of one lane: one per child fork (the scene the child was made from), and its last scene. steps: SK.laneSteps(sessions) for the lane, in order. forks: the fork steps of the lane's children. Returns [{ step, kind: 'fork' | 'end', sessionId, T }] where T is the time in that session at the end of the step.</td><td><a href="viewer.html">viewer</a>, <span class="tag">test: versions.js</span></td></tr>
+<tr><td class="n">207</td><td class="name"><code>SK.pointName(label, step)</code></td><td>The file name of one point's picture, from its lane's address and its step: points/0-3-2.png for 0.3.2, step 2.</td><td><a href="app-cloud-ui.html">cloud-ui</a>, <a href="viewer.html">viewer</a>, <span class="tag">test: versions.js</span></td></tr>
+<tr><td class="n">215</td><td class="name"><code>SK.versionFiles(opts)</code></td><td>state: { lanes: [{ id, label, parentId, fork, name, points: [{ step, kind, items }] }], embeds } manifest: the tree in words and numbers, with the notes and what was said at each step.</td><td><a href="app-cloud-ui.html">cloud-ui</a>, <a href="viewer.html">viewer</a>, <span class="tag">test: json-import.js</span>, <span class="tag">test: object-references.js</span>, <span class="tag">test: serialization.js</span>, <span class="tag">test: versions.js</span></td></tr>
 </table></div>
 <h2>Values</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th><th>Used in</th></tr>
 <tr><td class="n">11</td><td class="name"><code>SK.VERSION_SCHEMA</code></td><td><span class="muted">—</span></td><td><span class="tag">test: object-references.js</span>, <span class="tag">test: serialization.js</span>, <span class="tag">test: version-old-format.js</span>, <span class="tag">test: versions.js</span></td></tr>
-<tr><td class="n">141</td><td class="name"><code>SK.OLD_VERSION_REFUSAL</code></td><td>A version in an older format with no pictures is refused, not shown as an empty page (owner decision Q13).</td><td><span class="tag">test: version-old-format.js</span></td></tr>
+<tr><td class="n">145</td><td class="name"><code>SK.OLD_VERSION_REFUSAL</code></td><td>A version in an older format with no pictures is refused, not shown as an empty page (owner decision Q13).</td><td><span class="tag">test: version-old-format.js</span></td></tr>
 </table></div>
 <h2>Private helpers</h2>
 <div class="wrap"><table><tr><th>Line</th><th>Name</th><th>What it does</th></tr>
 <tr><td class="n">94</td><td class="name"><code>need(at, n)</code></td><td>Every read is checked against the length, so a damaged offset gives this error rather than a RangeError.</td></tr>
-<tr><td class="n">156</td><td class="name"><code>walk(list)</code></td><td><span class="muted">—</span></td></tr>
-<tr><td class="n">191</td><td class="name"><code>add(step, kind)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">160</td><td class="name"><code>walk(list)</code></td><td><span class="muted">—</span></td></tr>
+<tr><td class="n">195</td><td class="name"><code>add(step, kind)</code></td><td><span class="muted">—</span></td></tr>
 </table></div>
 
-<p class="muted small">Generated by <code>node tools/codemap.js</code> from the code on 2026-12-18. Line numbers are current as of that run. Do not edit this page by hand: change the code's comments and run the script again.</p>
+<p class="muted small">Generated by <code>node tools/codemap.js</code> from the code on 2026-12-21. Line numbers are current as of that run. Do not edit this page by hand: change the code's comments and run the script again.</p>
 </main>
 </body>
 </html>

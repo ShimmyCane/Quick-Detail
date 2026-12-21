@@ -10,18 +10,21 @@ function ratingOf(d) { return d.rating == null ? 1 : d.rating; }
 function starsText(n) { var out = ''; for (var i = 1; i <= 5; i++) out += i <= n ? '★' : '☆'; return out; }
 
 // Sets the rating on the cloud copy (when there is one) and on the local copy. The open detail is saved through saveNow.
+// A rating is an edit: it moves the detail's edit time on, here and in the cloud, so the two devices agree which one is newer.
 function setRating(d, n, fromCloud) {
   if (refuseReadOnly(d.id)) return Promise.resolve();
+  var at = Date.now();
   function local() {
     return SK.DB.get('details', d.id).then(function (mine) {
-      if (detail && detail.id === d.id) { detail.rating = n; return saveNow(); }
+      if (detail && detail.id === d.id) { detail.rating = n; detail.modified = at; return saveNow(); }
       if (!mine) return;
       mine.rating = n;
+      mine.modified = at;
       return SK.DB.put('details', mine).then(function () { cacheDetail(mine); });
     });
   }
-  var job = fromCloud && d.cloud ? SK.Cloud.setRating(d.cloud.id, n).then(local) : local();
-  return job.then(function () { d.rating = n; lib.cloudRows = null; renderLibrary(); })
+  var job = fromCloud && d.cloud ? SK.Cloud.setRating(d.cloud.id, n, at).then(local) : local();
+  return job.then(function () { d.rating = n; d.modified = at; lib.cloudRows = null; renderLibrary(); })
     .catch(function (e) { fail(e, 'Could not set the rating: '); });
 }
 
@@ -210,7 +213,7 @@ function catalogueCard(d, fromCloud) {
     } } });
   var card = el('article', { class: 'lib-card' + (d.id === detail.id ? ' on' : ''), role: 'button', tabindex: '0' }, [
     del,
-    fromCloud ? null : uploadDot(d),
+    fromCloud ? cloudMarkOf(d) : uploadDot(d),
     pic,
     el('span', { class: 'flip-label' }),
     el('b', { text: d.name }),
@@ -242,8 +245,11 @@ function cloudCard(d) { return catalogueCard(d, true); }
 function localCopyOf(d) {
   return SK.DB.get('details', d.id).then(function (mine) {
     if (mine) return mine;
-    var copy = { id: d.id, name: d.name, scale: d.scale, tags: d.tags || [], items: d.items || [], parentId: null, created: d.created, modified: d.modified, rating: d.rating };
-    return saveDetail(copy, [], null).then(function () { return copy; });
+    return cloudParentLocalId(d).then(function (parentId) {
+      var copy = { id: d.id, name: d.name, scale: d.scale, tags: d.tags || [], items: d.items || [], parentId: parentId, fork: d.fork || null,
+        created: d.created, modified: d.modified, rating: d.rating };
+      return saveDetail(copy, [], null).then(function () { return copy; });
+    });
   });
 }
 

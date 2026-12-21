@@ -38,17 +38,28 @@ function landed(t) { var e = drift(t); return [t[0] + e[0], t[1] + e[1]]; }
   await page.evaluate(function () { penStartCalibration('1'); });
   check('the calibration screen opens for profile 1', await page.evaluate(function () { return !!document.getElementById('penCalOverlay'); }));
 
-  // Follow every grey line end to end with the drifting pencil, every 8 px along each line.
+  // Only the pen records (sketch/app/pen-cal.js). A mouse line is ignored: it adds no points.
+  await page.mouse.move(300, 300);
+  await page.mouse.down();
+  await page.mouse.move(340, 300);
+  await page.mouse.up();
+  check('a mouse line on the calibration screen records nothing', await page.evaluate(function () { return penCal.points.length === 0 && penCal.strokes.length === 0; }));
+
+  // Follow every grey line end to end with the drifting pencil, every 8 px along each line. The pencil is sent as pen
+  // input (CDP mouse events with pointerType 'pen'), because the calibration records the pen only.
+  var cdp = await page.context().newCDPSession(page);
+  function penEvent(type, p, buttons) {
+    return cdp.send('Input.dispatchMouseEvent', { type: type, x: Math.round(p[0]), y: Math.round(p[1]), button: 'left', buttons: buttons, clickCount: 1, pointerType: 'pen' });
+  }
   for (var k = 0; k < segs.length; k++) {
     var s = segs[k], len = Math.hypot(s[2] - s[0], s[3] - s[1]), n = Math.ceil(len / 8);
     var first = landed([s[0], s[1]]);
-    await page.mouse.move(Math.round(first[0]), Math.round(first[1]));
-    await page.mouse.down();
+    await penEvent('mousePressed', first, 1);
     for (var i = 1; i <= n; i++) {
       var u = i / n, t = [s[0] + u * (s[2] - s[0]), s[1] + u * (s[3] - s[1])], d = landed(t);
-      await page.mouse.move(Math.round(d[0]), Math.round(d[1]));
+      await penEvent('mouseMoved', d, 1);
     }
-    await page.mouse.up();
+    await penEvent('mouseReleased', landed([s[2], s[3]]), 0);
   }
 
   // Calculate works out the profile, then the bar offers Done (save and go back) or Retry.

@@ -14,7 +14,10 @@ canvas.addEventListener('pointerdown', function (e) {
   if (editing) { closeEditor(true); return; }
   if (panelKind && panelKind !== 'log' && panelKind !== 'playback') closePanel();   // a Log replay's panel stays while you pan
   if (e.pointerType === 'pen') penSeen = true;
+  // The pen wins (D4): while a pen stroke is in progress, a finger or palm is ignored, so it cannot pan, pinch or abort it.
+  if (active && active.pen && e.pointerType !== 'pen') return;
   var sp = penXY(e);
+  if (e.pointerType === 'pen') penTakesOver(e);
   if (e.pointerType === 'touch') {
     touches[e.pointerId] = sp;
     var ids = Object.keys(touches);
@@ -28,7 +31,7 @@ canvas.addEventListener('pointerdown', function (e) {
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   if (calib) { calibratePick(SK.toWorld(view, sp)); return; }   // calibrating: this tap is a point on the picture
   canvas.setPointerCapture(e.pointerId);
-  active = { id: e.pointerId, s0: sp, t0: performance.now(), moved: false };
+  active = { id: e.pointerId, s0: sp, t0: performance.now(), moved: false, pen: e.pointerType === 'pen' };
   clearTimeout(stopTimer);
   toolDown(e, sp);
 });
@@ -36,11 +39,13 @@ canvas.addEventListener('pointerdown', function (e) {
 canvas.addEventListener('pointermove', function (e) {
   var sp = penXY(e);
   if (touches[e.pointerId]) touches[e.pointerId] = sp;
-  if (gesture) { moveGesture(e, sp); return; }
   if (active && e.pointerId === active.id) {
     if (dist(sp, active.s0) > TAP_PX) active.moved = true;
     toolMove(e, sp);
-  } else if (!active && e.pointerType === 'mouse' && draft) {
+    return;
+  }
+  if (gesture) { moveGesture(e, sp); return; }
+  if (!active && e.pointerType === 'mouse' && draft) {
     draftMove(SK.toWorld(view, sp));
   }
 });
@@ -48,16 +53,17 @@ canvas.addEventListener('pointermove', function (e) {
 // Pointer up or cancel: ends a gesture or the tool's action.
 function pointerEnd(e) {
   delete touches[e.pointerId];
-  if (gesture) {
-    if (gesture.kind === 'pan' && gesture.id === e.pointerId) gesture = null;
-    else if (gesture.kind === 'pinch' && Object.keys(touches).length < 2) gesture = null;
-    return;
-  }
+  // The stroke or tool step ends first, so a pen lift is never swallowed by a gesture that is still running.
   if (active && e.pointerId === active.id) {
     var a = active;
     active = null;
     toolUp(e, penXY(e), a);
     activity();
+    return;
+  }
+  if (gesture) {
+    if (gesture.kind === 'pan' && gesture.id === e.pointerId) gesture = null;
+    else if (gesture.kind === 'pinch' && Object.keys(touches).length < 2) gesture = null;
   }
 }
 canvas.addEventListener('pointerup', pointerEnd);
@@ -81,6 +87,18 @@ function zoomAt(sp, k) {
   view.x = w[0] - sp[0] / view.z;
   view.y = w[1] - sp[1] / view.z;
   redraw();
+}
+
+// A pen going down (D4: the pen wins). A finger pan or pinch ends, since fingers pan only when no pen is in use, and a
+// finger stroke still in progress is finished as a normal stroke before the pen starts its own.
+function penTakesOver(e) {
+  gesture = null;
+  if (active && active.id !== e.pointerId) {
+    var prev = active;
+    active = null;
+    toolUp(e, touches[prev.id] || prev.s0, prev);
+    activity();
+  }
 }
 
 // Starts panning with this pointer.

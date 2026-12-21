@@ -15,7 +15,16 @@ function sheetCanvas(items, b, d, opts) {
   var bw = (b.maxx - b.minx) * z, bh = (b.maxy - b.miny) * z;
   var k = Math.min(1, 7000 / Math.max(bw + 2 * margin, bh + 2 * margin + titleH));
   z *= k;
-  var w = Math.ceil(Math.max(bw * k + 2 * margin, 3.2 * dpi)), h = Math.ceil(bh * k + 2 * margin + titleH);
+  // The sheet is at least wide enough for its title lines, so a long name is not cut off at the edge.
+  var probe = document.createElement('canvas').getContext('2d');
+  var name = (d.name || 'Untitled detail').toUpperCase();
+  probe.font = 'bold ' + Math.round(0.16 * dpi) + 'px ' + SK.FONT;
+  var titleW = probe.measureText(name).width;
+  probe.font = Math.round(0.11 * dpi) + 'px ' + SK.FONT;
+  var lines = [d.scale === 'NTS' ? 'NOT TO SCALE' : 'SCALE: ' + SK.scaleOf(d.scale).label];
+  if (d.tags && d.tags.length) lines.push('TAGS: ' + d.tags.join(', ').toUpperCase());
+  lines.forEach(function (t) { titleW = Math.max(titleW, probe.measureText(t).width); });
+  var w = Math.ceil(Math.max(bw * k + 2 * margin, 3.2 * dpi, titleW + 2 * margin)), h = Math.ceil(bh * k + 2 * margin + titleH);
   var cv = document.createElement('canvas');
   cv.width = w;
   cv.height = h;
@@ -26,7 +35,6 @@ function sheetCanvas(items, b, d, opts) {
   c.fillStyle = '#000';
   c.textAlign = 'left';
   c.font = 'bold ' + Math.round(0.16 * dpi) + 'px ' + SK.FONT;
-  var name = (d.name || 'Untitled detail').toUpperCase();
   var ty = h - titleH + 0.3 * dpi;
   c.fillText(name, margin, ty);
   c.fillRect(margin, ty + 0.06 * dpi, Math.max(c.measureText(name).width, 1.5 * dpi), Math.max(2, 0.012 * dpi));
@@ -68,23 +76,40 @@ function tagElements() {
   }).catch(function (e) { fail(e, 'Could not save the tags: '); });
 }
 
+// The metadata to put inside a JPEG. Tries the full record first, then a slim copy (short element records), then
+// the same copy with its element lists halved until it fits, and last with no lists. The picture is always written.
+function jpegMetaBytes(bytes, meta) {
+  var slim = clone(meta);
+  slim.scenes = (slim.scenes || []).map(function (sc) { return { index: sc.index, at: sc.at, said: (sc.said || '').slice(0, 160) }; });
+  slim.elements = (slim.elements || []).map(function (e) { return { type: e.type, label: e.label, tags: e.tags }; });
+  if (slim.elementsOnSheet) slim.elementsOnSheet = slim.elementsOnSheet.map(function (e) { return { type: e.type, label: e.label, tags: e.tags }; });
+  slim.truncated = true;
+  var tries = [meta, slim];
+  var keep = Math.max(slim.elements.length, (slim.elementsOnSheet || []).length);
+  while (keep > 0) {
+    keep = Math.floor(keep / 2);
+    var part = clone(slim);
+    part.elements = part.elements.slice(0, keep);
+    if (part.elementsOnSheet) part.elementsOnSheet = part.elementsOnSheet.slice(0, keep);
+    tries.push(part);
+  }
+  var none = clone(slim);
+  none.elements = [];
+  if (none.elementsOnSheet) none.elementsOnSheet = [];
+  tries.push(none);
+  for (var i = 0; i < tries.length; i++) {
+    try { return SK.jpegWithComment(bytes, JSON.stringify(tries[i])); } catch (err) { /* too long: try the next, smaller copy */ }
+  }
+  throw new Error('metadata too long for a JPEG comment');
+}
+
 // A JPEG with its metadata inside it (a JPEG comment), and the same metadata as a sidecar file.
-// If the metadata is too big for a comment, the image gets the summary and element labels only.
+// If the metadata is too big for a comment, the picture gets a smaller copy of it (see jpegMetaBytes).
 function jpegWithMeta(cv, name, meta, tabs) {
   return new Promise(function (resolve, reject) {
     cv.toBlob(function (blob) {
       blob.arrayBuffer().then(function (buf) {
-        var bytes = new Uint8Array(buf);
-        var tagged;
-        try {
-          tagged = SK.jpegWithComment(bytes, JSON.stringify(meta));
-        } catch (err) {
-          var slim = clone(meta);
-          slim.scenes = (slim.scenes || []).map(function (sc) { return { index: sc.index, at: sc.at, said: (sc.said || '').slice(0, 160) }; });
-          slim.elements = (slim.elements || []).map(function (e) { return { type: e.type, label: e.label, tags: e.tags }; });
-          slim.truncated = true;
-          tagged = SK.jpegWithComment(bytes, JSON.stringify(slim));
-        }
+        var tagged = jpegMetaBytes(new Uint8Array(buf), meta);
         var t = tabs || {};
         showExport(t.image, new Blob([tagged], { type: 'image/jpeg' }), name);
         showExport(t.meta, new Blob([JSON.stringify(meta, null, 1)], { type: 'application/json' }), name.replace(/\.jpg$/, '.metadata.json'));
@@ -184,4 +209,52 @@ function exportParallel() {
   }).then(function (p) {
     showExport(tab, new Blob([JSON.stringify(p, null, 1)], { type: 'application/json' }), slug(detail.name) + '.parallel.json');
   }).catch(function (e) { fail(e, 'Could not export: '); });
+}
+
+// Info → PDF: the printable sheet as one picture on one page (a PDF for review and Bluebeam). Picture-based, by decision.
+function exportPdf() {
+  var b = SK.itemsBounds(visible(SK.printable(detail.items)), ac());
+  if (!b) { toast('Nothing to export yet.'); return; }
+  var tab = exportTab();
+  var cv = sheetCanvas(detail.items, b, detail);
+  cv.toBlob(function (blob) {
+    blob.arrayBuffer().then(function (buf) {
+      // The sheet is 150 dpi; a PDF page is 72 points to the inch.
+      var pdf = SK.pdf.build([{ width: cv.width * 72 / 150, height: cv.height * 72 / 150, image: new Uint8Array(buf) }]);
+      showExport(tab, new Blob([pdf], { type: 'application/pdf' }), slug(detail.name) + '.pdf');
+    }).catch(fail);
+  }, 'image/jpeg', 0.92);
+}
+
+// Info → SVG: the drawing as vectors, in real inches. Images and block references are left out (by decision).
+function exportSvg() {
+  var items = visible(SK.printable(detail.items));
+  if (!items.length) { toast('Nothing to export yet.'); return; }
+  var tab = exportTab();
+  var skipped = [];
+  var svg = SK.svg.fromItems(items, { factor: factorOf(detail), scaleKey: detail.scale, skipped: skipped });
+  showExport(tab, new Blob([svg], { type: 'image/svg+xml' }), slug(detail.name) + '.svg');
+  if (skipped.length) toast(skipped.length + ' picture or block item(s) were left out of the SVG.');
+}
+
+// Info → DXF: the drawing as an AutoCAD R12 file, inches, lines and text on named layers.
+function exportDxf() {
+  var items = visible(SK.printable(detail.items));
+  if (!items.length) { toast('Nothing to export yet.'); return; }
+  var tab = exportTab();
+  var report = [];
+  var dxf = SK.dxf.fromItems(items, { factor: factorOf(detail), roundTo: settings.roundTo, measure: SK.measure, report: report });
+  // The file is written as UTF-8 bytes; the header declares UTF-8 too (sketch/dxf-export.js).
+  showExport(tab, new Blob([new TextEncoder().encode(dxf)], { type: 'application/dxf' }), slug(detail.name) + '.dxf');
+  if (report.length) toast(report.length + ' value(s) could not be written to the DXF and were left out.');
+}
+
+// Info → Portable: the drawing of the detail as a portable JSON file, which Import JSON reads back. Drawing only: pictures
+// and recordings are left out, and the toast says how many pictures were left out.
+function exportPortable() {
+  var tab = exportTab();
+  var skipped = [];
+  var text = JSON.stringify(SK.portable.toJSON(detail, { skipped: skipped }), null, 1);
+  showExport(tab, new Blob([text], { type: 'application/json' }), slug(detail.name) + '.portable.json');
+  if (skipped.length) toast(skipped.length + ' picture(s) were left out of the Portable file.');
 }

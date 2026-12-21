@@ -106,6 +106,31 @@ function answer(q) {
     return c.q && c.q.patch && c.q.patch.parent_id === 'uuid-parent' && c.q.filters && c.q.filters.indexOf('id=uuid-self') >= 0;
   }), cs.map(function (c) { return c.line; }).join(' | '));
 
+  // #9: an upload merges the metadata the cloud holds (the detail-library source stays) and writes the keys it carries.
+  var cloudMeta = { source: 'detail-library', preview: 'data:old', rating: 5 };
+  cs = await uploadOf(detailOf('dMerge'), function (q) {
+    if (q.table === 'sketch_details' && q.method === 'select' && q.filters.indexOf('local_id=dMerge') >= 0) return { data: { metadata: cloudMeta }, error: null };
+    return answer(q);
+  });
+  row = upsertOf(cs).q.row;
+  check('an upload keeps the metadata key it does not carry (source)', row.metadata.source === 'detail-library', JSON.stringify(row.metadata));
+  check('an upload writes the rating and fire rating it carries', row.metadata.rating === 2 && 'fire_rating' in row.metadata, JSON.stringify(row.metadata));
+  check('an upload reads the row before it writes it, so the merge uses what is there', cs.findIndex(function (c) { return c.q && c.q.method === 'select' && c.q.table === 'sketch_details'; }) <
+    cs.findIndex(function (c) { return c.q && c.q.method === 'upsert'; }));
+
+  // #8: a rating moves the row's edit time on with it, so another device's older copy does not overwrite it.
+  calls = [];
+  respond = function (q) {
+    if (q.method === 'select') return { data: { metadata: { rating: 1, source: 'x' } }, error: null };
+    return { data: null, error: null };
+  };
+  var at = Date.parse('2026-12-01T10:00:00Z');
+  await SK.Cloud.setRating('uuid-r', 4, at);
+  var upd = calls.filter(function (c) { return c.q && c.q.method === 'update'; })[0];
+  check('a rating write moves the row edit time to the time of the rating', upd && upd.q.patch.updated_at === new Date(at).toISOString(), upd ? JSON.stringify(upd.q.patch) : 'no update');
+  check('a rating write keeps the other metadata and sets the rating', upd && upd.q.patch.metadata.rating === 4 && upd.q.patch.metadata.source === 'x', upd ? JSON.stringify(upd.q.patch.metadata) : '');
+  check('a rating write on the row it names', upd && upd.q.filters.indexOf('id=uuid-r') >= 0);
+
   console.log(failures ? failures + ' failed' : 'all cloud write checks passed');
   process.exitCode = failures ? 1 : 0;
 })().catch(function (e) { console.log('FAIL cloud write checks threw: ' + (e && e.stack || e)); process.exitCode = 1; });

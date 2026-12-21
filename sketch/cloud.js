@@ -162,14 +162,18 @@
       var note = function (msg) { if (progress) progress(msg); };
       var detailId, recMap = {};
 
-      // A copy with no fork step leaves the cloud's fork step as it is (fork_step is not written as null). The parent
-      // link is kept the same way: parent_id is set below only when this copy names a parent.
-      var row = Object.assign({}, plan.detail);
-      delete row.parent_local_id;   // a local id, not a column: the parent row id is set below
-      if (row.fork_step == null) delete row.fork_step;
-      return c.from('sketch_details')
-        .upsert(row, { onConflict: 'local_id' })
-        .select('id, local_id').single()
+      // The row's metadata is merged with what the cloud holds: a key this upload does not carry (the source of a
+      // detail-library copy, for one) is kept, and the keys it does carry are the new values (as setPreview does).
+      return c.from('sketch_details').select('metadata').eq('local_id', plan.detail.local_id).maybeSingle()
+        .then(function (cur) {
+          if (cur.error) throw cur.error;
+          var row = Object.assign({}, plan.detail, { metadata: Object.assign({}, cur.data && cur.data.metadata || {}, plan.detail.metadata) });
+          // A copy with no fork step leaves the cloud's fork step as it is (fork_step is not written as null). The parent
+          // link is kept the same way: parent_id is set below only when this copy names a parent.
+          delete row.parent_local_id;   // a local id, not a column: the parent row id is set below
+          if (row.fork_step == null) delete row.fork_step;
+          return c.from('sketch_details').upsert(row, { onConflict: 'local_id' }).select('id, local_id').single();
+        })
         .then(function (r) {
           if (r.error) throw r.error;
           detailId = r.data.id;
@@ -289,13 +293,15 @@
         .then(function (r) { if (r.error) throw r.error; });
     },
 
-    // Sets the 0 to 5 star rating, kept in the row's metadata so no column is needed.
-    setRating: function (rowId, rating) {
-      var c = this.init();
+    // Sets the 0 to 5 star rating, kept in the row's metadata so no column is needed. The row's edit time moves on with
+    // the rating (at: ms, now when omitted), so the next upload from another device sees the rating as a change and does
+    // not write its older rating back over it (DEC-006).
+    setRating: function (rowId, rating, at) {
+      var c = this.init(), when = new Date(at || Date.now()).toISOString();
       return c.from('sketch_details').select('metadata').eq('id', rowId).single().then(function (r) {
         if (r.error) throw r.error;
         var meta = Object.assign({}, r.data.metadata || {}, { rating: rating });
-        return c.from('sketch_details').update({ metadata: meta }).eq('id', rowId).then(function (u) { if (u.error) throw u.error; });
+        return c.from('sketch_details').update({ metadata: meta, updated_at: when }).eq('id', rowId).then(function (u) { if (u.error) throw u.error; });
       });
     },
 

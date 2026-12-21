@@ -114,6 +114,70 @@
   };
 
   // ---------------------------------------------------------------
+  // Devices and conflicts (owner decision: each device has its own id, so a conflict can be named after the device).
+  // ---------------------------------------------------------------
+
+  SK.DEVICE_ID_KEY = 'qd.deviceId';
+  SK.DEVICE_LABEL_KEY = 'qd.deviceLabel';
+  var DEVICE_CHARS = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  var memoryDeviceId = null;   // used only when the browser refuses to store the id (private mode, storage off)
+
+  // A short random id, six letters and digits. rand returns a number in [0, 1).
+  SK.newDeviceId = function (rand) {
+    var s = '';
+    for (var i = 0; i < 6; i++) s += DEVICE_CHARS.charAt(Math.floor((rand || Math.random)() * DEVICE_CHARS.length));
+    return s;
+  };
+
+  // The id of this browser: made once, then kept. storage: an object with getItem and setItem (localStorage in the browser).
+  SK.deviceId = function (storage, rand) {
+    var id = null;
+    try { id = storage.getItem(SK.DEVICE_ID_KEY); } catch (e) { id = null; }
+    if (!id) id = memoryDeviceId || SK.newDeviceId(rand);
+    try { if (storage.getItem(SK.DEVICE_ID_KEY) !== id) storage.setItem(SK.DEVICE_ID_KEY, id); } catch (e) { /* not kept: memory only */ }
+    memoryDeviceId = id;
+    return id;
+  };
+
+  // The label this device shows and writes into cloud rows: the name the person gave it, else device-<id>.
+  SK.deviceLabel = function (storage, rand) {
+    var custom = null;
+    try { custom = storage.getItem(SK.DEVICE_LABEL_KEY); } catch (e) { custom = null; }
+    if (custom && custom.trim()) return custom.trim();
+    return 'device-' + SK.deviceId(storage, rand);
+  };
+
+  // Stores the person's name for this device (trimmed, one line, at most 40 characters). Empty removes it: the default comes back.
+  SK.setDeviceLabel = function (storage, text) {
+    var t = String(text == null ? '' : text).replace(/\s+/g, ' ').trim().slice(0, 40);
+    try { if (t) storage.setItem(SK.DEVICE_LABEL_KEY, t); else storage.removeItem(SK.DEVICE_LABEL_KEY); } catch (e) { /* not kept */ }
+    return SK.deviceLabel(storage);
+  };
+
+  // Is there a conflict? Both copies changed since they last agreed. Pure: times in ms.
+  //   local: this copy's edit time
+  //   row:   the cloud row, or null when the detail is not in the cloud (its updated_at is the cloud's edit time)
+  //   seen:  the cloud edit time this device last agreed on (cloudSeen), or null when it never agreed
+  // A row with no device or syncedModified in its metadata carries no conflict information (written before this rule),
+  // so it is never a conflict: it keeps the old handling. An unfinished row (metadata.incomplete) is not a conflict either.
+  SK.isConflict = function (local, row, seen) {
+    var meta = row && row.metadata;
+    if (!meta || meta.device == null || meta.syncedModified == null || meta.incomplete) return false;
+    if (seen == null || local == null) return false;
+    var cloud = Date.parse(row.updated_at);
+    if (isNaN(cloud) || local === cloud) return false;
+    return cloud > seen && local > seen;
+  };
+
+  // The name of a copy that lost a conflict: "<name>_<device label>", with _2, _3 and so on when that name is taken.
+  //   taken: the names already in this browser's library
+  SK.conflictName = function (name, label, taken) {
+    var base = name + '_' + label, out = base, n = 2;
+    while ((taken || []).indexOf(out) >= 0) out = base + '_' + n++;
+    return out;
+  };
+
+  // ---------------------------------------------------------------
   // Client. Browser only: needs window.supabase (supabase-js) and a signed-in owner.
   // ---------------------------------------------------------------
 

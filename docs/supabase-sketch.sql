@@ -7,7 +7,9 @@
 --   sketch_snapshots   one row per scene: its words, its times, its JPEG path, its scene metadata
 -- Media lives in the private bucket "sketch-media": audio, scene JPEGs and metadata.json, under <detail>/<recording>/.
 --
--- Access: owner only, the same rule the practice tables use (the signed-in email must be the owner's).
+-- Access: owner only, through public.platform_is_owner(), which must already exist in the project with the
+-- owner listed in public.platform_owners. The migration named above ran before this file used that function;
+-- this edit changes no database, so the live policies need a new migration to match.
 
 create table if not exists public.table_index (
   table_name text primary key,
@@ -19,8 +21,8 @@ create table if not exists public.table_index (
 alter table public.table_index enable row level security;
 
 create policy "owner full access" on public.table_index for all to authenticated
-  using ((auth.jwt() ->> 'email') = 'splusystudio@gmail.com')
-  with check ((auth.jwt() ->> 'email') = 'splusystudio@gmail.com');
+  using (public.platform_is_owner())
+  with check (public.platform_is_owner());
 
 create table if not exists public.sketch_details (
   id uuid primary key default gen_random_uuid(),
@@ -78,27 +80,27 @@ alter table public.sketch_recordings enable row level security;
 alter table public.sketch_snapshots enable row level security;
 
 create policy "owner full access" on public.sketch_details for all to authenticated
-  using ((auth.jwt() ->> 'email') = 'splusystudio@gmail.com')
-  with check ((auth.jwt() ->> 'email') = 'splusystudio@gmail.com');
+  using (public.platform_is_owner())
+  with check (public.platform_is_owner());
 create policy "owner full access" on public.sketch_recordings for all to authenticated
-  using ((auth.jwt() ->> 'email') = 'splusystudio@gmail.com')
-  with check ((auth.jwt() ->> 'email') = 'splusystudio@gmail.com');
+  using (public.platform_is_owner())
+  with check (public.platform_is_owner());
 create policy "owner full access" on public.sketch_snapshots for all to authenticated
-  using ((auth.jwt() ->> 'email') = 'splusystudio@gmail.com')
-  with check ((auth.jwt() ->> 'email') = 'splusystudio@gmail.com');
+  using (public.platform_is_owner())
+  with check (public.platform_is_owner());
 
 insert into storage.buckets (id, name, public, file_size_limit)
 values ('sketch-media', 'sketch-media', false, 104857600)
 on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit;
 
 create policy "owner reads sketch media" on storage.objects for select to authenticated
-  using (bucket_id = 'sketch-media' and (auth.jwt() ->> 'email') = 'splusystudio@gmail.com');
+  using (bucket_id = 'sketch-media' and public.platform_is_owner());
 create policy "owner writes sketch media" on storage.objects for insert to authenticated
-  with check (bucket_id = 'sketch-media' and (auth.jwt() ->> 'email') = 'splusystudio@gmail.com');
+  with check (bucket_id = 'sketch-media' and public.platform_is_owner());
 create policy "owner updates sketch media" on storage.objects for update to authenticated
-  using (bucket_id = 'sketch-media' and (auth.jwt() ->> 'email') = 'splusystudio@gmail.com');
+  using (bucket_id = 'sketch-media' and public.platform_is_owner());
 create policy "owner deletes sketch media" on storage.objects for delete to authenticated
-  using (bucket_id = 'sketch-media' and (auth.jwt() ->> 'email') = 'splusystudio@gmail.com');
+  using (bucket_id = 'sketch-media' and public.platform_is_owner());
 
 insert into public.table_index (table_name, project, purpose) values
   ('projects', 'Architecture practice', 'Practice projects: client, site, archetype, status'),
@@ -130,5 +132,5 @@ create index if not exists sketch_versions_detail_idx on public.sketch_versions 
 
 alter table public.sketch_versions enable row level security;
 create policy "owner full access" on public.sketch_versions for all to authenticated
-  using ((auth.jwt() ->> 'email') = 'splusystudio@gmail.com')
-  with check ((auth.jwt() ->> 'email') = 'splusystudio@gmail.com');
+  using (public.platform_is_owner())
+  with check (public.platform_is_owner());

@@ -15,7 +15,7 @@ A sketching app for construction details: an endless sheet in real inches, pen s
 | `tests/*.js` | Tests: `node tests/<name>.js` |
 | `tools/codemap.js` | Builds the code map |
 | `docs/` | Decisions, the to-do list, lessons learned, the hatch reference, example detail specs |
-| `history/` | Archived versions (v1, v2, v4) and screenshots |
+| `history/` | Archived versions (v1 to v5) and screenshots |
 
 **Code map:** [`docs/code-map/index.html`](docs/code-map/index.html) shows how a drawing flows through the code, what each file does, and where every function lives. Each file has its own page. The latest review and its open questions are in [`docs/code-map/review.html`](docs/code-map/review.html).
 
